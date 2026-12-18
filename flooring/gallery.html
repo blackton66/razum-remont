@@ -1,0 +1,536 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Галерея работ по полам - Разумный Ремонт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary-color: #4a90e2; 
+            --accent-color: #f5a623;  
+            --bg: #1a1a1a; 
+            --card-bg: #252525; 
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; overflow-x: hidden; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* --- ШАПКА --- */
+        header { 
+            padding: 20px 0; position: absolute; width: 100%; top: 0; z-index: 100; 
+            background: rgba(26,26,26,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333; 
+        }
+        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        .logo a { text-decoration: none; cursor: pointer; display: block; }
+        .logo h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s; color: #fff; }
+        .logo:hover h1 { opacity: 0.8; }
+        .logo span { color: var(--primary-color); }
+        
+        .switch-section-btn {
+            background: transparent; border: 1px solid var(--accent-color); color: var(--accent-color);
+            padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 600; 
+            transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; white-space: nowrap;
+        }
+        .switch-section-btn:hover { background: var(--accent-color); color: white; box-shadow: 0 0 15px rgba(245, 166, 35, 0.4); }
+
+        .internal-nav ul { display: flex; gap: 15px; list-style: none; align-items: center; }
+        .internal-nav a { color: #aaa; text-decoration: none; font-size: 14px; font-weight: 500; transition: 0.3s; }
+        .internal-nav a:hover { color: var(--primary-color); }
+        .internal-nav a.active { color: var(--primary-color); }
+        .btn-contact-mini 
+            { background: rgba(74, 144, 226, 0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color) !important;
+            }
+        .btn-contact-mini:hover { background: var(--primary-color); color: white !important; }
+
+        /* --- КОНТЕНТ ГАЛЕРЕИ --- */
+        .page-title { text-align: center; font-size: 36px; margin-top: 120px; margin-bottom: 30px; }
+        
+        .filters { display: flex; justify-content: center; gap: 15px; margin-bottom: 50px; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 10px 24px; background: transparent; border: 1px solid #444; color: #aaa;
+            border-radius: 30px; cursor: pointer; transition: 0.3s; font-size: 14px; font-family: inherit; font-weight: 600;
+        }
+        .filter-btn.active, .filter-btn:hover { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+
+        /* Сетка объектов (папок) */
+        .gallery-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 30px;
+            padding-bottom: 80px;
+        }
+        
+        /* Карточка объекта */
+        .project-card {
+            background: var(--card-bg); border-radius: 12px; overflow: hidden; cursor: pointer;
+            border: 1px solid #333; transition: transform 0.3s, border-color 0.3s;
+        }
+        .project-card:hover { transform: translateY(-5px); border-color: var(--primary-color); }
+        
+        .cover-wrapper { position: relative; height: 250px; overflow: hidden; }
+        .cover-wrapper img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .project-card:hover .cover-wrapper img { transform: scale(1.05); }
+        
+        /* Значок количества фото */
+        .photo-count {
+            position: absolute; bottom: 15px; right: 15px;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+            padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        .project-info { padding: 20px; }
+        .project-info h3 { font-size: 18px; margin-bottom: 8px; color: white; }
+        .project-info p { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+        .project-tags { margin-top: 15px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .tag { font-size: 11px; padding: 4px 10px; background: rgba(74, 144, 226, 0.1); color: var(--primary-color); border-radius: 4px; }
+
+        /* --- МОДАЛЬНОЕ ОКНО ПРОЕКТА (СЛАЙДЕР) --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 2000;
+            display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        
+        .modal-content {
+            width: 90%; max-width: 1000px; max-height: 90vh;
+            background: #222; border-radius: 15px; overflow: hidden;
+            display: flex; flex-direction: column; position: relative;
+        }
+        
+        .modal-header {
+            padding: 20px 30px; border-bottom: 1px solid #333;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-header h3 { font-size: 20px; }
+        .close-modal { 
+            background: none; border: none; color: #888; font-size: 30px; 
+            cursor: pointer; transition: 0.3s; line-height: 1;
+        }
+        .close-modal:hover { color: white; }
+
+        .slider-container {
+            flex-grow: 1; position: relative; background: #111;
+            display: flex; align-items: center; justify-content: center;
+            min-height: 400px;
+        }
+        .slider-img {
+            max-width: 100%; max-height: 70vh; object-fit: contain;
+            user-select: none;
+        }
+        
+        .slider-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            background: rgba(255,255,255,0.1); border: none; color: white;
+            width: 50px; height: 50px; border-radius: 50%; cursor: pointer;
+            font-size: 24px; transition: 0.3s; display: flex; align-items: center; justify-content: center;
+        }
+        .slider-btn:hover { background: var(--primary-color); }
+        .prev-btn { left: 20px; }
+        .next-btn { right: 20px; }
+
+        .slider-counter {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.6); padding: 5px 15px; border-radius: 20px; font-size: 14px;
+        }
+
+        footer { background: #111; padding: 30px 0; text-align: center; color: #666; margin-top: auto; border-top: 1px solid #333; }
+
+        @media (max-width: 1100px) {
+            .header-content { flex-direction: column; gap: 15px; align-items: stretch; }
+            .logo { order: 1; text-align: center; width: 100%; }
+            .switch-section-btn { order: 2; margin: 0 auto; justify-content: center; }
+            .internal-nav { order: 3; width: 100%; justify-content: center; }
+            .page-title { margin-top: 220px; }
+        }
+        @media (max-width: 768px) {
+            .gallery-grid { grid-template-columns: 1fr; }
+            .slider-btn { width: 40px; height: 40px; font-size: 18px; }
+            .prev-btn { left: 10px; } .next-btn { right: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Шапка -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <a href="index.html">
+                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
+                </a>
+            </div>
+            <nav class="internal-nav">
+                <ul>
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="../about.html">О нас</a></li>
+                    <li><a href="pricing.html">Цены</a></li>
+                    <li><a href="gallery.html" class="active">Галерея</a></li>
+                    <li><a href="articles.html">Статьи</a></li>
+                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <h2 class="page-title">Наши работы</h2>
+        
+        <div class="filters" id="filtersContainer">
+            <button class="filter-btn active" data-filter="all">Все работы</button>
+        </div>
+
+        <!-- Сюда JS будет генерировать карточки проектов -->
+        <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+
+    <!-- Модальное окно для просмотра фото -->
+    <div class="modal-overlay" id="projectModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Название проекта</h3>
+                <button class="close-modal" id="closeModal">&times;</button>
+            </div>
+            <div class="slider-container">
+                <button class="slider-btn prev-btn" id="prevBtn">&#10094;</button>
+                <img src="" alt="" class="slider-img" id="sliderImg">
+                <button class="slider-btn next-btn" id="nextBtn">&#10095;</button>
+                <div class="slider-counter" id="sliderCounter">1 / 5</div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container"><p>&copy; 2026 Разумный Ремонт | Галерея полов</p></div>
+    </footer>
+
+    <script>
+        // === ДАННЫЕ ГАЛЕРЕИ (МАССИВ ОБЪЕКТОВ) ===
+        // Каждый объект - это "папка" с фотографиями одного заказа
+        const projectsData = [
+            {
+                id: 1,
+                title: "Частный дом в КП Алые Паруса 75 м²",
+                desc: "Укладка ламината Tarkett бесшовным способом. Монтаж фальш стены у лестницы.",
+                cat: "laminate",
+                tags: ["Ламинат", "33 класс", "Без швов"],
+                images: [
+                    "gallery/20180208_134601.jpg",
+                    "gallery/20180208_134655.jpg",
+                    "gallery/20180208_134748.jpg",
+                    "gallery/20180208_134855.jpg"
+                ]
+            },
+            {
+                id: 2,
+                title: "Офисное помещение 25 м². Улица Тургеньева 22",
+                desc: "Укладка недорогого ламината и монтаж пластикового плинтуса.",
+                cat: "laminate",
+                tags: ["Ламинат"],
+                images: [
+                    "gallery/20180417_182709.jpg",
+                    "gallery/20180417_183032.jpg",
+                ]
+            },
+            {
+                id: 3,
+                title: "Балкон. ЖК Ольховский парк. Улица Колмогорова 73 к4 >",
+                desc: "Небольшой но уютный балкон с панорамой на город",
+                cat: "laminate",
+                tags: ["Ламинат", "Плинтус ПВХ"],
+                images: [
+                    "gallery/20180424_112800.jpg",
+                    "gallery/20180424_112809.jpg"
+                ]
+            },
+            {
+                id: 4,
+                title: "Лоджия 7 м². Улица Косарева 1Б ",
+                desc: "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината, монтаж плинтуса ПВХ",
+                cat: "laminate",
+                tags: ["Ламинат", "Черновой пол", "Плинтус ПВХ"],
+                images: [
+                    "gallery/20180507_105705.jpg",
+                    "gallery/20180508_164842.jpg",
+                    "gallery/20180508_164854.jpg"
+                ]
+            },
+            {
+                id: 5,
+                title: "Квартира 30 м².Улица Шевченко 26 ",
+                desc: "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
+                cat: "laminate",
+                tags: ["Ламинат", "Черновой пол"],
+                images: [
+                    "gallery/20180620_110129.jpg",
+                    "gallery/20180621_152840.jpg",
+                    "gallery/20180621_152852.jpg",
+                    "gallery/20180621_152902.jpg",
+                    "gallery/20180622_190100.jpg",
+                    "gallery/20180622_203650.jpg",
+                    "gallery/20180622_203702.jpg",
+                    "gallery/20180622_203717.jpg"
+                ]
+            },
+            {
+                id: 6,
+                title: "Комната 10 м². Улица Стачек 59 ",
+                desc: "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, кварцвинила",
+                cat: "quartz",
+                tags: ["Кварцвинил", "Черновой пол"],
+                images: [
+                    "gallery/20180709_102225.jpg",
+                    "gallery/20180710_152639.jpg",
+                    "gallery/20180710_182315.jpg",
+                    "gallery/20180717_133636.jpg",
+                    "gallery/20180717_133652.jpg"
+                ]
+            },
+            {
+                id: 7,
+                title: "Комната в общежитии, 1 этаж. Улица Студенческая 54 ",
+                desc: "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, кварцвинила, монтаж плинтуса ПВХ",
+                cat: "quartz",
+                tags: ["Замковый кварцвинил", "Черновой пол", "Плинтус ПВХ"],
+                images: [
+                    "gallery/20180625_114101.jpg",
+                    "gallery/20180626_175110.jpg",
+                    "gallery/20180627_123553.jpg",
+                    "gallery/20180702_182241.jpg",
+                    "gallery/20180702_182304.jpg"
+                ]
+            },
+            {
+                id: 8,
+                title: "Детская. Улица Татищева 77",
+                desc: "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры",
+                cat: "laminate",
+                tags: ["Замковый кварцвинил", "Черновой пол", "Плинтус ПВХ"],
+                images: [
+                    "gallery/20180730_172216.jpg",
+                    "gallery/20180731_173931.jpg"
+                ]
+            },
+            {
+                id: 9,
+                title: "Большая комната в квартире. Улица Новгородцевой 31",
+                desc: "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
+                cat: "laminate",
+                tags: ["Черновой пол", "Ламинат"],
+                images: [
+                    "gallery/20180723_100243.jpg",
+                    "gallery/20180724_115418.jpg",
+                    "gallery/20180724_115431.jpg",
+                    "gallery/20180724_155436.jpg",
+                    "gallery/20180724_155447.jpg",
+                    "gallery/20180725_131007.jpg",
+                    "gallery/20180725_131015.jpg"
+                ]
+            },
+            {
+                id: 10,
+                title: "Большая комната в квартире. Улица Новгородцевой 31",
+                desc: "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
+                cat: "laminate",
+                tags: ["Черновой пол", "Ламинат"],
+                images: [
+                    "gallery/20180723_100243.jpg",
+                    "gallery/20180724_115418.jpg",
+                    "gallery/20180724_115431.jpg",
+                    "gallery/20180724_155436.jpg",
+                    "gallery/20180724_155447.jpg",
+                    "gallery/20180725_131007.jpg",
+                    "gallery/20180725_131015.jpg"
+                ]
+            },
+            {
+                id: 11,
+                title: "Сложный коридор. Улица Фучика 13",
+                desc: "Был произведен демонтаж ламинта от застройщика и уложен новый",
+                cat: "laminate",
+                tags: ["Ламинат"],
+                images: [
+                    "gallery/20180817_165626.jpg",
+                    "gallery/20180817_165633.jpg",
+                    "gallery/20180817_165644.jpg",
+                    "gallery/20180817_165712.jpg"
+                ]
+            },
+            {
+                id: 12,
+                title: "Комната неправильной формы. Улица Советская 46",
+                desc: "Комната имеет 6 углов и ниодного под 90 градусов",
+                cat: "laminate",
+                tags: ["Ламинат", "Плинтус ПВХ"],
+                images: [
+                    "gallery/20180822_113429.jpg",
+                    "gallery/20180822_113442.jpg",
+                    "gallery/20180822_113456.jpg",
+                    "gallery/20180822_113556.jpg"
+                ]
+            }
+            
+            // ДОБАВЛЯЙТЕ НОВЫЕ ОБЪЕКТЫ СЮДА
+        ];
+
+        // Категории для фильтров
+        const filterCategories = {
+            'laminate': 'Ламинат',
+            'quartz': 'Кварцвинил'
+        };
+
+        // === ЭЛЕМЕНТЫ DOM ===
+        const grid = document.getElementById('galleryGrid');
+        const filtersContainer = document.getElementById('filtersContainer');
+        const modal = document.getElementById('projectModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const sliderImg = document.getElementById('sliderImg');
+        const sliderCounter = document.getElementById('sliderCounter');
+        const closeModalBtn = document.getElementById('closeModal');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        let currentProjectImages = [];
+        let currentImageIndex = 0;
+
+        // === ИНИЦИАЛИЗАЦИЯ ===
+        
+        // 1. Создаем кнопки фильтров
+        Object.keys(filterCategories).forEach(key => {
+            const btn = document.createElement('button');
+            btn.className = 'filter-btn';
+            btn.dataset.filter = key;
+            btn.textContent = filterCategories[key];
+            filtersContainer.appendChild(btn);
+        });
+
+        // 2. Функция отрисовки сетки проектов
+        function renderGallery(filter = 'all') {
+            grid.innerHTML = ''; 
+            
+            projectsData.forEach(project => {
+                if (filter === 'all' || project.cat === filter) {
+                    const card = document.createElement('div');
+                    card.className = 'project-card';
+                    // Сохраняем индекс проекта в дата-атрибуте, чтобы знать, какой открыть
+                    card.dataset.projectId = project.id;
+                    
+                    // Берем первое фото как обложку
+                    const coverImage = project.images[0];
+                    
+                    card.innerHTML = `
+                        <div class="cover-wrapper">
+                            <img src="${coverImage}" alt="${project.title}" loading="lazy">
+                            <div class="photo-count">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                                ${project.images.length} фото
+                            </div>
+                        </div>
+                        <div class="project-info">
+                            <h3>${project.title}</h3>
+                            <p>${project.desc}</p>
+                            <div class="project-tags">
+                                ${project.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                }
+            });
+        }
+
+        // 3. Обработчик фильтров
+        filtersContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('filter-btn')) {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                renderGallery(e.target.dataset.filter);
+            }
+        });
+
+        // === ЛОГИКА МОДАЛЬНОГО ОКНА (СЛАЙДЕРА) ===
+
+        // Открытие модалки при клике на карточку
+        grid.addEventListener('click', (e) => {
+            const card = e.target.closest('.project-card');
+            if (card) {
+                const projectId = parseInt(card.dataset.projectId);
+                openProjectById(projectId);
+            }
+        });
+
+        // Закрытие модалки
+        function closeModal() {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // Управление слайдером
+        function updateSlider() {
+            sliderImg.src = currentProjectImages[currentImageIndex];
+            sliderCounter.textContent = `${currentImageIndex + 1} / ${currentProjectImages.length}`;
+        }
+
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            currentImageIndex = (currentImageIndex + 1) % currentProjectImages.length;
+            updateSlider();
+        });
+
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            currentImageIndex = (currentImageIndex - 1 + currentProjectImages.length) % currentProjectImages.length;
+            updateSlider();
+        });
+
+        // Навигация стрелками клавиатуры
+        document.addEventListener('keydown', (e) => {
+            if (!modal.classList.contains('active')) return;
+            if (e.key === 'Escape') closeModal();
+            if (e.key === 'ArrowRight') nextBtn.click();
+            if (e.key === 'ArrowLeft') prevBtn.click();
+        });
+
+        // === НОВАЯ ФУНКЦИЯ: Открой проект по ID (для карт) ===
+        function openProjectById(id) {
+            const project = projectsData.find(p => p.id === id);
+            if (project) {
+                currentProjectImages = project.images;
+                currentImageIndex = 0;
+                modalTitle.textContent = project.title;
+                updateSlider();
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden'; // Блокируем скролл фона
+            }
+        }
+
+        // Запуск рендера галереи
+        renderGallery();
+
+        // === АВТОМАТИЧЕСКОЕ ОТКРЫТИЕ ПРИ ПЕРЕХОДЕ С КАРТЫ ===
+        // Проверяем URL на наличие параметра ?project=X
+        const urlParams = new URLSearchParams(window.location.search);
+        const projectIdParam = urlParams.get('project');
+        
+        if (projectIdParam) {
+            // Небольшая задержка, чтобы страница успела отрисовать каркас
+            setTimeout(() => {
+                openProjectById(parseInt(projectIdParam));
+            }, 100);
+        }
+
+    </script>
+</body>
+</html>

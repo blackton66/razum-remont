@@ -1,0 +1,629 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Цены на электромонтаж - Разумный Ремонт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary-color: #f5a623;
+            --accent-color: #ffcc00;
+            --bg: #121212;
+            --card-bg: #1e1e1e;
+            --input-bg: #2a2a2a;
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+            --border-color: #333;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; } 
+
+        /* --- ШАПКА --- */
+        header { padding: 20px 0; position: absolute; width: 100%; top: 0; z-index: 1000; background: rgba(18, 18, 18, 0.95); backdrop-filter: blur(5px); border-bottom: 1px solid var(--border-color); }
+        .header-content { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .logo a { text-decoration: none; cursor: pointer; display: block; }
+        .logo h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s; color: #ffffff; }
+        .logo:hover h1 { opacity: 0.8; }
+        .logo span { color: var(--primary-color); }
+        
+        .internal-nav ul { display: flex; gap: 15px; list-style: none; align-items: center; }
+        .internal-nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 500; transition: 0.3s; }
+        .internal-nav a:hover, .internal-nav a.active {color: var(--primary-color);}
+        .btn-contact-mini { background: rgba(245, 166, 35, 0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color) !important; }
+        .btn-contact-mini:hover { background: var(--primary-color); color: black !important; }
+
+        .page-header { margin-top: 100px; text-align: center; margin-bottom: 50px; }
+        .page-header h2 { font-size: 32px; margin-bottom: 10px; }
+        .page-header p { color: var(--text-muted); font-size: 15px; }
+
+        /* --- КАЛЬКУЛЯТОР (АККОРДЕОН) --- */
+        .calculator-wrapper { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 0; margin-bottom: 60px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.4); }
+        
+        details { border-bottom: 1px solid var(--border-color); }
+        details:last-of-type { border-bottom: none; }
+        
+        summary {
+            padding: 20px 30px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.3s;
+            user-select: none;
+        }
+        summary:hover { background: rgba(255,255,255,0.03); }
+        summary::-webkit-details-marker { display: none; }
+        summary::after { content: '+'; font-size: 24px; color: var(--primary-color); font-weight: 300; transition: transform 0.3s; }
+        details[open] summary::after { transform: rotate(45deg); }
+        details[open] summary { color: var(--primary-color); background: rgba(245, 166, 35, 0.05); }
+
+        .calc-content { padding: 25px 30px 30px; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .calc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 13px; color: var(--text-muted); font-weight: 500; }
+        .calc-input, .calc-select { 
+            width: 100%; padding: 12px 15px; background: var(--input-bg); border: 1px solid var(--border-color); 
+            border-radius: 8px; color: white; font-family: 'Montserrat', sans-serif; font-size: 14px; transition: all 0.3s; 
+        }
+        .calc-input:focus, .calc-select:focus { outline: none; border-color: var(--primary-color); background: #333; }
+        
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 15px; }
+        .custom-checkbox { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; color: var(--text-muted); }
+        .custom-checkbox input { width: 18px; height: 18px; accent-color: var(--primary-color); cursor: pointer; }
+        .custom-checkbox:hover { color: white; }
+
+        .calc-btn { 
+            width: 100%; background: var(--primary-color); color: black; border: none;
+            padding: 18px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; margin-top: 30px;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .calc-btn:hover { background: var(--accent-color); transform: translateY(-2px); box-shadow: 0 5px 20px rgba(245, 166, 35, 0.3); }
+
+        /* --- РЕЗУЛЬТАТ И ФОРМА --- */
+        .calc-result { text-align: center; margin-top: 30px; padding-top: 30px; border-top: 1px solid var(--border-color); display: none; }
+        .total-price { color: var(--primary-color); font-size: 36px; font-weight: 700; display: block; margin: 10px 0; }
+        
+        .send-form { margin-top: 30px; padding: 25px; background: rgba(255, 255, 255, 0.02); border-radius: 12px; text-align: left; }
+        .send-form h4 { margin-bottom: 20px; color: white; font-size: 16px; }
+        .contact-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .calc-textarea { width: 100%; padding: 12px 15px; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 8px; color: white; font-family: 'Montserrat', sans-serif; resize: vertical; min-height: 90px; margin-bottom: 15px; }
+        
+        /* Стили для чекбокса согласия в форме */
+        .privacy-consent {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 20px 0;
+            text-align: left;
+            cursor: pointer;
+        }
+        .privacy-consent input {
+            margin-top: 4px;
+            accent-color: var(--primary-color);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .privacy-consent span {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+        .privacy-consent a {
+            color: var(--primary-color);
+            text-decoration: none;
+            border-bottom: 1px dashed rgba(245, 166, 35, 0.4);
+            transition: 0.3s;
+        }
+        .privacy-consent a:hover {
+            color: var(--accent-color);
+            border-bottom-style: solid;
+        }
+
+        .send-btn { background: #28a745; color: white; width: 100%; }
+        .send-btn:hover { background: #218838; }
+
+        /* --- ПРАЙС-ЛИСТ --- */
+        .section-title { font-size: 22px; margin-bottom: 20px; margin-top: 60px; border-left: 4px solid var(--primary-color); padding-left: 15px; color: white; font-weight: 600; }
+        .price-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 50px; }
+        .price-item { 
+            background: var(--card-bg); padding: 18px 25px; border-radius: 10px; border: 1px solid var(--border-color); 
+            display: flex; justify-content: space-between; align-items: center; transition: all 0.3s; 
+        }
+        .price-item:hover { border-color: var(--primary-color); background: #252525; transform: translateX(5px); }
+        .service-info { display: flex; flex-direction: column; }
+        .service-name { font-size: 15px; font-weight: 500; color: #fff; }
+        .service-unit { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+        .service-price { font-size: 18px; font-weight: 700; color: var(--primary-color); white-space: nowrap; }
+
+        .conditions-box { margin-top: 40px; padding: 25px; background: rgba(245, 166, 35, 0.05); border-left: 4px solid var(--primary-color); border-radius: 8px; font-size: 14px; color: #ccc; }
+        .conditions-box strong { color: white; }
+        
+        .cta-area { text-align: center; margin-top: 60px; margin-bottom: 80px; }
+        .btn-main { display: inline-block; padding: 16px 40px; background: var(--primary-color); color: black; text-decoration: none; border-radius: 50px; font-weight: 700; transition: 0.3s; font-size: 15px; box-shadow: 0 4px 15px rgba(245, 166, 35, 0.3); }
+        .btn-main:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(245, 166, 35, 0.5); background: var(--accent-color); }
+        
+        footer { background: #0a0a0a; padding: 40px 0; text-align: center; color: #666; font-size: 13px; border-top: 1px solid var(--border-color); }
+        footer a { color: var(--text-muted); text-decoration: none; transition: 0.3s; }
+        footer a:hover { color: var(--primary-color); }
+
+        @media (max-width: 768px) {
+            .header-content { flex-wrap: wrap; justify-content: center; gap: 15px; }
+            .logo { order: 1; text-align: center; width: 100%; }
+            .internal-nav { order: 3; width: 100%; justify-content: center; margin-top: 10px; }
+            .page-header { margin-top: 220px; }
+            .contact-inputs { grid-template-columns: 1fr; }
+            summary { padding: 18px 20px; font-size: 15px; }
+            .calc-content { padding: 20px; }
+            .calc-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <a href="../index.html">
+                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
+                </a>
+            </div>
+            <nav class="internal-nav">
+                <ul>
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="../about.html">О нас</a></li>
+                    <li><a href="pricing" class="active">Цены</a></li>
+                    <li><a href="gallery.html">Галерея</a></li>
+                    <li><a href="articles.html">Статьи</a></li>
+                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>Стоимость электромонтажных работ</h2>
+            <p>Прозрачный прайс. Цена фиксируется в смете после замера.</p>
+        </div>
+
+        <!-- УМНЫЙ КАЛЬКУЛЯТОР С АККОРДЕОНОМ -->
+        <div class="calculator-wrapper">
+            
+            <details open>
+                <summary>1. Чистовой монтаж</summary>
+                <div class="calc-content">
+                    <div class="calc-grid">
+                        <div class="form-group"><label>Розетки / Выключатели (внутр.), шт:</label><input type="number" id="points_int" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Переключатели (внутр.), шт:</label><input type="number" id="switches_int" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Розетки / Выключатели (наружн.), шт:</label><input type="number" id="points_ext" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Розетка для электроплиты, шт:</label><input type="number" id="stove_socket" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Люстры, шт:</label><input type="number" id="chandeliers" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Точечные светильники / Споты, шт:</label><input type="number" id="spots" class="calc-input" placeholder="0"></div>
+                    </div>
+                </div>
+            </details>
+
+            <details>
+                <summary>2. Прокладка кабеля и трассы</summary>
+                <div class="calc-content">
+                    <div class="calc-grid">
+                        <div class="form-group"><label>В штробе / открыто (до 2.5 мм²), м.п.:</label><input type="number" id="cable_25" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>В штробе / открыто (2.5-4 мм²), м.п.:</label><input type="number" id="cable_4" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>В штробе / открыто (от 6 мм²), м.п.:</label><input type="number" id="cable_6" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>В ПВХ трубе d25, м.п.:</label><input type="number" id="pipe_25" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>В ПВХ трубе d32, м.п.:</label><input type="number" id="pipe_32" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>В кабель-канале, м.п.:</label><input type="number" id="cable_channel" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>ТВ / Интернет / Телефон, м.п.:</label><input type="number" id="weak_current" class="calc-input" placeholder="0"></div>
+                    </div>
+                </div>
+            </details>
+
+            <details>
+                <summary>3. Электрощит и автоматика</summary>
+                <div class="calc-content">
+                    <div class="calc-grid">
+                        <div class="form-group">
+                            <label>Тип работ со щитом:</label>
+                            <select id="shield_type" class="calc-select">
+                                <option value="0">Без работ со щитом</option>
+                                <option value="5000">Сборка и расключение (стандарт)</option>
+                                <option value="500">Монтаж наружный до 24 ап.</option>
+                                <option value="900">Монтаж в нише до 24 ап.</option>
+                                <option value="800">Монтаж наружный до 48 ап.</option>
+                                <option value="1300">Монтаж в нише до 48 ап.</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Автоматы 1P, шт:</label><input type="number" id="auto_1p" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Автоматы 2P, шт:</label><input type="number" id="auto_2p" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Автоматы 3P, шт:</label><input type="number" id="auto_3p" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Автоматы 4P, шт:</label><input type="number" id="auto_4p" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>УЗО 1-фазное, шт:</label><input type="number" id="uzo_1" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>УЗО 3-фазное, шт:</label><input type="number" id="uzo_3" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>ДИФ автомат 1-фазный, шт:</label><input type="number" id="dif_1" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>ДИФ автомат 3-фазный, шт:</label><input type="number" id="dif_3" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Реле контроля напряжения, шт:</label><input type="number" id="relay" class="calc-input" placeholder="0"></div>
+                    </div>
+                </div>
+            </details>
+
+            <details>
+                <summary>4. Черновые и специальные работы</summary>
+                <div class="calc-content">
+                    <div class="calc-grid">
+                        <div class="form-group"><label>Стаканы под подрозетники (d68), шт:</label><input type="number" id="cups" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Штробление стен (до 20*20мм), м.п.:</label><input type="number" id="chasing" class="calc-input" placeholder="0"></div>
+                        <div class="form-group">
+                            <label>Ниша под щит (тип стены):</label>
+                            <select id="niche_type" class="calc-select">
+                                <option value="0">Без ниши</option>
+                                <option value="800">ГВЛ</option>
+                                <option value="1800">Кирпич</option>
+                                <option value="3200">Бетон</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Сквозное бурение бетона (d20), шт:</label><input type="number" id="drilling" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Распред. коробки (со сваркой), шт:</label><input type="number" id="boxes" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Теплый пол (маты/пленка), м²:</label><input type="number" id="floor_heat" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Терморегулятор теплого пола, шт:</label><input type="number" id="thermostat" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Замена вилки электроплиты, шт:</label><input type="number" id="plug_replace" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Счетчик 220В (установка), шт:</label><input type="number" id="meter_220" class="calc-input" placeholder="0"></div>
+                        <div class="form-group"><label>Счетчик 380В (замена), шт:</label><input type="number" id="meter_380" class="calc-input" placeholder="0"></div>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <label class="custom-checkbox"><input type="checkbox" id="difficultConditions"> 🥵 Стесненные условия / низкая t° (+30% к итогу)</label>
+                    </div>
+                </div>
+            </details>
+
+            <div style="padding: 30px;">
+                <button onclick="calculateElectric()" class="calc-btn">Рассчитать полную стоимость</button>
+
+                <div class="calc-result" id="resultBlock">
+                    Примерная стоимость работ:<br>
+                    <span id="totalSum" class="total-price">0 ₽</span>
+                    
+                    <div class="send-form" id="telegramForm">
+                        <h4>📩 Отправить расчет электрику</h4>
+                        <div class="contact-inputs">
+                            <input type="text" id="clientName" class="calc-input" placeholder="Ваше имя">
+                            <input type="tel" id="clientPhone" class="calc-input" placeholder="Ваш телефон">
+                        </div>
+                        <textarea id="clientComment" class="calc-textarea" placeholder="Комментарий или вопросы..."></textarea>
+                        
+                        <!-- ЧЕКБОКС СОГЛАСИЯ НА ОБРАБОТКУ ПД -->
+                        <label class="privacy-consent">
+                            <input type="checkbox" required>
+                            <span>Нажимая кнопку «Отправить», вы соглашаетесь с <a href="../privacy-policy.html" target="_blank">обработкой персональных данных</a></span>
+                        </label>
+
+                        <button onclick="sendToTelegram()" class="calc-btn send-btn">Отправить заявку в Telegram</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ПОЛНЫЙ ПРАЙС-ЛИСТ С ГРУППАМИ -->
+        <h3 class="section-title">Электросчетчики</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка электросчетчика однофазного (220в)</div><div class="service-unit">за шт.</div></div><div class="service-price">800 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Замена электросчетчика трехфазного (380в)</div><div class="service-unit">за шт.</div></div><div class="service-price">1 500 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Установка модульного щитового оборудования</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка автоматического выключателя 1-го полюсного</div><div class="service-unit">за шт.</div></div><div class="service-price">180 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка автоматического выключателя 2-х полюсного</div><div class="service-unit">за шт.</div></div><div class="service-price">220 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка автоматического выключателя 3-х полюсного</div><div class="service-unit">за шт.</div></div><div class="service-price">250 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка автоматического выключателя 4-х полюсного</div><div class="service-unit">за шт.</div></div><div class="service-price">300 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка УЗО однофазного</div><div class="service-unit">за шт.</div></div><div class="service-price">400 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка УЗО трехфазного</div><div class="service-unit">за шт.</div></div><div class="service-price">700 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка ДИФ автомата однофазного</div><div class="service-unit">за шт.</div></div><div class="service-price">350 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка ДИФ автомата трехфазного</div><div class="service-unit">за шт.</div></div><div class="service-price">700 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Сборка, установка модульных электрощитов</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Сборка, расключения электрощитка</div><div class="service-unit">за шт.</div></div><div class="service-price">5 000 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Монтаж электрощита наружного исполнения до 24 аппаратов</div><div class="service-unit">за шт.</div></div><div class="service-price">500 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Монтаж электрощита в нише до 24 аппаратов</div><div class="service-unit">за шт.</div></div><div class="service-price">900 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Монтаж электрощита наружного исполнения до 48 аппаратов</div><div class="service-unit">за шт.</div></div><div class="service-price">800 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Монтаж электрощита в нише до 48 аппаратов</div><div class="service-unit">за шт.</div></div><div class="service-price">1 300 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Монтаж дополнительного электрооборудования</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка, коммутация и настройка реле контроля напряжения</div><div class="service-unit">за шт.</div></div><div class="service-price">700 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Теплый пол</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Укладка теплого пола пленочного или матами под плитку</div><div class="service-unit">за м.кв</div></div><div class="service-price">250 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Прокладка проводов по стене в кабель канале к терморегулятору</div><div class="service-unit">за м.п</div></div><div class="service-price">200 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Монтаж терморегулятора под теплый пол наружного исполнения</div><div class="service-unit">за шт.</div></div><div class="service-price">500 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Установка, Замена, Монтаж розеток</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка розетки или выключателя (внутренний монтаж)</div><div class="service-unit">за шт.</div></div><div class="service-price">200 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Замена розетки или выключателя (внутренний монтаж)</div><div class="service-unit">за шт.</div></div><div class="service-price">200 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка переключателя (внутренний монтаж)</div><div class="service-unit">за шт.</div></div><div class="service-price">300 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка розетки или выключателя (наружного монтажа)</div><div class="service-unit">за шт.</div></div><div class="service-price">200 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Замена розетки или выключателя (наружного монтажа)</div><div class="service-unit">за шт.</div></div><div class="service-price">250 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка розетки для электроплиты 220в</div><div class="service-unit">за шт.</div></div><div class="service-price">500 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Замена вилки для электроплиты</div><div class="service-unit">за шт.</div></div><div class="service-price">400 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Монтаж проводов</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Прокладка ТВ, телефонного или витой пары</div><div class="service-unit">за м.п</div></div><div class="service-price">50 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Прокладка провода открыто или в штробе (до 2,5 мм кв.)</div><div class="service-unit">за м.п</div></div><div class="service-price">70 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Прокладка провода открыто или в штробе (от 2,5 до 4 мм кв)</div><div class="service-unit">за м.п</div></div><div class="service-price">75 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Прокладка провода открыто или в штробе (от 6 мм кв. и выше)</div><div class="service-unit">за м.п</div></div><div class="service-price">100 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Прокладка кабеля в ПВХ трубе (диаметр до 25)</div><div class="service-unit">за м.п</div></div><div class="service-price">100 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Прокладка кабеля в ПВХ трубе (диаметр 32)</div><div class="service-unit">за м.п</div></div><div class="service-price">150 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Монтаж ПВХ трубы</div><div class="service-unit">за м.п</div></div><div class="service-price">50 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Монтаж кабель канала (до 40*40)</div><div class="service-unit">за м.п</div></div><div class="service-price">50 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Распределительные коробки</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Монтаж и расключение распред. коробки (до 4х проводов, сварка)</div><div class="service-unit">за шт.</div></div><div class="service-price">750 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Подготовительные работы (черновые)</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Штробление отверстия под стакан d68 с установкой</div><div class="service-unit">за шт.</div></div><div class="service-price">450 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Штробление стен до 20*20мм</div><div class="service-unit">за м.п.</div></div><div class="service-price">350 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Вырезание ниши под электрощит 500*300*200, в ГВЛ</div><div class="service-unit">за шт.</div></div><div class="service-price">800 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Штробление стен под электрощит, в кирпичном основании</div><div class="service-unit">за шт.</div></div><div class="service-price">1 800 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Штробление стен под электрощит, в бетонном основании</div><div class="service-unit">за шт.</div></div><div class="service-price">3 200 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Бурение сквозных отверстий в бетоне (d20мм, L200мм)</div><div class="service-unit">за шт.</div></div><div class="service-price">350 ₽</div></div>
+        </div>
+
+        <h3 class="section-title">Чистовой Электромонтаж</h3>
+        <div class="price-list">
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка розетки/выключателя</div><div class="service-unit">за шт.</div></div><div class="service-price">200 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка люстры</div><div class="service-unit">за шт.</div></div><div class="service-price">от 1000 ₽</div></div>
+            <div class="price-item"><div class="service-info"><div class="service-name">Установка точечных светильников/спотов</div><div class="service-unit">за шт.</div></div><div class="service-price">от 200 ₽</div></div>
+        </div>
+
+        <div class="conditions-box">
+            <strong>Важно:</strong> Минимальный выезд мастера — 10 000 руб. Точная смета составляется после бесплатного замера объекта.
+        </div>
+
+        <div class="cta-area">
+            <a href="../contacts.html" class="btn-main">Вызвать электрика на замер</a>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2011 - 2026 Разумный Ремонт. Екатеринбург.</p>
+            <p style="margin-top: 8px;"><a href="../privacy-policy.html">Политика конфиденциальности</a></p>
+        </div>
+    </footer>
+
+            <script>
+        const BOT_TOKEN = '9254070193:AAGumsqq2bTj_MsCrlTsMS7ngGqufnOenUk'; 
+        const CHANNEL_ID = '1949596565';
+        let lastCalculationText = "";
+
+        function getVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+        // ✅ ЖЕСТКАЯ ПРОВЕРКА ТЕЛЕФОНА: +7 и ровно 10 цифр
+        function validatePhone(phone) {
+            if (!phone) return false;
+            const cleanPhone = phone.replace(/[\s\-\(\)]/g, '');
+            return /^\+7\d{10}$/.test(cleanPhone);
+        }
+
+        // ✅ НАСТРОЙКА ПОЛЯ ТЕЛЕФОНА (без клонирования, прямая привязка)
+        function setupPhoneInput() {
+            const phoneInput = document.getElementById('clientPhone');
+            if (!phoneInput) return;
+
+            // Очищаем старые обработчики (на всякий случай)
+            const newInput = phoneInput.cloneNode(true);
+            phoneInput.parentNode.replaceChild(newInput, phoneInput);
+            
+            // Устанавливаем начальное значение и фокус
+            newInput.value = '+7';
+            setTimeout(() => {
+                newInput.focus();
+                newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+            }, 0);
+
+            newInput.addEventListener('focus', function() {
+                if (!this.value || this.value === '+') {
+                    this.value = '+7';
+                }
+            });
+
+            newInput.addEventListener('input', function(e) {
+                // Если удалили всё или остался только +, ставим +7
+                if (this.value.length === 0 || this.value === '+' || this.value === '+7') {
+                    this.value = '+7';
+                }
+                // Разрешаем только цифры и спецсимволы
+                this.value = this.value.replace(/[^\d+\-\(\)\s]/g, '');
+            });
+
+            newInput.addEventListener('keydown', function(e) {
+                // Блокируем удаление +7 через Backspace/Delete
+                if ((e.key === 'Backspace' || e.key === 'Delete') && this.selectionStart <= 2) {
+                    e.preventDefault();
+                }
+                // Разрешаем навигацию и служебные клавиши
+                const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+                if (!allowedKeys.includes(e.key) && !/[0-9+\-\(\)\s]/.test(e.key)) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        function calculateElectric() {
+            let total = 0;
+            let details = [];
+
+            // 1. Точки и свет
+            let p_int = getVal('points_int'); if(p_int) { total += p_int * 200; details.push(`Розетки/выкл (внутр): ${p_int} шт`); }
+            let s_int = getVal('switches_int'); if(s_int) { total += s_int * 300; details.push(`Переключатели (внутр): ${s_int} шт`); }
+            let p_ext = getVal('points_ext'); if(p_ext) { total += p_ext * 200; details.push(`Розетки/выкл (наруж): ${p_ext} шт`); }
+            let stove = getVal('stove_socket'); if(stove) { total += stove * 500; details.push(`Розетки плиты: ${stove} шт`); }
+            let chand = getVal('chandeliers'); if(chand) { total += chand * 1000; details.push(`Люстры: ${chand} шт`); }
+            let spots = getVal('spots'); if(spots) { total += spots * 200; details.push(`Споты: ${spots} шт`); }
+
+            // 2. Кабели
+            let c25 = getVal('cable_25'); if(c25) { total += c25 * 70; details.push(`Кабель до 2.5мм: ${c25} м`); }
+            let c4 = getVal('cable_4'); if(c4) { total += c4 * 75; details.push(`Кабель 2.5-4мм: ${c4} м`); }
+            let c6 = getVal('cable_6'); if(c6) { total += c6 * 100; details.push(`Кабель от 6мм: ${c6} м`); }
+            let p25 = getVal('pipe_25'); if(p25) { total += p25 * 100; details.push(`Труба d25: ${p25} м`); }
+            let p32 = getVal('pipe_32'); if(p32) { total += p32 * 150; details.push(`Труба d32: ${p32} м`); }
+            let chan = getVal('cable_channel'); if(chan) { total += chan * 50; details.push(`Кабель-канал: ${chan} м`); }
+            let weak = getVal('weak_current'); if(weak) { total += weak * 50; details.push(`Слаботочка: ${weak} м`); }
+
+            // 3. Щит
+            let shield = parseFloat(document.getElementById('shield_type').value);
+            if(shield > 0) { 
+                total += shield; 
+                let sName = document.getElementById('shield_type').options[document.getElementById('shield_type').selectedIndex].text;
+                details.push(`Щит: ${sName}`); 
+            }
+            let a1=getVal('auto_1p'); if(a1){total+=a1*180; details.push(`Авт 1P: ${a1}`);}
+            let a2=getVal('auto_2p'); if(a2){total+=a2*220; details.push(`Авт 2P: ${a2}`);}
+            let a3=getVal('auto_3p'); if(a3){total+=a3*250; details.push(`Авт 3P: ${a3}`);}
+            let a4=getVal('auto_4p'); if(a4){total+=a4*300; details.push(`Авт 4P: ${a4}`);}
+            let u1=getVal('uzo_1'); if(u1){total+=u1*400; details.push(`УЗО 1ф: ${u1}`);}
+            let u3=getVal('uzo_3'); if(u3){total+=u3*700; details.push(`УЗО 3ф: ${u3}`);}
+            let d1=getVal('dif_1'); if(d1){total+=d1*350; details.push(`ДИФ 1ф: ${d1}`);}
+            let d3=getVal('dif_3'); if(d3){total+=d3*700; details.push(`ДИФ 3ф: ${d3}`);}
+            let rel=getVal('relay'); if(rel){total+=rel*700; details.push(`Реле напр: ${rel}`);}
+
+            // 4. Черновые и спец
+            let cups=getVal('cups'); if(cups){total+=cups*450; details.push(`Стаканы: ${cups}`);}
+            let chase=getVal('chasing'); if(chase){total+=chase*350; details.push(`Штроба: ${chase} м`);}
+            let niche=parseFloat(document.getElementById('niche_type').value);
+            if(niche>0){total+=niche; details.push(`Ниша под щит`);}
+            let drill=getVal('drilling'); if(drill){total+=drill*350; details.push(`Бурение: ${drill}`);}
+            let boxes=getVal('boxes'); if(boxes){total+=boxes*750; details.push(`Коробки: ${boxes}`);}
+            let floor=getVal('floor_heat'); if(floor){total+=floor*250; details.push(`Теплый пол: ${floor} м²`);}
+            let thermo=getVal('thermostat'); if(thermo){total+=thermo*500; details.push(`Терморег: ${thermo}`);}
+            let plug=getVal('plug_replace'); if(plug){total+=plug*400; details.push(`Вилка плиты: ${plug}`);}
+            let m220=getVal('meter_220'); if(m220){total+=m220*800; details.push(`Счетчик 220В: ${m220}`);}
+            let m380=getVal('meter_380'); if(m380){total+=m380*1500; details.push(`Счетчик 380В: ${m380}`);}
+
+            // Коэффициент
+            if(document.getElementById('difficultConditions').checked) {
+                total = Math.round(total * 1.3);
+                details.push(`⚠️ Сложные условия (+30%)`);
+            }
+
+            if(details.length === 0) { alert("Заполните хотя бы одно поле!"); return; }
+
+            document.getElementById('totalSum').innerText = total.toLocaleString() + " ₽";
+            document.getElementById('resultBlock').style.display = 'block';
+            
+            // ✅ ВСЕГДА ВОССТАНАВЛИВАЕМ ФОРМУ ПРИ НОВОМ РАСЧЕТЕ
+            restoreForm();
+            
+            // Показываем блок с результатом и формой
+            const formContainer = document.getElementById('telegramForm');
+            formContainer.style.display = 'block';
+
+            lastCalculationText = `⚡ <b>Расчет электрики!</b>\n💰 Сумма: ${total.toLocaleString()} ₽\n\n<b>Детали:</b>\n- ${details.join('\n- ')}`;
+        }
+
+        async function sendToTelegram() {
+            const name = document.getElementById('clientName').value.trim();
+            const phoneRaw = document.getElementById('clientPhone').value.trim();
+            const comment = document.getElementById('clientComment').value.trim();
+            
+            // ✅ ПРОВЕРКА ЧЕКБОКСА СОГЛАСИЯ
+            const privacyCheckbox = document.querySelector('.privacy-consent input[type="checkbox"]');
+            if (!privacyCheckbox || !privacyCheckbox.checked) {
+                alert("Пожалуйста, подтвердите согласие на обработку персональных данных.");
+                return;
+            }
+
+            // ✅ СТРОГАЯ ПРОВЕРКА ТЕЛЕФОНА
+            if (!name) { alert("Заполните Имя"); return; }
+            if (!validatePhone(phoneRaw)) {
+                alert("Неверный формат телефона. Требуется: +7 и 10 цифр (например, +79121234567)");
+                return;
+            }
+
+            let message = `${lastCalculationText}\n\n📞 <b>Контакты:</b>\n${name}\n${phoneRaw}`;
+            if (comment) message += `\n\n💬 <b>Коммент:</b>\n${comment}`;
+
+            const btn = document.querySelector('.send-btn');
+            const originalText = btn.innerText;
+            btn.innerText = "Отправка..."; btn.disabled = true;
+
+            try {
+                const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ chat_id: CHANNEL_ID, text: message, parse_mode: 'HTML' })
+                });
+                if (res.ok) {
+                    // ✅ СКРЫВАЕМ ФОРМУ, ПОКАЗЫВАЕМ ТОЛЬКО УСПЕХ
+                    document.getElementById('telegramForm').innerHTML = `
+                        <div style="text-align:center; padding: 30px 10px;">
+                            <p style="color:#28a745; font-weight:bold; font-size:18px; margin-bottom:10px;">✅ Расчет успешно отправлен!</p>
+                            <p style="color:#aaa; font-size:14px;">Мастер свяжется с вами в ближайшее время.</p>
+                        </div>
+                    `;
+                } else { throw new Error('Fail'); }
+            } catch(e) {
+                alert("Ошибка отправки."); 
+                btn.innerText = originalText; 
+                btn.disabled = false;
+            }
+        }
+
+        // ✅ ФУНКЦИЯ ВОССТАНОВЛЕНИЯ ФОРМЫ С ЧЕКБОКСОМ И ОБРАБОТЧИКАМИ
+        function restoreForm() {
+            const formContainer = document.getElementById('telegramForm');
+            formContainer.innerHTML = `
+                <h4>📩 Отправить расчет электрику</h4>
+                <div class="contact-inputs">
+                    <input type="text" id="clientName" class="calc-input" placeholder="Ваше имя">
+                    <input type="tel" id="clientPhone" class="calc-input" placeholder="+79121234567">
+                </div>
+                <textarea id="clientComment" class="calc-textarea" placeholder="Комментарий или вопросы..."></textarea>
+                
+                <label class="privacy-consent">
+                    <input type="checkbox" required>
+                    <span>Нажимая кнопку «Отправить», вы соглашаетесь с <a href="../privacy-policy.html" target="_blank">обработкой персональных данных</a></span>
+                </label>
+
+                <button onclick="sendToTelegram()" class="calc-btn send-btn">Отправить заявку в Telegram</button>
+            `;
+            
+            // ✅ НАВЕШИВАЕМ ОБРАБОТЧИКИ ДЛЯ АВТОЗАПОЛНЕНИЯ +7 СРАЗУ ПОСЛЕ СОЗДАНИЯ HTML
+            setupPhoneInput();
+        }
+
+        // Инициализация при загрузке страницы
+        window.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('telegramForm');
+            // Если форма видна сразу (не была скрыта), навешиваем обработчики
+            if(form && !form.innerHTML.includes('Отправлено')) {
+                setupPhoneInput();
+            }
+        });
+    </script>
+</body>
+</html>

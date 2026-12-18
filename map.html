@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карта объектов - Разумный Ремонт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { 
+            --primary-color: #4a90e2;
+            --accent-color: #f5a623;
+            --complex-color: #9b59b6;
+            --bg: #1a1a1a; 
+            --card-bg: #252525; 
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; overflow-x: hidden; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* --- ШАПКА (ЕДИНЫЙ СТИЛЬ) --- */
+        header { 
+            padding: 20px 0; position: fixed; width: 100%; top: 0; z-index: 1000; 
+            background: rgba(26,26,26,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333; 
+        }
+        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        
+        .logo a { text-decoration: none; cursor: pointer; display: block; }
+        .logo h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s; color: #ffffff; }
+        .logo:hover h1 { opacity: 0.8; }
+        .logo span { color: var(--primary-color); }
+        
+        /* НАВИГАЦИЯ С ТИРЕ */
+        .nav-links { display: flex; gap: 25px; align-items: center; }
+        .nav-links a { 
+            color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; 
+            transition: color 0.3s ease; position: relative; 
+            border-bottom: 1px dashed rgba(74, 144, 226, 0.4); 
+        }
+        .nav-links a:hover, .nav-links a.active { 
+            color: var(--primary-color); 
+            border-bottom-color: var(--accent-color); 
+        }
+
+        .service-switcher { display: flex; gap: 10px; }
+        .switch-btn {
+            padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 600; 
+            transition: all 0.3s ease; border: 1px solid transparent;
+        }
+        .switch-btn.flooring { background: rgba(74, 144, 226, 0.1); color: var(--primary-color); border-color: var(--primary-color); }
+        .switch-btn.flooring:hover { background: var(--primary-color); color: white; }
+        .switch-btn.electric { background: rgba(245, 166, 35, 0.1); color: var(--accent-color); border-color: var(--accent-color); }
+        .switch-btn.electric:hover { background: var(--accent-color); color: white; }
+
+        /* --- КОНТЕНТ КАРТЫ --- */
+        .page-header { margin-top: 120px; text-align: center; margin-bottom: 30px; }
+        .page-header h2 { font-size: 32px; margin-bottom: 10px; }
+        .page-header p { color: var(--text-muted); font-size: 15px; }
+
+        .controls-wrapper { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 10px 20px; background: var(--card-bg); border: 1px solid #444; color: #ccc;
+            border-radius: 30px; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.3s ease; font-family: inherit;
+        }
+        .filter-btn:hover { border-color: var(--primary-color); color: white; }
+        .filter-btn.active-all { background: #fff; color: #000; border-color: #fff; }
+        .filter-btn.active-flooring { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .filter-btn.active-electric { background: var(--accent-color); color: black; border-color: var(--accent-color); }
+        .filter-btn.active-complex { background: var(--complex-color); color: white; border-color: var(--complex-color); }
+
+        #map-container {
+            height: 600px; width: 100%; border-radius: 12px; overflow: hidden;
+            border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 40px; position: relative; background: #1a1a1a;
+        }
+
+        /* Темная тема карт */
+        .ymap-container .js-tiles-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
+        .ymap-container .ymap-controls__group { filter: none !important; }
+        .ymap-container .ymap-button { background-color: #252525 !important; color: #fff !important; border-color: #444 !important; }
+        .ymap-container .ymap-button:hover { background-color: #333 !important; }
+
+        /* Балун */
+        .balloon-popup { background: var(--card-bg); color: white; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border: 1px solid #444; min-width: 250px; font-family: 'Montserrat', sans-serif; padding: 15px; }
+        .balloon-title { font-weight: 700; font-size: 16px; margin-bottom: 5px; display: block; color: white; }
+        .balloon-meta { font-size: 13px; color: #aaa; margin-bottom: 15px; line-height: 1.4; }
+        .popup-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .action-btn { flex: 1; padding: 8px 12px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; text-align: center; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn-gallery { background: rgba(74, 144, 226, 0.1); color: var(--primary-color); border: 1px solid var(--primary-color); }
+        .btn-gallery:hover { background: var(--primary-color); color: white; }
+        .btn-review { background: rgba(245, 166, 35, 0.1); color: var(--accent-color); border: 1px solid var(--accent-color); }
+        .btn-review:hover { background: var(--accent-color); color: black; }
+
+        footer { background: #111; padding: 30px 0; text-align: center; color: #666; font-size: 14px; border-top: 1px solid #333; }
+        footer a { color: var(--text-muted); text-decoration: none; transition: 0.3s; }
+        footer a:hover { color: var(--primary-color); }
+
+        @media (max-width: 768px) {
+            .header-content { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .nav-links { width: 100%; overflow-x: auto; padding-bottom: 5px; }
+            .service-switcher { width: 100%; justify-content: flex-start; }
+            .page-header { margin-top: 180px; }
+            #map-container { height: 450px; }
+            .popup-actions { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <a href="index.html">
+                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
+                </a>
+            </div>
+            
+            <nav class="nav-links">
+                <a href="index.html">Главная</a>
+                <a href="about.html">О мастере</a>
+                <a href="reviews.html">Отзывы</a>
+                <a href="warranty.html" >Гарантии</a>
+                <a href="map.html" class="active">Карта</a>
+                <a href="contacts.html">Контакты</a>
+            </nav>
+
+            <div class="service-switcher">
+                <a href="flooring/index.html" class="switch-btn flooring">🔨 Полы</a>
+                <a href="electrical/index.html" class="switch-btn electric">⚡ Электрика</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>География наших работ</h2>
+            <p>Более 100 объектов в Екатеринбурге и области. Выберите фильтр, чтобы увидеть детали.</p>
+        </div>
+
+        <div class="controls-wrapper">
+            <button class="filter-btn active-all" id="btn-all" onclick="handleFilter('all')">📍 Все объекты</button>
+            <button class="filter-btn" id="btn-flooring" onclick="handleFilter('flooring')">🔨 Полы</button>
+            <button class="filter-btn" id="btn-electric" onclick="handleFilter('electric')">⚡ Электрика</button>
+            <button class="filter-btn" id="btn-complex" onclick="handleFilter('complex')">🏠 Комплекс</button>
+        </div>
+
+        <div id="map-container"></div>
+        
+        <div style="text-align:center; margin-bottom: 50px;">
+            <a href="contacts.html" class="switch-btn flooring" style="padding: 12px 30px; font-size: 16px;">Вызвать мастера на замер</a>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2011 - 2026 Разумный Ремонт. Екатеринбург.</p>
+            <p style="margin-top: 8px;"><a href="privacy-policy.html">Политика конфиденциальности</a></p>
+        </div>
+    </footer>
+
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=6dd610ce-9342-408e-b099-decdf126b45c&lang=ru_RU" type="text/javascript"></script>
+    <script>
+        const objectsData = [
+            { type: 'flooring', coords: [56.851637, 60.57366], title: 'ЖК Ольховский парк', desc: 'Укладка ламината и монтаж плинтуса.', galleryLink: 'flooring/gallery.html?project=3', reviewLink: 'reviews.html?review=59' },
+            { type: 'flooring', coords: [56.8100, 60.5800], title: 'ул. Ленина, д. 22', desc: 'Демонтаж паркета, укладка ламината 34 класса.', galleryLink: 'gallery.html?project=1', reviewLink: 'reviews.html?review=1' },
+            { type: 'flooring', coords: [56.8600, 60.6500], title: 'Частный дом, Верхняя Пышма', desc: 'Фанера на лагах + SPC плитка.', galleryLink: 'gallery.html?project=2', reviewLink: 'reviews.html?review=48' },
+            { type: 'electric', coords: [56.8300, 60.5900], title: 'Хрущевка, ул. Малышева', desc: 'Полная замена проводки, сборка щита.', galleryLink: 'electrical/gallery.html?project=2', reviewLink: 'reviews.html?review=9' },
+            { type: 'electric', coords: [56.8200, 60.6300], title: 'Новостройка, ЖК "Академический"', desc: 'Черновой монтаж электрики по потолку.', galleryLink: 'electrical/gallery.html?project=2', reviewLink: 'reviews.html?review=3' },
+            { type: 'electric', coords: [56.8500, 60.5700], title: 'Офис, БЦ "Highland"', desc: 'Прокладка кабеля в кабель-канале.', galleryLink: 'electrical/gallery.html?project=5', reviewLink: 'reviews.html?review=11' },
+            { type: 'complex', coords: [56.8400, 60.6100], title: 'Квартира, ул. Радищева', desc: 'Ремонт под ключ: полы, электрика.', galleryLink: '', reviewLink: 'reviews.html?review=15' },
+            { type: 'complex', coords: [56.8700, 60.6400], title: 'Таунхаус, Березовский', desc: 'Электрика + кварцвинил.', galleryLink: '', reviewLink: 'reviews.html?review=24' }
+        ];
+
+        let myMap, clusterer;
+        ymaps.ready(init);
+
+        function init() {
+            myMap = new ymaps.Map("map-container", { center: [56.8389, 60.6057], zoom: 11, controls: ['zoomControl'] });
+            myMap.behaviors.disable(['scrollZoom']);
+            clusterer = new ymaps.Clusterer({ preset: 'islands#invertedDarkClusterIcons', groupByCoordinates: false });
+            myMap.geoObjects.add(clusterer);
+            renderMarkers('all');
+        }
+
+        function renderMarkers(filterType) {
+            if (!clusterer) return;
+            clusterer.removeAll();
+            objectsData.forEach(obj => {
+                if (filterType !== 'all' && obj.type !== filterType) return;
+                let color = obj.type === 'flooring' ? '#4a90e2' : (obj.type === 'electric' ? '#f5a623' : '#9b59b6');
+                const balloonContent = `<div class="balloon-popup"><span class="balloon-title">${obj.title}</span><div class="balloon-meta">${obj.desc}</div><div class="popup-actions">${obj.galleryLink ? `<a href="${obj.galleryLink}" class="action-btn btn-gallery">🖼 Фото</a>` : ''}${obj.reviewLink ? `<a href="${obj.reviewLink}" class="action-btn btn-review">⭐ Отзыв</a>` : ''}</div></div>`;
+                const placemark = new ymaps.Placemark(obj.coords, { balloonContentHeader: obj.title, balloonContentBody: balloonContent, hintContent: obj.title }, { iconLayout: 'default#image', iconImageHref: createColoredPin(color), iconImageSize: [30, 42], iconImageOffset: [-15, -42] });
+                clusterer.add(placemark);
+            });
+        }
+
+        function createColoredPin(color) {
+            const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='30' height='42' viewBox='0 0 30 42'><path d='M15 0C6.7 0 0 6.7 0 15c0 11.3 15 27 15 27s15-15.7 15-27C30 6.7 23.3 0 15 0zm0 22.5c-4.1 0-7.5-3.4-7.5-7.5S10.9 7.5 15 7.5s7.5 3.4 7.5 7.5-3.4 7.5-7.5 7.5z' fill='${color}'/><circle cx='15' cy='15' r='5' fill='white'/></svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        window.handleFilter = function(type) {
+            renderMarkers(type);
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active-all', 'active-flooring', 'active-electric', 'active-complex'));
+            if (type === 'all') document.getElementById('btn-all').classList.add('active-all');
+            else if (type === 'flooring') document.getElementById('btn-flooring').classList.add('active-flooring');
+            else if (type === 'electric') document.getElementById('btn-electric').classList.add('active-electric');
+            else if (type === 'complex') document.getElementById('btn-complex').classList.add('active-complex');
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>О мастере - Разумный Ремонт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary-color: #4a90e2; /* Синий */
+            --accent-color: #f5a623;  /* Оранжевый */
+            --bg: #1a1a1a; 
+            --card-bg: #252525; 
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* --- ШАПКА (ЕДИНЫЙ СТИЛЬ КАК В MAP/WARRANTY) --- */
+        header { 
+            padding: 20px 0; 
+            position: fixed; 
+            width: 100%; 
+            top: 0; 
+            z-index: 1000; 
+            background: rgba(26,26,26,0.95); 
+            backdrop-filter: blur(10px); 
+            border-bottom: 1px solid #333; 
+            min-height: 80px; /* Фиксирует высоту, чтобы кнопки не обрезались */
+        }
+        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        
+        .logo a { text-decoration: none; cursor: pointer; display: block; }
+        .logo h1 { 
+            font-size: 24px; font-weight: 700; letter-spacing: 1px; 
+            text-transform: uppercase; transition: opacity 0.3s; color: var(--text-main); 
+        }
+        .logo:hover h1 { opacity: 0.8; }
+        .logo span { color: var(--primary-color); }
+        
+        /* НАВИГАЦИЯ С ТИРЕ (КОПИЯ ИЗ PRIVACY/MAP) */
+        .nav-links { display: flex; gap: 25px; align-items: center; }
+        .nav-links a { 
+            color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; 
+            transition: color 0.3s ease; position: relative;
+            border-bottom: 1px dashed rgba(74, 144, 226, 0.4); 
+        }
+        .nav-links a:hover, .nav-links a.active { 
+            color: var(--primary-color); 
+            border-bottom-color: var(--accent-color); 
+        }
+
+        .service-switcher { display: flex; gap: 10px; }
+        .switch-btn {
+            padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 600; 
+            transition: all 0.3s ease; border: 1px solid transparent; white-space: nowrap;
+        }
+        .switch-btn.flooring { background: rgba(74, 144, 226, 0.1); color: var(--primary-color); border-color: var(--primary-color); }
+        .switch-btn.flooring:hover { background: var(--primary-color); color: white; }
+        .switch-btn.electric { background: rgba(245, 166, 35, 0.1); color: var(--accent-color); border-color: var(--accent-color); }
+        .switch-btn.electric:hover { background: var(--accent-color); color: white; }
+
+        /* --- РАСКЛАДКА СТРАНИЦЫ --- */
+        .page-header {
+            margin-top: 140px; /* УВЕЛИЧЕН ОТСТУП ДЛЯ БЕЗОПАСНОСТИ КНОПОК */
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        .page-header h2 { font-size: 36px; margin-bottom: 15px; }
+        .page-header p { color: var(--text-muted); max-width: 600px; margin: 0 auto; }
+
+        .about-layout {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 60px;
+            margin-bottom: 80px;
+            align-items: start;
+        }
+
+        .visual-column { display: flex; flex-direction: column; gap: 30px; }
+
+        .master-photo-wrapper {
+            position: relative; border-radius: 15px; overflow: hidden;
+            border: 2px solid var(--primary-color);
+            box-shadow: 0 10px 30px rgba(74, 144, 226, 0.15);
+            aspect-ratio: 3/4;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .master-photo-wrapper:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(74, 144, 226, 0.25);
+        }
+        .master-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .stat-item {
+            background: var(--card-bg); padding: 20px 10px; border-radius: 10px;
+            text-align: center; border: 1px solid #333; transition: all 0.3s;
+        }
+        .stat-item:hover { 
+            transform: translateY(-3px); 
+            border-color: var(--primary-color); 
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.1);
+        }
+        .stat-num { font-size: 28px; font-weight: 700; color: var(--primary-color); display: block; margin-bottom: 5px; }
+        .stat-desc { font-size: 13px; color: var(--text-muted); line-height: 1.3; }
+
+        .content-column h3 { 
+            color: var(--primary-color); margin-bottom: 20px; font-size: 26px; 
+            border-left: 4px solid var(--accent-color); padding-left: 15px;
+        }
+        .content-column p { margin-bottom: 20px; color: #ddd; font-size: 16px; }
+        
+        .principles-list {
+            list-style: none; margin-top: 30px; background: var(--card-bg);
+            padding: 30px; border-radius: 12px; border: 1px solid #333;
+        }
+        .principles-list li {
+            margin-bottom: 15px; padding-left: 30px; position: relative; color: #ccc; font-size: 15px;
+            transition: color 0.3s;
+        }
+        .principles-list li:hover { color: #fff; }
+        .principles-list li:last-child { margin-bottom: 0; }
+        .principles-list li::before {
+            content: '✓'; position: absolute; left: 0; top: 2px;
+            color: var(--accent-color); font-weight: bold;
+        }
+        .principles-list strong { color: white; }
+
+        .quote-block {
+            margin-top: 40px; padding: 20px; border-left: 2px solid #444;
+            font-style: italic; color: #888; background: rgba(255,255,255,0.02);
+            transition: border-color 0.3s, color 0.3s;
+        }
+        .quote-block:hover {
+            border-left-color: var(--accent-color);
+            color: #aaa;
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, #252525 0%, #1a1a1a 100%);
+            padding: 50px; border-radius: 20px; text-align: center;
+            border: 1px solid #333; margin-bottom: 80px; position: relative; overflow: hidden;
+        }
+        .cta-box::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+        }
+        .cta-box h3 { font-size: 32px; margin-bottom: 15px; border-left: none; padding-left: 0; color: white; }
+        .btn-main {
+            display: inline-block; background: var(--primary-color); color: white;
+            padding: 16px 40px; border-radius: 50px; text-decoration: none; font-weight: 700;
+            margin-top: 25px; transition: all 0.3s; box-shadow: 0 4px 15px rgba(74, 144, 226, 0.4);
+            border-bottom: none;
+        }
+        .btn-main:hover { 
+            background: #357abd; 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 20px rgba(74, 144, 226, 0.6); 
+            color: white;
+        }
+
+        footer { background: #111; padding: 30px 0; text-align: center; color: #666; font-size: 14px; border-top: 1px solid #333; }
+        footer a { color: var(--text-muted); text-decoration: none; transition: 0.3s; }
+        footer a:hover { color: var(--primary-color); }
+
+        @media (max-width: 900px) {
+            .about-layout { grid-template-columns: 1fr; gap: 40px; }
+            .visual-column { max-width: 500px; margin: 0 auto; width: 100%; }
+            .master-photo-wrapper { aspect-ratio: 4/3; }
+        }
+        @media (max-width: 768px) {
+            .header-content { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .nav-links { width: 100%; overflow-x: auto; padding-bottom: 5px; }
+            .service-switcher { width: 100%; justify-content: flex-start; margin-top: 5px; }
+            
+            /* КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ ДЛЯ МОБИЛЬНЫХ */
+            .page-header { margin-top: 220px; } 
+            
+            .cta-box { padding: 30px 20px; }
+            .cta-box h3 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <a href="index.html">
+                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
+                </a>
+            </div>
+            
+            <nav class="nav-links">
+                <a href="index.html">Главная</a>
+                <a href="about.html" class="active">О мастере</a>
+                <a href="reviews.html">Отзывы</a>
+                <a href="warranty.html" >Гарантии</a>
+                <a href="map.html">Карта</a>
+                <a href="contacts.html">Контакты</a>
+            </nav>
+
+            <div class="service-switcher">
+                <a href="flooring/index.html" class="switch-btn flooring">🔨 Полы</a>
+                <a href="electrical/index.html" class="switch-btn electric">⚡ Электрика</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>Кто стоит за «Разумным Ремонтом»?</h2>
+            <p>Личная гарантия качества от мастера с 15-летним опытом.</p>
+        </div>
+
+        <div class="about-layout">
+            <div class="visual-column">
+                <div class="master-photo-wrapper">
+                    <img src="images/master-photo.png" alt="Артем Васильев - мастер" class="master-photo">
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-num">15+</span>
+                        <span class="stat-desc">Лет опыта</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-num">500+</span>
+                        <span class="stat-desc">Объектов</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-num">0</span>
+                        <span class="stat-desc">Посредников</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-num">100%</span>
+                        <span class="stat-desc">Ответственность</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-column">
+                <h3>История одного мастера</h3>
+                <p>Привет! Меня зовут Артем. Я занимаюсь ремонтом с 2011 года. За это время я прошел путь от помощника до специалиста, который самостоятельно закрывает два самых сложных этапа: <strong>инженерную электрику</strong> и <strong>чистовые полы</strong>.</p>
+                
+                <p>Почему именно эти направления? Потому что они не прощают ошибок. Кривой пол будет раздражать каждый день, а плохая электрика — угрожать безопасности. Я объединил их, чтобы вы не искали разных людей и не слушали, как они перекладывают вину друг на друга.</p>
+
+                <p>«Разумный Ремонт» — это не фирма с прорабами. Это мой личный бренд. Я лично приезжаю на замер, лично штроблю стены и лично укладываю ламинат.</p>
+
+                <div class="principles-list">
+                    <h3 style="margin-top: 0; margin-bottom: 20px; font-size: 22px;">Мои принципы</h3>
+                    <ul>
+                        <li><strong>Без пыли.</strong> Работаю со штроборезом и пылесосом. После меня остается только чистый результат.</li>
+                        <li><strong>По ГОСТу и ПУЭ.</strong> Никаких «скруток» и тонких кабелей на мощные приборы. Только надежные соединения (Ваго, Гильзы).</li>
+                        <li><strong>Честная смета.</strong> Цена фиксируется в договоре. Я не набиваю цену в процессе работы.</li>
+                        <li><strong>Геометрия пола.</strong> Использую лазерные уровни. Плинтус примыкает идеально, щелей нет.</li>
+                    </ul>
+                </div>
+
+                <div class="quote-block">
+                    «Моя цель — сделать так, чтобы после ремонта вы вспоминали обо мне только когда видите идеальный пол и включаете свет.»
+                </div>
+            </div>
+        </div>
+
+        <div class="cta-box">
+            <h3>Нужен надежный мастер?</h3>
+            <p>Выезд на замер и консультация по материалам — бесплатно.<br>Составлю смету прямо на объекте.</p>
+            <a href="contacts.html" class="btn-main">Обсудить проект</a>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2011 - 2026 Разумный Ремонт. Екатеринбург.</p>
+            <p style="margin-top: 8px;"><a href="privacy-policy.html">Политика конфиденциальности</a></p>
+        </div>
+    </footer>
+
+</body>
+</html>

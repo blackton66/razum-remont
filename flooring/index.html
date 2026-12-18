@@ -1,0 +1,322 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Укладка ламината и кварцвинила - Разумный Ремонт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- БАЗОВЫЕ СТИЛИ (БЕЛО-СИНЯЯ СХЕМА) --- */
+        :root {
+            --primary-color: #4a90e2; /* Синий акцент */
+            --accent-color: #f5a623;  /* Оранжевый для кнопки перехода */
+            --dark-bg: #1a1a1a;
+            --card-bg: #2a2a2a;
+            --text-white: #ffffff;    /* Белый для логотипа */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--dark-bg);
+            color: white;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* --- ШАПКА --- */
+        header {
+            padding: 20px 0;
+            position: absolute;
+            width: 100%;
+            top: 0;
+            z-index: 100;
+            background: rgba(26, 26, 26, 0.9);
+            backdrop-filter: blur(5px);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Логотип теперь ссылка на главную */
+        .logo a {
+            text-decoration: none;
+            cursor: pointer;
+            display: block;
+        }
+        .logo h1 { 
+            font-size: 24px; 
+            font-weight: 700; 
+            letter-spacing: 1px; 
+            text-transform: uppercase;
+            transition: opacity 0.3s;
+            color: var(--text-white); /* Основной цвет - БЕЛЫЙ */
+        }
+        .logo:hover h1 { opacity: 0.8; }
+        .logo span { color: var(--primary-color); } /* Акцент - СИНИЙ */
+        
+        /* Кнопка перехода в другой раздел */
+        .switch-section-btn {
+            background: transparent;
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .switch-section-btn:hover {
+            background: var(--accent-color);
+            color: white;
+            box-shadow: 0 0 15px rgba(245, 166, 35, 0.4);
+        }
+
+        /* --- HERO SECTION --- */
+        .hero-flooring {
+            height: 60vh;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            background-image: url('../images/flooring-hero.jpg'); 
+            background-size: cover;
+            background-position: center;
+        }
+
+        .hero-flooring::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.4), rgba(26, 26, 26, 1));
+            z-index: 1;
+        }
+
+        .hero-text {
+            position: relative;
+            z-index: 2;
+            margin-top: 50px;
+        }
+        .internal-nav a:hover,
+        .internal-nav a.active {
+            color: var(--primary-color);
+        }
+
+        .hero-text h2 { font-size: 42px; margin-bottom: 15px; }
+        .hero-text p { font-size: 18px; color: #ddd; max-width: 600px; margin: 0 auto; }
+
+        /* --- ОСНОВНОЙ КОНТЕНТ --- */
+        .content-section { padding: 60px 0; }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .service-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary-color);
+            transition: transform 0.3s;
+        }
+        
+        .service-card:hover { transform: translateY(-5px); }
+        .service-card h3 { color: var(--primary-color); margin-bottom: 10px; font-size: 20px; }
+        .service-card ul { list-style: none; color: #bbb; font-size: 14px; }
+        .service-card li { margin-bottom: 8px; padding-left: 20px; position: relative; }
+        .service-card li::before { content: '✓'; position: absolute; left: 0; color: var(--primary-color); }
+
+        /* --- СТАТЬИ --- */
+        .articles-preview {
+            background: #1a1a1a;
+            padding: 80px 0;
+            margin-top: 40px;
+            position: relative;
+        }
+        .articles-preview::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 100px; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary-color), transparent);
+        }
+        .section-title-white { text-align: center; font-size: 32px; color: white; margin-bottom: 20px; font-weight: 700; }
+        .subtitle-text { text-align: center; color: #888; margin-bottom: 50px; font-size: 16px; }
+        .articles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; }
+        .article-item {
+            background: rgba(42, 42, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.4s;
+        }
+        .article-item:hover { transform: translateY(-8px); border-color: var(--primary-color); }
+        .art-img { height: 180px; width: 100%; object-fit: cover; opacity: 0.9; }
+        .art-body { padding: 25px; }
+        .art-tag { font-size: 11px; color: var(--primary-color); font-weight: 700; text-transform: uppercase; margin-bottom: 12px; display: block; }
+        .art-title { font-size: 18px; margin-bottom: 15px; color: #fff; }
+        .art-desc { font-size: 14px; color: #aaa; margin-bottom: 20px; }
+        .art-link { font-size: 14px; color: var(--primary-color); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+        .art-link:hover { color: white; gap: 10px; }
+
+        /* --- ФУТЕР --- */
+        footer { background: #111; padding: 30px 0; text-align: center; color: #666; font-size: 14px; border-top: 1px solid #333; }
+
+        /* Внутреннее меню */
+        .internal-nav ul { display: flex; gap: 15px; list-style: none; align-items: center; }
+        .internal-nav a { color: #aaa; text-decoration: none; font-size: 14px; font-weight: 500; transition: 0.3s; }
+        .internal-nav a:hover { color: var(--primary-color); }
+        .btn-contact-mini 
+            { background: rgba(74, 144, 226, 0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color) !important; 
+        }
+        .btn-contact-mini:hover { background: var(--primary-color);
+            color: white !important; }
+
+        @media (max-width: 1100px) {
+            .header-content { flex-direction: column; gap: 15px; align-items: stretch; }
+            .logo { order: 1; text-align: center; width: 100%; }
+            .switch-section-btn { order: 2; margin: 10px auto; justify-content: center; }
+            .internal-nav { order: 3; width: 100%; }
+            .internal-nav ul { justify-content: center; }
+        }
+        @media (max-width: 768px) {
+            .hero-text h2 { font-size: 32px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Шапка -->
+    <header>
+        <div class="container header-content">
+            
+            <!-- Логотип теперь ссылка на главную -->
+            <div class="logo">
+                <a href="../index.html">
+                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
+                </a>
+            </div>
+            <a href="../electrical/index.html" class="switch-section-btn">
+                ⚡ Перейти в раздел Электрика
+            </a>
+            <nav class="internal-nav">
+                <ul>
+                    <li><a href="index.html" class="active">Главная</a></li>
+                    <li><a href="../about.html">О нас</a></li>
+                    <li><a href="pricing.html">Цены</a></li>
+                    <li><a href="gallery.html">Галерея</a></li>
+                    <li><a href="articles.html">Статьи</a></li>
+                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Герой-баннер -->
+    <section class="hero-flooring">
+        <div class="container hero-text">
+            <h2>Идеальный пол под ключ</h2>
+            <p>Профессиональная укладка ламината и кварцвинила.<br>Гарантия ровности и тишины.</p>
+        </div>
+    </section>
+
+    <!-- Услуги -->
+    <section class="content-section">
+        <div class="container">
+            <h3 style="text-align:center; margin-bottom: 30px; font-size: 24px;">Что входит в работу?</h3>
+            <div class="services-grid">
+                <div class="service-card">
+                    <h3>Подготовка основания</h3>
+                    <ul>
+                        <li>Демонтаж старого покрытия</li>
+                        <li>Выравнивание стяжкой или наливным полом</li>
+                        <li>Гидроизоляция (при необходимости)</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <h3>Укладка материалов</h3>
+                    <ul>
+                        <li>Ламинат (33, 34 класс)</li>
+                        <li>Кварцвинил (замковый)</li>
+                        <li>Инженерная доска</li>
+                    </ul>
+                </div>
+                <div class="service-card">
+                    <h3>Финальные штрихи</h3>
+                    <ul>
+                        <li>Монтаж плинтусов</li>
+                        <li>Установка порогов и профилей</li>
+                        <li>Уборка мусора после работ</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Статьи -->
+    <section class="articles-preview">
+        <div class="container">
+            <h2 class="section-title-white">Советы мастера по полам</h2>
+            <p class="subtitle-text">Экспертные знания, которые помогут вам сэкономить деньги.</p>
+            <div class="articles-grid">
+                <article class="article-item">
+                    <img src="images/lucid-origin_cartoon_illustration_painting_sketch_low_resolution_blurry_distorted_perspective-0 (1).jpg" alt="Ламинат vs Кварцвинил" class="art-img">
+                    <div class="art-body">
+                        <span class="art-tag">Выбор материала</span>
+                        <h4 class="art-title">Ламинат или Кварцвинил: что переживет потоп?</h4>
+                        <p class="art-desc">Честное сравнение цены и долговечности материалов.</p>
+                        <a href="read.html#laminate-vs-quartz" class="art-link">Читать разбор →</a>
+                    </div>
+                </article>
+                <article class="article-item">
+                    <img src="images/gpt-image-2_cartoon_illustration_painting_sketch_low_resolution_blurry_distorted_perspective-0 (1).jpg" alt="Подготовка основания" class="art-img">
+                    <div class="art-body">
+                        <span class="art-tag">Технологии</span>
+                        <h4 class="art-title">Зачем нужна идеальная стяжка?</h4>
+                        <p class="art-desc">Почему перепад в 2 мм приведет к скрипу через год.</p>
+                        <a href="read.html#perfect-screed-myth" class="art-link">Узнать правду →</a>
+                    </div>
+                </article>
+                <article class="article-item">
+                    <img src="images/9c044ed529895d1dc27a38c9778eef4f (1).png" alt="Уход за ламинатом" class="art-img">
+                    <div class="art-body">
+                        <span class="art-tag">Эксплуатация</span>
+                        <h4 class="art-title">5 средств, которые НЕЛЬЗЯ использовать</h4>
+                        <p class="art-desc">Чек-лист безопасной бытовой химии для вашего пола.</p>
+                        <a href="read.html#water-washing-rules" class="art-link">Смотреть список →</a>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2011 - 2026 Разумный Ремонт | Раздел: Полы</p>
+        </div>
+    </footer>
+
+</body>
+</html>

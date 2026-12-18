@@ -1,0 +1,636 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Цены на работы - Разумный Ремонт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary-color: #4a90e2; /* Синий */
+            --accent-color: #f5a623;  /* Оранжевый */
+            --bg: #1a1a1a; 
+            --card-bg: #252525; 
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; } 
+
+        /* --- ШАПКА --- */
+        header {
+            padding: 20px 0;
+            position: absolute;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            background: rgba(26, 26, 26, 0.95);
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid #333;
+        }
+
+        .header-content { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .logo a { text-decoration: none; cursor: pointer; display: block; }
+        .logo h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s; color: #ffffff; }
+        .logo:hover h1 { opacity: 0.8; }
+        .logo span { color: var(--primary-color); }
+        
+        .internal-nav ul { display: flex; gap: 15px; list-style: none; align-items: center; }
+        .internal-nav a { color: #aaa; text-decoration: none; font-size: 14px; font-weight: 500; transition: 0.3s; }
+        .internal-nav a:hover { color: var(--primary-color); }
+        .internal-nav a.active { color: var(--primary-color); }
+        .btn-contact-mini { background: rgba(74, 144, 226, 0.1); padding: 5px 15px; border-radius: 20px; border: 1px solid var(--primary-color); color: var(--primary-color) !important; }
+        .btn-contact-mini:hover { background: var(--primary-color); color: white !important; }
+
+        /* --- КОНТЕНТ --- */
+        .page-header { margin-top: 100px; text-align: center; margin-bottom: 40px; }
+        .page-header h2 { font-size: 32px; margin-bottom: 10px; }
+        .page-header p { color: var(--text-muted); font-size: 15px; }
+
+        .section-title { font-size: 20px; margin-bottom: 15px; margin-top: 40px; border-left: 3px solid var(--primary-color); padding-left: 12px; color: white; }
+
+        /* --- КАЛЬКУЛЯТОР --- */
+        .calculator-wrapper {
+            background: var(--card-bg);
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 14px; color: var(--text-muted); }
+        
+        .calc-input, .calc-select, .calc-textarea {
+            width: 100%; padding: 12px; background: #1a1a1a; border: 1px solid #444;
+            border-radius: 6px; color: white; font-family: 'Montserrat', sans-serif; font-size: 15px;
+        }
+        .calc-textarea { resize: vertical; min-height: 80px; }
+        .calc-input:focus, .calc-select:focus, .calc-textarea:focus { outline: none; border-color: var(--primary-color); }
+
+        .checkbox-group { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+        .custom-checkbox { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
+        .custom-checkbox input { width: 18px; height: 18px; accent-color: var(--primary-color); }
+
+        .calc-btn {
+            grid-column: 1 / -1; background: var(--primary-color); color: white; border: none;
+            padding: 15px; border-radius: 8px; font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; margin-top: 10px;
+        }
+        .calc-btn:hover { background: #357abd; transform: translateY(-2px); }
+
+        /* --- РЕЗУЛЬТАТ И ФОРМА --- */
+        .calc-result { grid-column: 1 / -1; text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #333; }
+        .total-price { color: var(--accent-color); font-size: 28px; font-weight: 700; }
+        
+        .send-form { 
+            grid-column: 1 / -1; 
+            margin-top: 25px; 
+            padding: 20px; 
+            background: rgba(255, 255, 255, 0.03); 
+            border-radius: 8px; 
+            display: none; 
+        }
+        .send-form h4 { margin-bottom: 15px; color: white; }
+        .contact-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .send-btn { background: #28a745; width: 100%; }
+        .send-btn:hover { background: #218838; }
+
+        /* Стили для чекбокса согласия */
+        .privacy-consent {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 20px 0;
+            text-align: left;
+            cursor: pointer;
+        }
+        .privacy-consent input {
+            margin-top: 4px;
+            accent-color: var(--primary-color);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .privacy-consent span {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+        .privacy-consent a {
+            color: var(--primary-color);
+            text-decoration: none;
+            border-bottom: 1px dashed rgba(74, 144, 226, 0.4);
+            transition: 0.3s;
+        }
+        .privacy-consent a:hover {
+            color: var(--accent-color);
+            border-bottom-style: solid;
+        }
+
+        /* Список цен */
+        .price-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 40px; }
+        .price-item {
+            background: var(--card-bg); padding: 15px 20px; border-radius: 8px; border: 1px solid #333;
+            display: flex; justify-content: space-between; align-items: center; transition: transform 0.2s, border-color 0.2s;
+        }
+        .price-item:hover { border-color: var(--primary-color); background: #2a2a2a; }
+        .service-info { display: flex; flex-direction: column; }
+        .service-name { font-size: 15px; font-weight: 600; color: #fff; }
+        .service-unit { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .service-price { font-size: 18px; font-weight: 700; color: var(--primary-color); white-space: nowrap; }
+
+        .conditions-box {
+            margin-top: 40px; padding: 20px; background: rgba(74, 144, 226, 0.05);
+            border-left: 3px solid var(--accent-color); border-radius: 6px; font-size: 14px; color: #ccc;
+        }
+        .conditions-box strong { color: white; }
+
+        .cta-area { text-align: center; margin-top: 50px; margin-bottom: 60px; }
+        .btn-main {
+            display: inline-block; padding: 14px 35px; background: var(--primary-color); color: white;
+            text-decoration: none; border-radius: 50px; font-weight: 600; transition: 0.3s; font-size: 15px;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+        }
+        .btn-main:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(74, 144, 226, 0.5); background: #357abd; }
+
+        footer { background: #111; padding: 30px 0; text-align: center; color: #666; font-size: 13px; border-top: 1px solid #333; }
+        footer a { color: var(--text-muted); text-decoration: none; transition: 0.3s; }
+        footer a:hover { color: var(--primary-color); }
+
+        @media (max-width: 768px) {
+            .header-content { flex-wrap: wrap; justify-content: center; gap: 15px; }
+            .logo { order: 1; text-align: center; width: 100%; }
+            .internal-nav { order: 3; width: 100%; justify-content: center; margin-top: 10px; }
+            .page-header { margin-top: 220px; }
+            .calc-grid, .contact-inputs { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Шапка -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <a href="../index.html">
+                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
+                </a>
+            </div>
+            <nav class="internal-nav">
+                <ul>
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="../about.html">О нас</a></li>
+                    <li><a href="pricing.html" class="active">Цены</a></li>
+                    <li><a href="gallery.html">Галерея</a></li>
+                    <li><a href="articles.html">Статьи</a></li>
+                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>Стоимость работ</h2>
+            <p>Честные цены без скрытых доплат. Фиксируются в смете.</p>
+        </div>
+
+        <!-- ИНТЕРАКТИВНЫЙ КАЛЬКУЛЯТОР -->
+        <div class="calculator-wrapper">
+            <h3 style="margin-bottom: 20px; color: white;">🧮 Полный расчет стоимости пола</h3>
+            <div class="calc-grid">
+                <div class="form-group">
+                    <label>Площадь помещения (м²):</label>
+                    <input type="number" id="area" class="calc-input" placeholder="Например, 25">
+                </div>
+                <div class="form-group">
+                    <label>Тип покрытия и способ укладки:</label>
+                    <select id="material" class="calc-select">
+                        <option value="400">Ламинат (прямая, покомнатно)</option>
+                        <option value="450">Ламинат (прямая, бесшовная)</option>
+                        <option value="500">Ламинат (по диагонали, покомнатно)</option>
+                        <option value="550">Ламинат (по диагонали, бесшовная)</option>
+                        <option value="650">Ламинат (ёлочка, покомнатно)</option>
+                        <option value="450">Кварцвинил (прямая, покомнатно)</option>
+                        <option value="500">Кварцвинил (прямая, бесшовная)</option>
+                        <option value="550">Кварцвинил (по диагонали, покомнатно)</option>
+                        <option value="600">Кварцвинил (по диагонали, бесшовная)</option>
+                        <option value="700">Кварцвинил (ёлочка, покомнатно)</option>
+                    </select>
+                </div>
+
+                <div class="checkbox-group">
+                    <label class="custom-checkbox"><input type="checkbox" id="demolition" value="350"> Демонтаж старого пола (+350 ₽/м²)</label>
+                    <label class="custom-checkbox"><input type="checkbox" id="logs" value="500"> Черновой пол по лагам (+500 ₽/м²)</label>
+                    <label class="custom-checkbox"><input type="checkbox" id="plywood" value="500"> Укладка фанеры на лаги (+500 ₽/м²)</label>
+                    <label class="custom-checkbox"><input type="checkbox" id="insulation" value="250"> Тепло/шумоизоляция (+250 ₽/м²)</label>
+                    <label class="custom-checkbox"><input type="checkbox" id="heating" value="300"> Инфракрасный теплый пол (+300 ₽/м²)</label>
+                    <label class="custom-checkbox"><input type="checkbox" id="skirting" value="130"> Монтаж плинтуса (+130 ₽/м.п.)</label>
+                    <label class="custom-checkbox"><input type="checkbox" id="thresholds" value="300"> Установка порожков (+300 ₽/шт)</label>
+                </div>
+
+                <button onclick="calculateFloor()" class="calc-btn">Рассчитать итоговую стоимость</button>
+
+                <div class="calc-result">
+                    <div id="resultBlock" style="display:none;">
+                        Примерная стоимость работ:<br>
+                        <span id="totalSum" class="total-price">0 ₽</span>
+                        <!-- Форма отправки в Телеграм -->
+                        <div class="send-form" id="telegramForm">
+                            <h4>📩 Отправить этот расчет мастеру</h4>
+                            <div class="contact-inputs">
+                                <input type="text" id="clientName" class="calc-input" placeholder="Ваше имя">
+                                <input type="tel" id="clientPhone" class="calc-input" placeholder="+79121234567">
+                            </div>
+                            <div class="form-group">
+                                <label>Комментарий или вопросы:</label>
+                                <textarea id="clientComment" class="calc-textarea" placeholder="Например: нужно ли выносить мебель? Есть ли у вас образцы?"></textarea>
+                            </div>
+                            
+                            <!-- ЧЕКБОКС СОГЛАСИЯ НА ОБРАБОТКУ ПД -->
+                            <label class="privacy-consent">
+                                <input type="checkbox" required>
+                                <span>Нажимая кнопку «Отправить», вы соглашаетесь с <a href="../privacy-policy.html" target="_blank">обработкой персональных данных</a></span>
+                            </label>
+
+                            <button onclick="sendToTelegram()" class="calc-btn send-btn">Отправить заявку в Telegram</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК: ПОЛЫ -->
+        <h3 class="section-title">Укладка напольных покрытий</h3>
+        <div class="price-list">
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка ламината (прямая, покомнатно)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">400 ₽</div>
+            </div>
+            
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка ламината (прямая, бесшовная)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">450 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка ламината (по диагонали, покомнатно)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">500 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка ламината (по диагонали, бесшовная)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">550 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка ламината (ёлочка, покомнатно)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">650 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка замкового кварцвинила (прямая, покомнатно)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">450 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка замкового кварцвинила (прямая, бесшовная)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">500 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка замкового кварцвинила (по диагонали, покомнатно)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">550 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка замкового кварцвинила (по диагонали, бесшовная)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">600 ₽</div>
+            </div>
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка замкового кварцвинила (ёлочка, покомнатно)</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">700 ₽</div>
+            </div>
+        </div>
+
+        <!-- БЛОК: ДОПОЛНИТЕЛЬНО -->
+        <h3 class="section-title">Подготовка и дополнительно</h3>
+        <div class="price-list">
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Демонтаж чернового деревянного пола</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">от 350 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Устройство чернового пола "по лагам"</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">от 500 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка фанеры на лаги</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">от 500 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Тепло - шумоизоляция каменной ватой</div>
+                    <div class="service-unit">за м²</div>
+                </div>
+                <div class="service-price">от 250 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Монтаж плинтуса ПВХ</div>
+                    <div class="service-unit">за м.п.</div>
+                </div>
+                <div class="service-price">от 130 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Установка декоративного порожка  / профиля</div>
+                    <div class="service-unit">за шт.</div>
+                </div>
+                <div class="service-price">от 300 ₽</div>
+            </div>
+
+            <div class="price-item">
+                <div class="service-info">
+                    <div class="service-name">Укладка инфракрасного теплого пола (под ламинат, кварцвинил)</div>
+                    <div class="service-unit">за м².</div>
+                </div>
+                <div class="service-price">от 300 ₽</div>
+            </div>
+        </div>
+
+        <div class="conditions-box">
+            <strong>Важно:</strong> Минимальный заказ — 10 000 руб. Точная смета составляется после бесплатного замера.
+        </div>
+
+        <div class="cta-area">
+            <a href="../contacts.html" class="btn-main">Заказать бесплатный замер</a>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2011 - 2026 Разумный Ремонт. Екатеринбург.</p>
+            <p style="margin-top: 8px;"><a href="../privacy-policy.html">Политика конфиденциальности</a></p>
+        </div>
+    </footer>
+
+    <script>
+        const BOT_TOKEN = '9254070193:AAGumsqq2bTj_MsCrlTsMS7ngGqufnOenUk'; 
+        const CHANNEL_ID = '1949596565';
+        let lastCalculationText = "";
+
+        // ✅ ЖЕСТКАЯ ПРОВЕРКА ТЕЛЕФОНА: +7 и ровно 10 цифр
+        function validatePhone(phone) {
+            if (!phone) return false;
+            const cleanPhone = phone.replace(/[\s\-\(\)]/g, '');
+            return /^\+7\d{10}$/.test(cleanPhone);
+        }
+
+        // ✅ НАСТРОЙКА ПОЛЯ ТЕЛЕФОНА (автозаполнение +7, блокировка удаления префикса)
+        function setupPhoneInput() {
+            const phoneInput = document.getElementById('clientPhone');
+            if (!phoneInput) return;
+
+            // Очищаем старые обработчики путем замены узла
+            const newInput = phoneInput.cloneNode(true);
+            phoneInput.parentNode.replaceChild(newInput, phoneInput);
+            
+            // Устанавливаем фокус и значение
+            newInput.value = '+7';
+            newInput.focus();
+            // Ставим курсор в конец
+            newInput.setSelectionRange(newInput.value.length, newInput.value.length);
+
+            newInput.addEventListener('focus', function() {
+                if (!this.value || this.value === '+') {
+                    this.value = '+7';
+                }
+            });
+
+            newInput.addEventListener('input', function(e) {
+                // Если удалили всё или остался только +, ставим +7
+                if (this.value.length === 0 || this.value === '+' || this.value === '+7') {
+                    this.value = '+7';
+                }
+                // Разрешаем только цифры и спецсимволы
+                this.value = this.value.replace(/[^\d+\-\(\)\s]/g, '');
+            });
+
+            newInput.addEventListener('keydown', function(e) {
+                // Блокируем удаление +7 через Backspace/Delete
+                if ((e.key === 'Backspace' || e.key === 'Delete') && this.selectionStart <= 2) {
+                    e.preventDefault();
+                }
+                // Разрешаем навигацию и служебные клавиши
+                const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+                if (!allowedKeys.includes(e.key) && !/[0-9+\-\(\)\s]/.test(e.key)) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        function calculateFloor() {
+            let area = parseFloat(document.getElementById('area').value);
+            if (!area || area <= 0) {
+                alert("Пожалуйста, введите корректную площадь помещения.");
+                return;
+            }
+
+            let basePrice = parseFloat(document.getElementById('material').value);
+            let total = area * basePrice;
+            let materialName = document.getElementById('material').options[document.getElementById('material').selectedIndex].text;
+            let details = [`Покрытие: ${materialName}`];
+
+            // Основные работы (считаются от площади)
+            const services = [
+                {id: 'demolition', name: 'Демонтаж'},
+                {id: 'logs', name: 'Лаги'},
+                {id: 'plywood', name: 'Фанера'},
+                {id: 'insulation', name: 'Изоляция'},
+                {id: 'heating', name: 'Теплый пол'}
+            ];
+
+            services.forEach(s => {
+                if (document.getElementById(s.id).checked) {
+                    total += area * parseFloat(document.getElementById(s.id).value);
+                    details.push(`${s.name}: +${document.getElementById(s.id).value}₽/м²`);
+                }
+            });
+
+            // Плинтус (считаем периметр как площадь * 2 для примерной оценки)
+            if (document.getElementById('skirting').checked) {
+                let perimeter = Math.sqrt(area) * 4; 
+                total += perimeter * 130;
+                details.push(`Плинтус: ~${Math.round(perimeter)} м.п.`);
+            }
+
+            // Порожки (берем среднее 2 шт на квартиру для примера)
+            if (document.getElementById('thresholds').checked) {
+                total += 2 * 300;
+                details.push(`Порожки: 2 шт.`);
+            }
+
+            document.getElementById('totalSum').innerText = Math.round(total).toLocaleString() + " ₽";
+            document.getElementById('resultBlock').style.display = 'block';
+            
+            // ✅ ВСЕГДА ВОССТАНАВЛИВАЕМ ФОРМУ ПРИ НОВОМ РАСЧЕТЕ
+            restoreForm();
+            
+            // Показываем блок с результатом и формой
+            const formContainer = document.getElementById('telegramForm');
+            formContainer.style.display = 'block';
+
+            // Формируем текст для Телеграма
+            lastCalculationText = `🔥 <b>Новый расчет с сайта!</b>\n\n👤 Площадь: ${area} м²\n💰 Примерная сумма: ${Math.round(total).toLocaleString()} ₽\n\n<b>Детали:</b>\n- ${details.join('\n- ')}`;
+        }
+
+        async function sendToTelegram() {
+            const name = document.getElementById('clientName').value.trim();
+            const phoneRaw = document.getElementById('clientPhone').value.trim();
+            const comment = document.getElementById('clientComment').value.trim();
+            
+            // ✅ ПРОВЕРКА ЧЕКБОКСА СОГЛАСИЯ
+            const privacyCheckbox = document.querySelector('.privacy-consent input[type="checkbox"]');
+            if (!privacyCheckbox || !privacyCheckbox.checked) {
+                alert("Пожалуйста, подтвердите согласие на обработку персональных данных.");
+                return;
+            }
+
+            // ✅ СТРОГАЯ ПРОВЕРКА ТЕЛЕФОНА
+            if (!name) { alert("Заполните Имя"); return; }
+            if (!validatePhone(phoneRaw)) {
+                alert("Неверный формат телефона. Требуется: +7 и 10 цифр (например, +79121234567)");
+                return;
+            }
+
+            let message = `${lastCalculationText}\n\n📞 <b>Контакты клиента:</b>\nИмя: ${name}\nТелефон: ${phoneRaw}`;
+            
+            if (comment) {
+                message += `\n\n💬 <b>Комментарий:</b>\n${comment}`;
+            }
+
+            const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+            const btn = document.querySelector('.send-btn');
+            const originalText = btn.innerText;
+            btn.innerText = "Отправка...";
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: CHANNEL_ID,
+                        text: message,
+                        parse_mode: 'HTML'
+                    })
+                });
+
+                if (response.ok) {
+                    // ✅ СКРЫВАЕМ ФОРМУ, ПОКАЗЫВАЕМ ТОЛЬКО УСПЕХ
+                    document.getElementById('telegramForm').innerHTML = `
+                        <div style="text-align:center; padding: 30px 10px;">
+                            <p style="color:#28a745; font-weight:bold; font-size:18px; margin-bottom:10px;">✅ Заявка успешно отправлена!</p>
+                            <p style="color:#aaa; font-size:14px;">Мы скоро свяжемся с вами.</p>
+                        </div>
+                    `;
+                } else {
+                    alert("Ошибка отправки. Попробуйте позвонить нам напрямую.");
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Ошибка соединения.");
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // ✅ ФУНКЦИЯ ВОССТАНОВЛЕНИЯ ФОРМЫ С ЧЕКБОКСОМ И ОБРАБОТЧИКАМИ
+        function restoreForm() {
+            const formContainer = document.getElementById('telegramForm');
+            formContainer.innerHTML = `
+                <h4>📩 Отправить этот расчет мастеру</h4>
+                <div class="contact-inputs">
+                    <input type="text" id="clientName" class="calc-input" placeholder="Ваше имя">
+                    <input type="tel" id="clientPhone" class="calc-input" placeholder="+79121234567">
+                </div>
+                <div class="form-group">
+                    <label>Комментарий или вопросы:</label>
+                    <textarea id="clientComment" class="calc-textarea" placeholder="Например: нужно ли выносить мебель? Есть ли у вас образцы?"></textarea>
+                </div>
+                
+                <label class="privacy-consent">
+                    <input type="checkbox" required>
+                    <span>Нажимая кнопку «Отправить», вы соглашаетесь с <a href="../privacy-policy.html" target="_blank">обработкой персональных данных</a></span>
+                </label>
+
+                <button onclick="sendToTelegram()" class="calc-btn send-btn">Отправить заявку в Telegram</button>
+            `;
+            
+            // ✅ НАВЕШИВАЕМ ОБРАБОТЧИКИ ДЛЯ АВТОЗАПОЛНЕНИЯ +7 СРАЗУ ПОСЛЕ СОЗДАНИЯ HTML
+            setupPhoneInput();
+        }
+
+        // Инициализация при загрузке страницы
+        window.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('telegramForm');
+            // Если форма видна сразу (не была скрыта), навешиваем обработчики
+            if(form && !form.innerHTML.includes('Заявка успешно отправлена')) {
+                setupPhoneInput();
+            }
+        });
+    </script>
+</body>
+</html>

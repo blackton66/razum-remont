@@ -1,0 +1,745 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Разумный Ремонт | Полы и Электрика в Екатеринбурге</title>
+    <!-- Подключаем шрифт Montserrat для современного вида -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- СТИЛИ ДЛЯ ТЕЛЕФОНОВ В ШАПКЕ --- */
+        .contact-numbers {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .phone-link {
+            color: #ffffff !important;
+            text-decoration: none !important;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .phone-link:hover {
+            color: #f5a623 !important;
+            transform: scale(1.05);
+        }
+
+        .phone-link.whatsapp {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .separator {
+            color: rgba(255, 255, 255, 0.4);
+            font-weight: 300;
+            font-size: 18px;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 10px;
+                padding-top: 15px;
+                padding-bottom: 15px;
+            }
+            
+            .contact-numbers {
+                justify-content: center;
+                margin-top: 5px;
+            }
+        }
+
+        /* --- ОБЩИЕ СТИЛИ --- */
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f5a623;
+            --dark-bg: #1a1a1a;
+            --light-text: #ffffff;
+            --gray-text: #b0b0b0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--light-text);
+            overflow-x: hidden;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* --- ШАПКА --- */
+        header {
+            padding: 20px 0;
+            position: absolute;
+            width: 100%;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .logo span { color: var(--secondary-color); }
+
+        /* --- ГЛАВНЫЙ ЭКРАН (HERO SECTION) --- */
+        .hero {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            background-image: url('images/bg-hero.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7), rgba(0,0,0,0.4));
+            z-index: 1;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            animation: fadeInUp 1s ease-out;
+            padding-bottom: 80px;
+        }
+
+        .hero h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            line-height: 1.2;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: #ddd;
+            margin-bottom: 30px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.6;
+            white-space: normal;
+        }
+
+        .scroll-down {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.15); 
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3); 
+            border-radius: 50%; 
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); 
+        }
+
+        .scroll-down svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+            opacity: 0.9;
+        }
+
+        .scroll-down:hover {
+            background: #f5a623; 
+            border-color: #f5a623;
+            transform: translateX(-50%) scale(1.1); 
+            box-shadow: 0 0 20px rgba(245, 166, 35, 0.4); 
+        }
+
+        .scroll-down:hover svg { fill: #1a1a1a; }
+
+        /* --- СЕКЦИЯ ВЫБОРА НАПРАВЛЕНИЙ --- */
+        .selection-section {
+            padding: 100px 0;
+            background: #222;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 60px;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 3px;
+            background: var(--secondary-color);
+            margin: 15px auto 0;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 40px;
+        }
+
+        .direction-card {
+            background: #2a2a2a;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            position: relative;
+            height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .direction-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .card-image-wrapper {
+            height: 60%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s ease;
+        }
+
+        .direction-card:hover .card-image { transform: scale(1.1); }
+
+        .card-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to top, #2a2a2a 0%, transparent 60%);
+            z-index: 1;
+        }
+
+        .card-content {
+            padding: 30px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            z-index: 2;
+        }
+
+        .card-tag {
+            color: var(--secondary-color);
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .card-title {
+            font-size: 28px;
+            margin-bottom: 15px;
+            color: white;
+        }
+
+        .card-desc {
+            color: #aaa;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .btn-enter {
+            display: inline-block;
+            padding: 12px 30px;
+            background: transparent;
+            border: 2px solid var(--primary-color);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-align: center;
+            width: fit-content;
+        }
+
+        .direction-card:hover .btn-enter {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .card-flooring .btn-enter { border-color: #4a90e2; }
+        .card-flooring:hover .btn-enter { background: #4a90e2; }
+        
+        .card-electric .btn-enter { border-color: #f5a623; }
+        .card-electric:hover .btn-enter { background: #f5a623; }
+
+        /* --- БЛОК ПРЕИМУЩЕСТВ --- */
+        .features-section {
+            padding: 80px 0;
+            background: #1a1a1a;
+            text-align: center;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .feature-item {
+            padding: 20px;
+            border-left: 3px solid var(--secondary-color);
+            text-align: left;
+        }
+
+        .feature-item h4 { color: white; margin-bottom: 10px; font-size: 18px; }
+        .feature-item p { color: #aaa; font-size: 14px; }
+
+        /* --- ЖИВЫЕ ОТЗЫВЫ --- */
+        .reviews-section {
+            padding: 80px 0;
+            background: #222;
+            border-top: 1px solid #333;
+        }
+
+        .section-title-white {
+            text-align: center;
+            font-size: 32px;
+            color: white;
+            margin-bottom: 50px;
+            position: relative;
+        }
+        
+        .section-title-white::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 3px;
+            background: var(--secondary-color);
+            margin: 15px auto 0;
+        }
+
+        .reviews-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .review-card {
+            background: #2a2a2a;
+            padding: 30px;
+            border-radius: 12px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s;
+            border: 1px solid #333;
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .review-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border-color: rgba(245, 166, 35, 0.5);
+        }
+
+        .quote-icon {
+            font-family: serif;
+            font-size: 60px;
+            line-height: 0;
+            color: rgba(255,255,255,0.1);
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .stars { color: #f5a623; font-size: 18px; margin-bottom: 15px; letter-spacing: 2px; }
+
+        .review-text {
+            color: #ddd;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-style: italic;
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .client-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-top: 1px solid #333;
+            padding-top: 15px;
+            margin-top: auto;
+        }
+
+        .avatar-placeholder {
+            width: 40px;
+            height: 40px;
+            background: #444;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .client-details strong { display: block; color: white; font-size: 16px; }
+        .client-details span { color: #888; font-size: 13px; }
+
+        /* --- МОДАЛЬНОЕ ОКНО ДЛЯ ОТЗЫВОВ --- */
+        .overlay-backdrop {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 1999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(5px);
+        }
+        .overlay-backdrop.active { opacity: 1; pointer-events: all; }
+
+        .review-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            z-index: 2000;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            background: #2a2a2a;
+            border-radius: 16px;
+            border: 1px solid var(--secondary-color);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.8);
+            padding: 40px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .review-modal.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px; right: 20px;
+            background: none; border: none;
+            color: #666; font-size: 28px;
+            cursor: pointer; transition: color 0.3s;
+            line-height: 1;
+        }
+        .modal-close:hover { color: white; }
+
+        .modal-stars { color: #f5a623; font-size: 24px; margin-bottom: 20px; }
+        .modal-text { color: #eee; font-size: 16px; line-height: 1.7; margin-bottom: 30px; }
+        .modal-service-tag {
+            display: inline-block;
+            padding: 6px 14px;
+            background: rgba(245, 166, 35, 0.1);
+            color: var(--secondary-color);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        /* --- ПОДВАЛ --- */
+        footer {
+            background: #111;
+            padding: 40px 0;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* --- АНИМАЦИИ --- */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .hero h2 { font-size: 32px; }
+            .cards-grid { grid-template-columns: 1fr; }
+            .direction-card { height: auto; }
+            .card-image-wrapper { height: 250px; }
+            .review-modal { padding: 25px; width: 95%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Затемняющий фон для модалки -->
+    <div class="overlay-backdrop" id="overlay"></div>
+    
+    <!-- Модальное окно отзыва -->
+    <div class="review-modal" id="reviewModal">
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+        <div class="modal-stars" id="modalStars">★★★★★</div>
+        <p class="modal-text" id="modalText"></p>
+        <div class="client-info" style="border:none; padding:0;">
+            <div class="avatar-placeholder" id="modalAvatar"></div>
+            <div class="client-details">
+                <strong id="modalName"></strong>
+                <span id="modalService"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Шапка -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
+            </div>
+            <div class="contact-numbers">
+                <a href="tel:+79121234567" class="phone-link">Основной: +7 (912) 23-12345</a>
+                <span class="separator">|</span>
+                <a href="https://wa.me/79126723935" target="_blank" class="phone-link whatsapp">WhatsApp: +7 (912) 672-39-35</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Главный экран с фоном -->
+    <section class="hero">
+        <div class="hero-content container">
+            <h2>Ремонт с умом — результат на годы</h2>
+            <p>Профессиональная укладка полов и электромонтаж в Екатеринбурге. <br>Без посредников, переплат и лишней "воды".</p>
+            <div class="scroll-down" onclick="window.scrollTo({top: window.innerHeight, behavior: 'smooth'})">
+                <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секция выбора направлений -->
+    <section class="selection-section">
+        <div class="container">
+            <h2 class="section-title">Наши услуги</h2>
+            <div class="cards-grid">
+                
+                <!-- КАРТОЧКА 1: ПОЛЫ -->
+                <div class="direction-card card-flooring">
+                    <div class="card-image-wrapper">
+                        <img src="images/card-flooring.jpg" alt="Укладка ламината" class="card-image">
+                        <div class="card-overlay"></div>
+                    </div>
+                    <div class="card-content">
+                        <div>
+                            <span class="card-tag">Напольные покрытия</span>
+                            <h3 class="card-title">Ламинат & Кварцвинил</h3>
+                            <p class="card-desc">
+                                Идеальная геометрия пола без скрипов и щелей. 
+                                Работаем с замковыми и клеевыми системами SPC/LVT. 
+                                Подготовка основания любой сложности.
+                            </p>
+                        </div>
+                        <a href="flooring/index.html" class="btn-enter">Подробнее о полах →</a>
+                    </div>
+                </div>
+
+                <!-- КАРТОЧКА 2: ЭЛЕКТРИКА -->
+                <div class="direction-card card-electric">
+                    <div class="card-image-wrapper">
+                        <img src="images/card-electric.jpg" alt="Электромонтаж" class="card-image">
+                        <div class="card-overlay"></div>
+                    </div>
+                    <div class="card-content">
+                        <div>
+                            <span class="card-tag">Электромонтаж</span>
+                            <h3 class="card-title">Черновой & Чистовой монтаж</h3>
+                            <p class="card-desc">
+                                Безопасность прежде всего. Аккуратное штробление, 
+                                сборка современных щитков, установка розеток и освещения. 
+                                Гарантия соблюдения ПУЭ.
+                            </p>
+                        </div>
+                        <a href="electrical/index.html" class="btn-enter">Подробнее об электрике →</a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Блок "Почему мы" -->
+    <section class="features-section">
+        <div class="container">
+            <h2 class="section-title-white">Почему это разумно?</h2>
+            <p style="color: #aaa; max-width: 700px; margin: 0 auto;">Мы фокусируемся только на том, что умеем делать лучше всего.</p>
+            
+            <div class="features-grid">
+                <div class="feature-item">
+                    <h4>1. Работа без посредников</h4>
+                    <p>Вы общаетесь напрямую с мастером. Никаких прорабов, которые добавляют свою комиссию к каждому чеку.</p>
+                </div>
+                <div class="feature-item">
+                    <h4>2. Два главных направления</h4>
+                    <p>Мы не распыляемся на всё подряд. Только полы и электрика — зато делаем их идеально.</p>
+                </div>
+                <div class="feature-item">
+                    <h4>3. Честная смета</h4>
+                    <p>Цена фиксируется до начала работ. Мы ценим свое время и ваше доверие.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================== -->
+    <!-- БЛОК ОТЗЫВОВ (ЖИВОЙ)           -->
+    <!-- ============================== -->
+    <section class="reviews-section">
+        <div class="container">
+            <h2 class="section-title-white">Что говорят клиенты</h2>
+            <p style="text-align:center; color:#888; margin-bottom:40px; font-size:14px;">Нажмите на отзыв, чтобы прочитать полностью</p>
+            
+            <div class="reviews-grid">
+                
+                <!-- Отзыв 1 -->
+                <div class="review-card" onclick="openModal(this)" 
+                     data-stars="★★★★★" 
+                     data-text="Заказывал укладку кварцвинила в новостройке. Мастер приехал вовремя, все сделал аккуратно, мусор вывез сам. Полы идеально ровные, ни одной щели. Рекомендую!"
+                     data-name="Александр К." 
+                     data-service="Укладка кварцвинила, ЖК 'Северный'">
+                    <div class="quote-icon">"</div>
+                    <div class="stars">★★★★★</div>
+                    <p class="review-text">Заказывал укладку кварцвинила в новостройке. Мастер приехал вовремя, все сделал аккуратно, мусор вывез сам. Полы идеально ровные, ни одной щели. Рекомендую!</p>
+                    <div class="client-info">
+                        <div class="avatar-placeholder">АК</div>
+                        <div class="client-details">
+                            <strong>Александр К.</strong>
+                            <span>Укладка кварцвинила, ЖК "Северный"</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Отзыв 2 -->
+                <div class="review-card" onclick="openModal(this)"
+                     data-stars="★★★★★"
+                     data-text="Нужно было срочно поменять проводку в старой хрущевке. Ребята сделали штробление почти без пыли (пылесос подключали!), собрали красивый щиток. Цена оказалась дешевле, чем обещали другие."
+                     data-name="Марина В."
+                     data-service="Электромонтаж, ул. Ленина">
+                    <div class="quote-icon">"</div>
+                    <div class="stars">★★★★★</div>
+                    <p class="review-text">Нужно было срочно поменять проводку в старой хрущевке. Ребята сделали штробление почти без пыли (пылесос подключали!), собрали красивый щиток. Цена оказалась дешевле, чем обещали другие.</p>
+                    <div class="client-info">
+                        <div class="avatar-placeholder">МВ</div>
+                        <div class="client-details">
+                            <strong>Марина В.</strong>
+                            <span>Электромонтаж, ул. Ленина</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="review-card" onclick="openModal(this)"
+                     data-stars="★★★★★"
+                     data-text="Артем настоящий профессионал своего дела! Составил смету, организовал закупку и доставку товара. Все сделал качественно и в обещанные сроки. Спасибо Вам большое! Отдельно хочу отметить, что работает со своим профессиональным инструментом, после себя оставляет идеальную чистоту."
+                     data-name="Роман П."
+                     data-service="Ремонт деревянных полов">
+                    <div class="quote-icon">"</div>
+                    <div class="stars">★★★★★</div>
+                    <p class="review-text">Артем настоящий профессионал своего дела! Составил смету, организовал закупку и доставку товара. Все сделал качественно и в обещанные сроки. Спасибо Вам большое! Отдельно хочу отметить...</p>
+                    <div class="client-info">
+                        <div class="avatar-placeholder">РП</div>
+                        <div class="client-details">
+                            <strong>Роман П.</strong>
+                            <span>Ремонт деревянных полов</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div style="text-align: center; margin-top: 40px;">
+                <a href="reviews.html" class="btn-enter" style="border-color: var(--secondary-color); color: var(--secondary-color);">Смотреть все отзывы →</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2011 -2026 Разумный Ремонт. Екатеринбург и область.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Логика модального окна отзывов
+        const modal = document.getElementById('reviewModal');
+        const overlay = document.getElementById('overlay');
+        const modalText = document.getElementById('modalText');
+        const modalStars = document.getElementById('modalStars');
+        const modalName = document.getElementById('modalName');
+        const modalService = document.getElementById('modalService');
+        const modalAvatar = document.getElementById('modalAvatar');
+
+        function openModal(card) {
+            // Заполняем данные
+            modalText.textContent = card.getAttribute('data-text');
+            modalStars.textContent = card.getAttribute('data-stars');
+            modalName.textContent = card.getAttribute('data-name');
+            modalService.textContent = card.getAttribute('data-service');
+            
+            // Берем инициалы из аватара карточки
+            const initials = card.querySelector('.avatar-placeholder').textContent;
+            modalAvatar.textContent = initials;
+
+            // Показываем
+            overlay.classList.add('active');
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden'; // Блокируем скролл страницы
+        }
+
+        function closeModal() {
+            overlay.classList.remove('active');
+            modal.classList.remove('active');
+            document.body.style.overflow = ''; // Возвращаем скролл
+        }
+
+        // Закрытие по клику на фон или Escape
+        overlay.addEventListener('click', closeModal);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+    </script>
+
+</body>
+</html>

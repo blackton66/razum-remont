@@ -1,0 +1,687 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>База знаний мастера: Электромонтаж - Разумный Ремонт</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            /* Цвета Электрики */
+            --primary-color: #f5a623; /* Янтарный/Оранжевый вместо синего */
+            --accent-color: #ffcc00;  /* Чистый желтый для ховера/теней */
+            --bg: #121212;            /* Глубокий черный фон */
+            --card-bg: #1e1e1e;       /* Темно-серые карточки */
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* --- ШАПКА (ИДЕНТИЧНА INDEX.HTML) --- */
+        header { 
+            padding: 20px 0; 
+            position: absolute; 
+            width: 100%; 
+            top: 0; 
+            z-index: 1000; 
+            background: rgba(18,18,18,0.9); 
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid #333;
+        }
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Логотип - ссылка */
+        .logo a {
+            text-decoration: none;
+            cursor: pointer;
+            display: block;
+        }
+        .logo h1 { 
+            font-size: 24px; 
+            font-weight: 700; 
+            letter-spacing: 1px; 
+            text-transform: uppercase;
+            transition: opacity 0.3s;
+            color: #ffffff; /* РАЗУМНЫЙ - БЕЛЫЙ */
+        }
+        .logo:hover h1 { opacity: 0.8; }
+        .logo span { color: var(--primary-color); } /* РЕМОНТ - ЖЕЛТЫЙ */
+        
+        /* Кнопка перехода */
+        .switch-section-btn {
+            background: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+        .switch-section-btn:hover {
+            background: var(--primary-color);
+            color: black; /* Текст становится черным на ярком фоне */
+            box-shadow: 0 0 15px rgba(245, 166, 35, 0.4);
+        }
+
+        /* Внутреннее меню */
+        .internal-nav ul { display: flex; gap: 15px; list-style: none; align-items: center; }
+        .internal-nav a { color: #aaa; text-decoration: none; font-size: 14px; font-weight: 500; transition: 0.3s; }
+        .internal-nav a:hover, .internal-nav a.active {color: var(--primary-color);}
+        .btn-contact-mini { 
+            background: rgba(245, 166, 35, 0.1); 
+            padding: 5px 15px; 
+            border-radius: 20px; 
+            border: 1px solid var(--primary-color); 
+            color: var(--primary-color) !important; 
+        }
+        .btn-contact-mini:hover { background: var(--primary-color); color: black !important; }
+
+        /* --- ИНСТРУМЕНТЫ ПОИСКА И ФИЛЬТРА --- */
+        .tools-bar {
+            margin-top: 120px; /* Отступ под шапку */
+            margin-bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .search-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px 12px 40px;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: white;
+            font-family: inherit;
+            font-size: 16px;
+            outline: none;
+            transition: 0.3s;
+        }
+        .search-input:focus { border-color: var(--primary-color); box-shadow: 0 0 10px rgba(245, 166, 35, 0.2); }
+        
+        .search-icon {
+            position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+            color: #666; pointer-events: none;
+        }
+
+        .filters-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid #444;
+            color: #ccc;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn:hover { border-color: var(--primary-color); color: white; }
+        .filter-btn.active { background: var(--primary-color); border-color: var(--primary-color); color: black; }
+
+        /* --- СПИСОК СТАТЕЙ --- */
+        .articles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            padding-bottom: 60px;
+        }
+
+        .article-card {
+            background: rgba(30, 30, 30, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .article-card:hover {
+            transform: translateY(-8px);
+            background: rgba(30, 30, 30, 0.9);
+            border-color: var(--primary-color);
+            box-shadow: 0 15px 40px rgba(245, 166, 35, 0.2);
+        }
+
+        .card-img {
+            height: 180px;
+            width: 100%;
+            object-fit: cover;
+            opacity: 0.9;
+            transition: opacity 0.3s;
+        }
+        .article-card:hover .card-img { opacity: 1; }
+
+        .card-body {
+            padding: 25px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-tag {
+            font-size: 11px;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            line-height: 1.4;
+            color: white;
+        }
+
+        .card-desc {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 20px;
+            flex-grow: 1;
+            line-height: 1.6;
+        }
+
+        .read-link {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.3s;
+        }
+        .read-link:hover { text-decoration: underline; color: white; gap: 10px; }
+
+        /* Пустое состояние поиска */
+        #no-results {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            grid-column: 1 / -1;
+            font-size: 18px;
+        }
+
+        footer { background: #0a0a0a; padding: 30px 0; text-align: center; color: #666; font-size: 14px; border-top: 1px solid #333; margin-top: auto; }
+
+        @media (max-width: 1100px) {
+            .header-content { flex-wrap: wrap; justify-content: center; gap: 15px; }
+            .logo { order: 1; text-align: center; width: 100%; }
+            .switch-section-btn { order: 2; margin: 0 auto; }
+            .internal-nav { order: 3; width: 100%; justify-content: center; margin-top: 10px; }
+            .tools-bar { margin-top: 200px; }
+        }
+        @media (max-width: 768px) {
+            .tools-bar { margin-top: 220px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ШАПКА -->
+    <header>
+        <div class="container header-content">
+            
+            <!-- Логотип -->
+            <div class="logo">
+                <a href="../index.html">
+                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
+                </a>
+            </div>
+
+            <!-- Меню -->
+            <nav class="internal-nav">
+                <ul>
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="../about.html">О нас</a></li>
+                    <li><a href="pricing.html">Цены</a></li>
+                    <li><a href="gallery.html">Галерея</a></li>
+                    <li><a href="articles.html" class="active">Статьи</a></li>
+                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tools-bar">
+            <div>
+                <h2 style="font-size: 32px; margin-bottom: 10px;">Библиотека знаний мастера</h2>
+                <p style="color: #aaa;">Экспертные материалы по электромонтажу, безопасности и умному дому.</p>
+            </div>
+
+            <div class="search-wrapper">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="searchInput" class="search-input" placeholder="Поиск по статьям (например: розетки, УЗО, кабель)...">
+            </div>
+
+            <div class="filters-container" id="filterButtons">
+                <button class="filter-btn active" data-filter="all">Все темы</button>
+                <button class="filter-btn" data-filter="proj">Проектирование</button>
+                <button class="filter-btn" data-filter="mat">Материалы</button>
+                <button class="filter-btn" data-filter="shield">Щитовое оборудование</button>
+                <button class="filter-btn" data-filter="safe">Безопасность</button>
+                <button class="filter-btn" data-filter="work">Монтажные работы</button>
+                <button class="filter-btn" data-filter="light">Освещение</button>
+                <button class="filter-btn" data-filter="low">Слаботочка</button>
+                <button class="filter-btn" data-filter="smart">Автоматизация</button>
+            </div>
+        </div>
+
+        <!-- СПИСОК СТАТЕЙ -->
+        <div class="articles-grid" id="articlesGrid">
+            
+            <!-- === КАТЕГОРИЯ: ПРОЕКТИРОВАНИЕ === -->
+            <article class="article-card" data-category="proj">
+                <img src="images/527ec53a4ff1064c42a0a8a55f6812a1.png" alt="Схема розеток" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Проектирование</span>
+                    <h3 class="card-title">Где ставить розетки? Схема расположения мебели</h3>
+                    <p class="card-desc">Главная ошибка новичков — рисовать схему электрики до того, как определена расстановка мебели...</p>
+                    <a href="read.html#sockets-placement" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="proj">
+                <img src="images/e985769f7f9cad20f97aeff2db663be2.png" alt="Кухня схемы" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Проектирование</span>
+                    <h3 class="card-title">Кухня: раздельные линии для техники</h3>
+                    <p class="card-desc">Нельзя сажать всю кухню на одну линию 2.5 мм². Чайник + Микроволновка выбьют автомат моментально...</p>
+                    <a href="read.html#kitchen-appliance-circuits" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+
+            <!-- === КАТЕГОРИЯ: МАТЕРИАЛЫ === -->
+            <article class="article-card" data-category="mat">
+                <img src="images/6cd8647b8011f32fb256ad35bbb7b7ef.png" alt="Сечение кабеля" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Материалы</span>
+                    <h3 class="card-title">Сечение кабеля: сколько тянет медь?</h3>
+                    <p class="card-desc">Выбор сечения жилы зависит от мощности подключаемых приборов. Ошибка здесь ведет к нагреву...</p>
+                    <a href="read.html#wire-section-calculations" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="mat">
+                <img src="images/20b50820fa93ddb4b8dd019d8bbcfd46.png" alt="Типы розеток" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Фурнитура</span>
+                    <h3 class="card-title">Евростандарт vs Совок: разница в монтаже</h3>
+                    <p class="card-desc">Разница между советскими розетками и современными европейскими заключается не только во внешнем виде...</p>
+                    <a href="read.html#socket-types-euro" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+
+            <!-- === КАТЕГОРИЯ: ЩИТОВОЕ ОБОРУДОВАНИЕ === -->
+            <article class="article-card" data-category="shield">
+                <img src="images/4449cb5e56def362d45c8c615dfbd2c1.png" alt="Автоматы" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Щитовое оборудование</span>
+                    <h3 class="card-title">Автоматы защиты: почему пробки ушли в прошлое?</h3>
+                    <p class="card-desc">Пробки требовали замены после каждого замыкания. Автоматические выключатели решают проблему мгновенно...</p>
+                    <a href="read.html#breakers-vs-fuses" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="shield">
+                <img src="images/435b8788e7537426d32361c9bbc88900.png" alt="Три фазы" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Щитовое оборудование</span>
+                    <h3 class="card-title">Три фазы в квартире: зачем это нужно?</h3>
+                    <p class="card-desc">Во многих новостройках ввод в квартиру делается трехфазным (380В). Это позволяет делить нагрузку равномерно...</p>
+                    <a href="read.html#three-phase-splitting" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="shield">
+                <img src="images/el_23_surge_protection_devices.jpg" alt="УЗИП" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Щитовое оборудование</span>
+                    <h3 class="card-title">Устройства защиты от импульсных пережений (УЗИП)</h3>
+                    <p class="card-desc">Молния где-то далеко ударила в громоотвод соседнего дома — и ваш компьютер сгорел...</p>
+                    <a href="read.html#surge-protection-devices" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+             <article class="article-card" data-category="shield">
+                <img src="images/el_25_switchboard_layout_din.jpg" alt="DIN рейка" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Щитовое оборудование</span>
+                    <h3 class="card-title">Компоновка DIN-рейки в щитке</h3>
+                    <p class="card-desc">Щиток должен быть логичным. Хаос в проводах затрудняет поиск неисправности...</p>
+                    <a href="read.html#switchboard-layout-din" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+
+            <!-- === КАТЕГОРИЯ: БЕЗОПАСНОСТЬ === -->
+            <article class="article-card" data-category="safe">
+                <img src="images/11b624109d76688ad6a3c90158476864.png" alt="Заземление" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Безопасность</span>
+                    <h3 class="card-title">Заземление: спасение жизни, а не лишние расходы</h3>
+                    <p class="card-desc">'У нас старая проводка, заземления нет'. Знакомая фраза? Это критическая проблема...</p>
+                    <a href="read.html#grounding-importance" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="safe">
+                <img src="images/239c7028874115c8d706116af80e246f.png" alt="УЗО типы" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Безопасность</span>
+                    <h3 class="card-title">УЗО: типы A, AC и F</h3>
+                    <p class="card-desc">Не все УЗО одинаковы. Маркировка на корпусе говорит о том, какие токи утечки оно детектирует...</p>
+                    <a href="read.html#residual-current-device-types" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="safe">
+                <img src="images/c12eaba87498ff5babc49da96bef64d4.png" alt="Ванная зоны" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Безопасность</span>
+                    <h3 class="card-title">Ванная комната: зоны безопасности</h3>
+                    <p class="card-desc">ПУЭ делит ванную на зоны по удалению от источника воды (ванны/душа)...</p>
+                    <a href="read.html#bathroom-safety-zones" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="safe">
+                <img src="images/5c4639f6f3f0a5c89fc89f36bd130934.png" alt="Аварийное освещение" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Безопасность</span>
+                    <h3 class="card-title">Аварийное освещение: когда гаснет свет</h3>
+                    <p class="card-desc">В многоквартирных домах аварийное освещение лестничных клеток обязательно. В частном доме — рекомендация...</p>
+                    <a href="read.html#emergency-lighting" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="safe">
+                <img src="images/el_39_security_system_wiring.jpg" alt="Сигнализация" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Безопасность</span>
+                    <h3 class="card-title">Сигнализация: датчики и сирена</h3>
+                    <p class="card-desc">Проводная сигнализация надежнее беспроводной (нет помех и садящихся батареек)...</p>
+                    <a href="read.html#security-system-wiring" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+
+            <!-- === КАТЕГОРИЯ: МОНТАЖНЫЕ РАБОТЫ === -->
+            <article class="article-card" data-category="work">
+                <img src="images/16704b44d4df7087f8e91175d9c4f43e.png" alt="Штробление" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Монтажные работы</span>
+                    <h3 class="card-title">Штробление стен: глубина и ширина канавок</h3>
+                    <p class="card-desc">Прокладка кабеля в стенах требует соблюдения норм СНиП. Нельзя просто прорезать дыру ножом...</p>
+                    <a href="read.html#chasing-walls-rules" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="work">
+                <img src="images/452ce3eecb12f19eb09ac23bc26d586d.png" alt="Прокладка кабеля" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Монтажные работы</span>
+                    <h3 class="card-title">Способы прокладки кабеля: гофра, труба, штроба</h3>
+                    <p class="card-desc">Как спрятать провода? Выбор метода зависит от типа помещения и бюджета...</p>
+                    <a href="read.html#cable-routing-methods" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="work">
+                <img src="images/bc7573826657977245e5e851c3878a3a.png" alt="д коробки" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Монтажные работы</span>
+                    <h3 class="card-title">Распределительные коробки: где их прятать?</h3>
+                    <p class="card-desc">Соединение проводов должно быть доступным для обслуживания. Но никому не нужны выпирающие крышки на обоях...</p>
+                    <a href="read.html#junction-boxes-hidden" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="work">
+                <img src="images/el_24_aluminum_wiring_old_house.jpg" alt="Алюминий" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Реновация</span>
+                    <h3 class="card-title">Алюминиевая проводка в старом фонде: менять или нет?</h3>
+                    <p class="card-desc">Дома 60-80 годов построены на алюминии. Сечение 2.5 мм² там считается нормой, но реальная нагрузка сегодня другая...</p>
+                    <a href="read.html#wiring-old-house-aluminum" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+
+            <!-- === КАТЕГОРИЯ: ОСВЕЩЕНИЕ === -->
+            <article class="article-card" data-category="light">
+                <img src="images/65fe8339a83f8c98f3292bf9d3d1cc53.png" alt="Проходные выключатели" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Освещение</span>
+                    <h3 class="card-title">Сценарии освещения: проходные и перекрестные выключатели</h3>
+                    <p class="card-desc">Хотите включать свет в начале длинного коридора и выключать в конце? Вам нужны проходные...</p>
+                    <a href="read.html#lighting-scenarios" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="light">
+                <img src="images/231d48a244e57eb846a0c512b05928f4.png" alt="LED блок питания" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Освещение</span>
+                    <h3 class="card-title">Блок питания для LED ленты: расчет мощности</h3>
+                    <p class="card-desc">LED-ленты потребляют много энергии, особенно белые и цветные RGB версии...</p>
+                    <a href="read.html#led-strip-power-supply" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="light">
+                <img src="images/60a7792501d3f5558001da594ff91a4b.png" alt="Диммеры" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Освещение</span>
+                    <h3 class="card-title">Диммеры и LED лампы: совместимость</h3>
+                    <p class="card-desc">Старые диммеры (реостатные или симисторные для ламп накаливания) не работают с светодиодами...</p>
+                    <a href="read.html#dimmer-switches-led" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="light">
+                <img src="images/629f6efe5bfadd23540af5efd7f99b8f.png" alt="Уличное освещение" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Экстерьер</span>
+                    <h3 class="card-title">Уличное освещение: степень защиты IP</h3>
+                    <p class="card-desc">Для улицы недостаточно просто купить фонарь. Нужно смотреть на маркировку IP (Ingress Protection)...</p>
+                    <a href="read.html#outdoor-lighting-ip-rating" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="light">
+                <img src="images/el_31_wardrobe_lighting_motion.jpg" alt="Подсветка гардероба" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Освещение</span>
+                    <h3 class="card-title">Подсветка гардероба: датчики движения</h3>
+                    <p class="card-desc">Открыли дверь шкафа — свет включился сами. Закрыли — погас...</p>
+                    <a href="read.html#wardrobe-lighting-motion" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="light">
+                <img src="images/el_32_mirror_front_lit_vs_backlit.jpg" alt="Зеркала подсветка" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Дизайн</span>
+                    <h3 class="card-title">Зеркала с подсветкой: фронтальная vs тыловая</h3>
+                    <p class="card-desc">Подсветка зеркала в ванной влияет на макияж и общую атмосферу...</p>
+                    <a href="read.html#mirror-front-lit-vs-backlit" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+
+            <!-- === КАТЕГОРИЯ: СЛАБОТОЧКА === -->
+            <article class="article-card" data-category="low">
+                <img src="images/f4520a70169dab8e24464a8c819aa412.png" alt="Роутер Wi-Fi" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Слаботочка</span>
+                    <h3 class="card-title">Wi-Fi через кабели: почему роутер должен стоять правильно</h3>
+                    <p class="card-desc">Многие прячут Wi-Fi роутер в щиток за металлической дверцей. Это убивает сигнал...</p>
+                    <a href="read.html#wifi-through-wires" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="low">
+                <img src="images/el_27_tv_zone_cable_management.jpg" alt="ТВ зона" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Слаботочка</span>
+                    <h3 class="card-title">ТВ-зона: скрытая прокладка HDMI и антенны</h3>
+                    <p class="card-desc">Никто не хочет видеть клубок проводов за телевизором. Решаем вопрос на этапе ремонта...</p>
+                    <a href="read.html#tv-zone-cable-management" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="low">
+                <img src="images/el_40_intercom_video_door_entry.jpg" alt="Домофон" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Слаботочка</span>
+                    <h3 class="card-title">Домофон: вызывная панель и монитор</h3>
+                    <p class="card-desc">Видеодомофон позволяет видеть гостя antes открыть дверь...</p>
+                    <a href="read.html#intercom-video-door-entry" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+
+            <!-- === КАТЕГОРИЯ: АВТОМАТИЗАЦИЯ И ТЕПЛО === -->
+            <article class="article-card" data-category="smart">
+                <img src="images/eea1bd1f2991c121ac53f0efb0cd39d3.png" alt="Умный дом" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Автоматизация</span>
+                    <h3 class="card-title">Умный дом: реле вместо проводов</h3>
+                    <p class="card-desc">Хотите управлять светом со смартфона, но не хотите менять выключатели на сенсорные панели?...</p>
+                    <a href="read.html#smart-home-relays" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="smart">
+                <img src="images/el_26_thermostat_heating_cables.jpg" alt="Терморегулятор" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Отопление</span>
+                    <h3 class="card-title">Терморегулятор для теплого пола: электроника</h3>
+                    <p class="card-desc">Электроподогрев пола управляется термостатом. Он бывает механическим или программируемым...</p>
+                    <a href="read.html#thermostat-heating-cables" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="smart">
+                <img src="images/el_33_underfloor_heating_mat_vs_cable.jpg" alt="Теплый пол мат" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Отопление</span>
+                    <h3 class="card-title">Теплый пол: мат или кабель?</h3>
+                    <p class="card-desc">Два основных типа электрического подогрева пола...</p>
+                    <a href="read.html#underfloor-heating-mat-vs-cable" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="smart">
+                <img src="images/el_38_ev_charger_home_installation.jpg" alt="Зарядка авто" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Современные технологии</span>
+                    <h3 class="card-title">Зарядная станция для электромобиля дома</h3>
+                    <p class="card-desc">Электромобили набирают популярность. Домашняя зарядка (Wallbox) удобнее заправки на улице...</p>
+                    <a href="read.html#ev-charger-home-installation" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            
+            <!-- === ДОПОЛНИТЕЛЬНЫЕ (ГАРАЖ, БАЛКОН, САУНА) === -->
+            <article class="article-card" data-category="work">
+                <img src="images/6306bb7cb68284df171880110e7f4338.png" alt="Гараж" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Хозяйственные постройки</span>
+                    <h3 class="card-title">Электрика в гараже: особенности</h3>
+                    <p class="card-desc">Гараж — это помещение с повышенной опасностью: пары бензина, влажность...</p>
+                    <a href="read.html#garage-electrics-basics" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="work">
+                <img src="images/el_30_balcony_insulation_electrics.jpg" alt="Балкон" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Экстерьер</span>
+                    <h3 class="card-title">Балкон: отопление и освещение</h3>
+                    <p class="card-desc">Остекленный балкон превращается в дополнительную комнату. Ему нужна своя электрика...</p>
+                    <a href="read.html#balcony-insulation-electrics" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+            <article class="article-card" data-category="work">
+                <img src="images/el_37_sauna_electrics_heat_resistant.jpg" alt="Баня" class="card-img">
+                <div class="card-body">
+                    <span class="card-tag">Экстерьер</span>
+                    <h3 class="card-title">Баня/Сауна: термостойкая изоляция</h3>
+                    <p class="card-desc">В парилке температура достигает 100°C+. Обычный ПВХ кабель плавится и выделяет токсины...</p>
+                    <a href="read.html#sauna-electrics-heat-resistant" class="read-link">Читать далее →</a>
+                </div>
+            </article>
+
+            <div id="no-results">Ничего не найдено по вашему запросу.</div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container"><p>&copy; 2026 Разумный Ремонт | База знаний мастера</p></div>
+    </footer>
+
+    <script>
+        // ЛОГИКА ПОИСКА И ФИЛЬТРАЦИИ
+        
+        const searchInput = document.getElementById('searchInput');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const cards = document.querySelectorAll('.article-card');
+        const noResults = document.getElementById('no-results');
+
+        let currentFilter = 'all';
+
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase();
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const title = card.querySelector('.card-title').textContent.toLowerCase();
+                const desc = card.querySelector('.card-desc').textContent.toLowerCase();
+                const category = card.getAttribute('data-category');
+
+                // Проверка совпадения с поиском
+                const matchesSearch = title.includes(searchTerm) || desc.includes(searchTerm);
+                
+                // Проверка совпадения с фильтром категории
+                const matchesCategory = currentFilter === 'all' || category === currentFilter;
+
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'flex';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Показываем сообщение "Ничего не найдено", если пусто
+            if (visibleCount === 0) {
+                noResults.style.display = 'block';
+            } else {
+                noResults.style.display = 'none';
+            }
+        }
+
+        // Слушатель ввода текста
+        searchInput.addEventListener('input', applyFilters);
+
+        // Слушатели кликов по кнопкам фильтра
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Убираем активный класс у всех
+                filterBtns.forEach(b => b.classList.remove('active'));
+                // Ставим текущему
+                btn.classList.add('active');
+                
+                // Обновляем глобальный фильтр
+                currentFilter = btn.getAttribute('data-filter');
+                
+                // Применяем изменения
+                applyFilters();
+            });
+        });
+    </script>
+</body>
+</html>
