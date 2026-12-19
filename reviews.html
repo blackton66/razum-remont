@@ -14,7 +14,6 @@
         body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; overflow-x: hidden; }
         .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
-        /* --- ШАПКА (ЕДИНЫЙ СТИЛЬ) --- */
         header { 
             padding: 20px 0; position: fixed; width: 100%; top: 0; z-index: 1000; 
             background: rgba(26,26,26,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333; 
@@ -40,7 +39,6 @@
         .switch-btn.electric { background: rgba(245, 166, 35, 0.1); color: var(--accent-color); border-color: var(--accent-color); }
         .switch-btn.electric:hover { background: var(--accent-color); color: white; }
 
-        /* --- ОТЗЫВЫ --- */
         .page-header { margin-top: 120px; text-align: center; margin-bottom: 40px; }
         .page-header h2 { font-size: 36px; margin-bottom: 10px; }
         .page-header p { color: var(--text-muted); }
@@ -139,7 +137,7 @@
             <div class="big-score">5.0</div>
             <div class="score-details">
                 <div class="stars">★★★★★</div>
-                <div class="total-reviews">Более 90 положительных отзывов</div>
+                <div class="total-reviews" id="totalReviews">Загрузка отзывов...</div>
                 <div class="source-links">
                     <a href="https://profi.ru/profile/VasilevAV41/reviews/" target="_blank" class="source-link">Profi.ru →</a>
                     <a href="https://uslugi.yandex.ru/profile/ArtemVasilev-409914" target="_blank" class="source-link">Яндекс.Услуги →</a>
@@ -154,783 +152,7 @@
             <button class="filter-btn" data-filter="complex">🏠 Комплексный ремонт</button>
         </div>
 
-        <div class="reviews-grid" id="reviewsGrid">
-            
-            <!-- 1. Александр -->
-            <div class="review-card" data-id="1" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АЛ</div><div class="client-info"><h4>Александр</h4><span class="review-date">12 августа 2026</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Выражаю благодарность мастеру! За 1,5 дня качественно уложено 60 кв.м. ламината. Порядок после выполнения работ.</p>
-                <span class="service-tag">Укладка ламината • 60 м²</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 2. Владимир -->
-            <div class="review-card" data-id="2" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ВЛ</div><div class="client-info"><h4>Владимир</h4><span class="review-date">17 июля 2026</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артем — профи! Уложил 78 м² одним контуром по диагонали. Единственным разумным способом в плане технологии. Как человек аккуратный и пунктуальный. Пропылесосил, после себя оставил чистоту. Есть весь необходимый инструмент!</p>
-                <span class="service-tag">Укладка ламината • 78 м²</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 3. Денис -->
-            <div class="review-card" data-id="3" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">ДН</div><div class="client-info"><h4>Денис</h4><span class="review-date">14 июля 2026</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артём отличный специалист. Квартиру на протяжении всех работ держал в чистоте. Стоимость работ невысокая. Все понравилось.</p>
-                <span class="service-tag electric">Монтаж электропроводки</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 4. Михаил -->
-            <div class="review-card" data-id="4" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">МХ</div><div class="client-info"><h4>Михаил</h4><span class="review-date">9 июня 2026</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Отличный специалист, все сделал качественно, быстро и был очень отзывчивым. Всем рекомендую.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 5. Марина -->
-            <div class="review-card" data-id="5" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">МР</div><div class="client-info"><h4>Марина</h4><span class="review-date">8 апреля 2026</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Красиво, быстро и аккуратно. Все, как договаривались.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 6. Александр -->
-            <div class="review-card" data-id="6" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АЛ</div><div class="client-info"><h4>Александр</h4><span class="review-date">13 ноября 2025</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Все быстро и качественно.</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 7. Ольга -->
-            <div class="review-card" data-id="7" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ОЛ</div><div class="client-info"><h4>Ольга</h4><span class="review-date">11 ноября 2025</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Работа выполнена не просто хорошо, а очень хорошо! Быстро, качественно, ну и результат отличный. После работы весь мусор убран и вынесен. Рекомендую.</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 8. Алексей (Комплекс) -->
-            <div class="review-card" data-id="8" onclick="openModal(this)" data-category="complex">
-                <div class="review-header"><div class="avatar">АК</div><div class="client-info"><h4>Алексей</h4><span class="review-date">27 июля 2025</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Грамотный специалист своего дела. Обновляли пол в квартире фанерой и полностью меняли на кухне на деревянный с лагами. Делали монтаж электрики во всей квартире по потолку с заменой щитка. На разных спорных этапах консультировал и предлагал, как лучше поступить.</p>
-                <span class="service-tag complex">Полы + Электрика</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 9. Сергей (Длинный!) -->
-            <div class="review-card" data-id="9" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">СГ</div><div class="client-info"><h4>Сергей</h4><span class="review-date">26 января 2025</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артём большой профессионал своего дела. Заменил проводку в оговоренные сроки и с оговоренной ценой. Работает с профессиональным инструментом, что очень подкупает. Работает чисто, инструмент с пылеудалением. Помимо этого отвечал на все мои вопросы. Всегда на связи. Работа выполнена на отлично, нас всё устраивает. Однозначно советую!</p>
-                <span class="service-tag electric">Замена электропроводки</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 10. Андрей -->
-            <div class="review-card" data-id="10" onclick="openModal(this)" data-category="complex">
-                <div class="review-header"><div class="avatar">АН</div><div class="client-info"><h4>Андрей</h4><span class="review-date">5 ноября 2024</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Производилась замена пола во всей квартире: демонтаж старого паркета, новые лаги с фанерой 21 мм с шумоизоляцией + укладка кварцвинила. Работа выполнена в кратчайшие сроки, цена приемлемая. Артема как специалиста советую!!!</p>
-                <span class="service-tag complex">Демонтаж + Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 11. Руслан -->
-            <div class="review-card" data-id="11" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">РС</div><div class="client-info"><h4>Руслан</h4><span class="review-date">18 июля 2024</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Нам нужно было провести практически полный электромонтаж в частном доме, Артём нам качественно, в короткие сроки проделал всю работу. Посоветовал как лучше всё сделать. Отличный специалист своего дела! Работает со своим инструментом. Рекомендую всем обращаться к нему!</p>
-                <span class="service-tag electric">Монтаж электропроводки</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 12. Роман -->
-            <div class="review-card" data-id="12" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">РМ</div><div class="client-info"><h4>Роман</h4><span class="review-date">18 мая 2024</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артем настоящий профессионал своего дела! Составил смету, организовал закупку и доставку товара. Все сделал качественно и в обещанные сроки. Спасибо Вам большое! 🤝🏻👍🏻</p>
-                <span class="service-tag">Ремонт деревянных полов</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 13. Виктор -->
-            <div class="review-card" data-id="13" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">ВК</div><div class="client-info"><h4>Виктор</h4><span class="review-date">2 мая 2024</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Заказывал монтаж электропроводки в квартире. От закупки материалов до установки розеток. Артем подготовил смету, указал виды работ и их стоимость, далее стоимость работ не изменялась, закупил весь материал. Изначально на руках был дизайн проект, по ходу работы Артем давал свои рекомендации, советы, видел ошибки в проекте и предлагал их исправить. Работы выполнены в срок, качественно, аккуратно, работает со своим инструментом, после работ в квартире чисто, строительной пыли почти нет. Могу с полной уверенностью рекомендовать его к работам.</p>
-                <span class="service-tag electric">Монтаж электропроводки</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 14. Алексей -->
-            <div class="review-card" data-id="14" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">АЛ</div><div class="client-info"><h4>Алексей</h4><span class="review-date">21 апреля 2024</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Отличный специалист своего дела. С нуля осуществил монтаж электропроводки по дому в короткие сроки. Рекомендую сообществу)</p>
-                <span class="service-tag electric">Монтаж электропроводки</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 15. Анна (Очень длинный!) -->
-            <div class="review-card" data-id="15" onclick="openModal(this)" data-category="complex">
-                <div class="review-header"><div class="avatar">АН</div><div class="client-info"><h4>Анна</h4><span class="review-date">4 апреля 2024</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артём мастер с большущей буквы «М». Составил подробную смету, самостоятельно заказал все необходимые материалы с доставкой в удобное время и вывоз мусора. Выполнил работу в установленые сроки и за оговоренную стоимость. Результатом довольны и очень рекомендуем. Отдельно стоит сказать, что объект у нас оказался с «сюрпризами». Предыдущие жильцы при ремонте старого пола накрутили в него кучу анкеров. Это сильно усложнило демонтаж. Перенесеные стены стояли на старом полу и могли обрушиться, но Артём предложил решение по их спасению, и всё обошлось. В одной из комнат уже были поклеены обои, но благодаря аккуратной работе они остались в целости. Артём оперативно и полно отвечает в мессенджере на все вопросы, консультирует по подбору материалов, даёт полезные рекомендации. Даже жалко, что занимается только полами и электрикой — с лёгким сердцем доверили бы любой ремонт :)</p>
-                <span class="service-tag complex">Полы + Электрика</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 16. Ирина -->
-            <div class="review-card" data-id="16" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ИР</div><div class="client-info"><h4>Ирина</h4><span class="review-date">7 марта 2024</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артем профессионал по укладке ламината, работы были выполнены в 3-х комнатах за один день. Хочется отметить пунктуальность и аккуратность мастера, наличие современного оборудования и инструментов. Не у каждого мастера имеется такой профессиональный пылесос, что очень важно при выполнении данных работ. Спасибо большое Артему и profi.ru! Мои наилучшие рекомендации!</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 17. Алексей -->
-            <div class="review-card" data-id="17" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АЛ</div><div class="client-info"><h4>Алексей</h4><span class="review-date">30 сентября 2023</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Делали пол 42 кв.м. фанеру на лагах и ламинат! Спасибо большое Артему за советы и подбор недостающих материалов! Все было сделано четко и быстро! Рекомендую!👍</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 18. Евгения -->
-            <div class="review-card" data-id="18" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕВ</div><div class="client-info"><h4>Евгения</h4><span class="review-date">15 мая 2023</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Работа выполнена прекрасно за один день. Ламинат положил идеально 🤩 Сразу стало уютнее. По цене все отлично, на сколько договаривались столько и заплатили. На заказ не опоздал👍Вообщем очень довольны😉На фото все видно🎉</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 19. Наталья -->
-            <div class="review-card" data-id="19" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">НТ</div><div class="client-info"><h4>Наталья</h4><span class="review-date">12 мая 2023</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Спасибо</p>
-                <span class="service-tag">Ремонт пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 20. Андрей Колчанов -->
-            <div class="review-card" data-id="20" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АК</div><div class="client-info"><h4>Андрей Колчанов</h4><span class="review-date">18 марта 2023</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Спасибо большое!!! Всё сделано быстро и качественно. Я остался очень доволен результатом.</p>
-                <span class="service-tag">Полы • Укладка линолеума</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 21. Анна -->
-            <div class="review-card" data-id="21" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АН</div><div class="client-info"><h4>Анна</h4><span class="review-date">23 февраля 2023</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Очень довольна результатом.</p>
-                <span class="service-tag">Ремонт пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 22. Алексей Блохин -->
-            <div class="review-card" data-id="22" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АБ</div><div class="client-info"><h4>Алексей Блохин</h4><span class="review-date">26 октября 2022</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Сделал быстро, дал ценные советы. Все по делу. Чувствуется опыт.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 23. Oleg Akhaimov -->
-            <div class="review-card" data-id="23" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">ОА</div><div class="client-info"><h4>Oleg Akhaimov</h4><span class="review-date">2 октября 2022</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Качественно, оперативно и четко выполнены работы. Составлена смета абсолютно «прозрачная». Специалист с большой буквы. Рекомендую.</p>
-                <span class="service-tag electric">Разводка электропроводки</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 24. Азиз -->
-            <div class="review-card" data-id="24" onclick="openModal(this)" data-category="complex">
-                <div class="review-header"><div class="avatar">АЗ</div><div class="client-info"><h4>Азиз</h4><span class="review-date">30 июля 2022</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Задача стояла сделать полы и электрику в комнате (провести новую проводку, проштробить стены, сделать подрозетники, установить новый щиток). Артем справился за 2 дня, сделал все на высшем уровне, помог с заказом материала и в подборе составляющих для электрощитка. Очень вежливый, с собой весь необходимый профессиональный инструмент. Работает чисто и без пыли. Очень доволен работой, однозначно буду обращаться еще.</p>
-                <span class="service-tag complex">Полы + Электрика</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 25. Константин -->
-            <div class="review-card" data-id="25" onclick="openModal(this)" data-category="complex">
-                <div class="review-header"><div class="avatar">КН</div><div class="client-info"><h4>Константин</h4><span class="review-date">16 июня 2022</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артем выполнял замену пола (демонтаж, монтаж черного пола, укладка теплого пола и ламината) и так же проводки. Все сделано на отлично! Очень приятно было общаться, в процессе не отказывал давать необходимые советы. Если хотите сделать ремонт качественно и сразу хорошо, то это стопроцентная рекомендация!</p>
-                <span class="service-tag complex">Полы + Электрика</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 26. Николай -->
-            <div class="review-card" data-id="26" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">НК</div><div class="client-info"><h4>Николай</h4><span class="review-date">2 апреля 2022</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Приехал, увидел, победил! Работа выполнена качественно, с собой привез профессиональный инструмент! Спасибо за работу 🤝🏻</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 27. Наталья -->
-            <div class="review-card" data-id="27" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">НТ</div><div class="client-info"><h4>Наталья</h4><span class="review-date">25 марта 2022</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Прекрасный мастер, замечательно выполнил работу! Помогал с выбором ламината, сам заказал лаги и фанеру, организовал вывоз строительного мусора. Артём всё сделал аккуратно, чисто, красиво. Советую!</p>
-                <span class="service-tag">Ремонт паркета</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 28. Олег -->
-            <div class="review-card" data-id="28" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ОЛ</div><div class="client-info"><h4>Олег</h4><span class="review-date">3 февраля 2022</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артём красавчик, пришёл решил задачу на месте, приехал и сделал пол в 1к кв, реально такого специалиста впервые встречаю, полностью доволен результатом!!!! Рекомендую, всем понравиться!!!!</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 29. Светлана -->
-            <div class="review-card" data-id="29" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">СВ</div><div class="client-info"><h4>Светлана</h4><span class="review-date">16 ноября 2021</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Выполнены работы по укладке ламината. Работа выполнена в установленные сроки и качественно, несмотря на сложные элементы (эркер). У специалиста есть необходимое современное оборудование. Артём предложил оптимальное решение по раскладке ламината, которая позволила сэкономить материал. Пунктуальный, аккуратный, дал верные консультации по подбору материалов. По итогу специалиста безусловно рекомендую, продолжу сотрудничество с ним.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 30. Роман -->
-            <div class="review-card" data-id="30" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">РМ</div><div class="client-info"><h4>Роман</h4><span class="review-date">25 октября 2021</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Задача была проштробить стены под эл.кабель и пробурить подрозетники в бетоне. Сделано всё чётко, качественно, быстро и без лишней пыли. Благодарность Артему за работу. Рекомендую !!!!</p>
-                <span class="service-tag electric">Штробление в бетоне</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 31. Наталья -->
-            <div class="review-card" data-id="31" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">НТ</div><div class="client-info"><h4>Наталья</h4><span class="review-date">17 июня 2021</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Очень рада, что именно Артём откликнулся на мой заказ. Демонтировал старый и установил новый пол с ламинатом в квартире с пятиугольной комнатой 44 м2 за четыре дня. Прекрасная работа: профессионально, аккуратно, оперативно, красиво и качественно. Рекомендую всем этого мастера.</p>
-                <span class="service-tag">Ремонт паркета</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 32. Андрей -->
-            <div class="review-card" data-id="32" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АН</div><div class="client-info"><h4>Андрей</h4><span class="review-date">19 мая 2021</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Классный мастер!!! 3 комнаты за два дня. Демонтаж, монтаж ламината. Молодец👍👍👍</p>
-                <span class="service-tag">Демонтаж + Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 33. Екатерина -->
-            <div class="review-card" data-id="33" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕК</div><div class="client-info"><h4>Екатерина</h4><span class="review-date">9 мая 2021</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Работа выполнена на 5+. У меня сложная комната в доме из бруса, много выступов и ниш, все сделано отлично! Мастер вежливый, аккуратный! Работу делает быстро и качественно! Рекомендую.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 34. Ирина -->
-            <div class="review-card" data-id="34" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ИР</div><div class="client-info"><h4>Ирина</h4><span class="review-date">10 марта 2021</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Настоящий профессионал! Результатом довольны 👍 Будем еще обращаться и рекомендовать знакомым</p>
-                <span class="service-tag">Демонтаж деревянного пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 35. Екатерина -->
-            <div class="review-card" data-id="35" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕК</div><div class="client-info"><h4>Екатерина</h4><span class="review-date">31 декабря 2020</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Очень грамотный специалист по укладке ламината, профи! Смело рекомендую! Вежливый, пунктуальный, аккуратный! Работает с качественным, профессиональным инвентарем, оборудованием! Все работы проведены даже быстрее оговоренных сроков! Благодарность за достигнутый результат!</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 36. Игорь -->
-            <div class="review-card" data-id="36" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ИГ</div><div class="client-info"><h4>Игорь</h4><span class="review-date">28 декабря 2020</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Отличный специалист, за пару дней постелил 60 квадратов ламината в частном доме. Помог с выбором подложки для выравнивания уровней ламината с керамогранитом. Работает с дорогим проф.инструментом. Все рекомендую, не пожалеете.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 37. Александр -->
-            <div class="review-card" data-id="37" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АЛ</div><div class="client-info"><h4>Александр</h4><span class="review-date">25 сентября 2020</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Отличный специалист! Быстро созвонились, договорились. Работа выполнена в срок, качественно и быстро. Артем мастер своего дела. Большое ему спасибо. Рекомендую!</p>
-                <span class="service-tag">Укладка фанеры</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 38. Елена -->
-            <div class="review-card" data-id="38" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕЛ</div><div class="client-info"><h4>Елена</h4><span class="review-date">28 июля 2020</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Попрощались с советской фанерой и наслаждаемся новым и ровным покрытием, всё благодаря Артёму. Всего за 1,5 дня Артём выполнил колоссальную работу - демонтаж старого пола и покрытием ламината. В наше время большая редкость найти такого мастера, который не только выполнит свою работу на 5+, но и даст много добросовестных советов по покупке материалов, а также дальнейших рекомендаций. Спасибо вам, Артём!</p>
-                <span class="service-tag">Демонтаж + Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 39. Елена -->
-            <div class="review-card" data-id="39" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕЛ</div><div class="client-info"><h4>Елена</h4><span class="review-date">8 июля 2020</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Очень хороший мастер! Профессионал! Все было выполнено на совесть и в срок. Задача стояла не простая: пол был "капризный", но получился очень красивый! Особо хочу отметить, что Артем пунктуальный, вежливый, отзывчивый. На любой вопрос даст развернутый ответ, посоветует, как лучше. Спасибо Вам, Артем, за Вашу работу!!! Всем советую обращаться к этому мастеру!</p>
-                <span class="service-tag">Ремонт паркета</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 40. Юлия -->
-            <div class="review-card" data-id="40" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">ЮЛ</div><div class="client-info"><h4>Юлия</h4><span class="review-date">26 июня 2020</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Отличный мастер. Приехал, сообщил что нужно будет докупить. На следующий день в течении пары часов все смонтировал. Работает аккуратно. Мы довольны</p>
-                <span class="service-tag electric">Монтаж инфракрасных тёплых полов</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 41. Людмила Мартьянова -->
-            <div class="review-card" data-id="41" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЛМ</div><div class="client-info"><h4>Людмила Мартьянова</h4><span class="review-date">21 апреля 2020</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Работа выполнена прекрасно. Мастером были предложены разные варианты с учётом бюджета. Выбранный мной вариант реализован быстро, аккуратно, качественно. Полный демонтаж пола, устройство пола с выравниванием поверхности (фанера на лагах), укладка ламината, монтаж плинтуса. Организация вывоза мусора, помощь с подбором и закупкой материалов. Артем пунктуальный, ответственный, и приятный в общении человек. Отлично разбирается в ремонте пола. Рекомендую, как высококвалифицированного специалиста.</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 42. Екатерина -->
-            <div class="review-card" data-id="42" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">ЕК</div><div class="client-info"><h4>Екатерина</h4><span class="review-date">10 февраля 2020</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Хочу выразить благодарность Артему за качественную работу. С первого момента произвел позитивное впечатление. На встречу, как и на работу приезжал без опозданий. Полностью организовал закуп материалов, предоставил все чеки, ничего лишнего не навязывал. Отвечал на все вопросы, которых у меня было в изобилии. Все работы по штроблению, сверлению выполнял специальным инструментом с пылесосом, поэтому пыли практически не было. Могу смело рекомендовать.</p>
-                <span class="service-tag electric">Монтаж электропроводки</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 43. Евгений -->
-            <div class="review-card" data-id="43" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕВ</div><div class="client-info"><h4>Евгений</h4><span class="review-date">1 декабря 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Хотим выразить огромную благодарность Артёму за проделанную им работу, а именно ремонт наших полов под ключ. Артём оставил только положительные впечатления. Очень компетентный и педантичный мастер, всегда готов подсказать как лучше и при этом экономнее. Благодаря Артёму весь процесс прошел максимально быстро и комфортно для нас. Все работы выполнены очень качественно и профессионально. Мы очень довольны результатом. Рекомендуем как порядочного и ответственного человека!</p>
-                <span class="service-tag">Ремонт полов под ключ</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 44. Наталья -->
-            <div class="review-card" data-id="44" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">НТ</div><div class="client-info"><h4>Наталья</h4><span class="review-date">8 августа 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Плюсы: Качество работ на высоте. Артём делает свою работу качественно и быстро. Всегда поможет советом по поводу выбора материала и комплектующих. Разумная цена и хорошее качество работ. Минусы: Минусов в работе не выявлено. Описание: Рекомендую данного мастера как для выполнения работ в небольших квартирах, так и в больших объёмах как был у нас почти 100 кв. м.</p>
-                <span class="service-tag">Укладка ламината • ~100 м²</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 45. Галина -->
-            <div class="review-card" data-id="45" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ГЛ</div><div class="client-info"><h4>Галина</h4><span class="review-date">26 июля 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Укладка ламината, установка плинтусов и порожков, стыковка с существующей мебелью, в комнате 17 кв. м. Оперативно выехал на объект заранее, дал рекомендации по материалам, учёл в работе наши пожелания по монтажу. Пунктуально, без задержек в оговоренные сроки провёл работы, по стоимости работ также чётко уложился в смету. Работа проведена аккуратно, виден большой опыт специалиста в данной сфере. Хорошее оснащение различными электроинструментами для работы, использует промышленный пылесос для уборки и пылеотсос при распиловке материалов и сверлении. За собой убрал помещение и строительный мусор после работы. Работой остались довольны. Рекомендую Всем данного мастера.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 46. Кирилл -->
-            <div class="review-card" data-id="46" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">КЛ</div><div class="client-info"><h4>Кирилл</h4><span class="review-date">25 июля 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Профессионал</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 47. Олег -->
-            <div class="review-card" data-id="47" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ОЛ</div><div class="client-info"><h4>Олег</h4><span class="review-date">11 июля 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">все отлично, могу смело рекомендовать !!! мастер своего дела!!!</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 48. Вадим -->
-            <div class="review-card" data-id="48" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ВД</div><div class="client-info"><h4>Вадим</h4><span class="review-date">6 июля 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Очень рад, что выбрал на замену полов именно Артема. Все отзывы о неизменной цене, качественной работе и личных качествах подтвердились. Заранее предупредил о проблемных местах, давал много полезных советов, сам занимался мусором и заказом материалов. Результат тоже очень порадовал, буду смело рекомендовать друзьям и коллегам.</p>
-                <span class="service-tag">Укладка фанеры</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 49. Для Васильева А.В. -->
-            <div class="review-card" data-id="49" onclick="openModal(this)" data-category="complex">
-                <div class="review-header"><div class="avatar">ВА</div><div class="client-info"><h4>Для Васильева А.В.</h4><span class="review-date">25 июня 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Большое спасибо Артёму за его отличную работу по замене пола, все сделано качественно и аккуратно, он хороший специалист не только по замене пола, но и отлично разбирается во всех вопросах (по электрике, по сантехнике). Также помог сделать водопровод: провести в дом. Вежливый, культурный, грамотный. Советую выбирать только его — не ошибетесь, будете довольны.</p>
-                <span class="service-tag complex">Полы + Электрика + Сантехника</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 50. Эля -->
-            <div class="review-card" data-id="50" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЭЛ</div><div class="client-info"><h4>Эля</h4><span class="review-date">7 мая 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Очень довольны выбором мастера. Быстро, чисто, аккуратно. Мастер пунктуальный, интеллигентный и приятный в общении. Лишних услуг не навязывает, условий про места покупки не ставит. Результатом его работы довольны. Своё дело знает отлично, всё правильно и чётко. Со спокойной совестью буду рекомендовать Артёма друзьям.</p>
-                <span class="service-tag">Демонтаж полов</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- === ОТЗЫВЫ С ЯНДЕКС.УСЛУГ === -->
-
-            <!-- 51. Ольга (Яндекс) -->
-            <div class="review-card" data-id="51" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ОЛ</div><div class="client-info"><h4>Ольга</h4><span class="review-date">Яндекс.Услуги</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артём — мастер своего дела! Укладывал ламинат в квартире. Всё сделано аккуратно, в срок и без лишнего шума. Посоветовал хорошую подложку, которая реально гасит звук. Очень вежливый и пунктуальный. Рекомендую!</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 52. Дмитрий (Яндекс) -->
-            <div class="review-card" data-id="52" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">ДМ</div><div class="client-info"><h4>Дмитрий</h4><span class="review-date">Яндекс.Услуги</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Заказывал замену проводки в двушке. Артём приехал со своим штроборезом и пылесосом — грязи почти не было. Щиток собрал грамотно, всё подписал. Цена не изменилась в процессе, хотя я просил добавить пару розеток. Честный мастер.</p>
-                <span class="service-tag electric">Замена электропроводки</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 53. Елена (Яндекс) -->
-            <div class="review-card" data-id="53" onclick="openModal(this)" data-category="complex">
-                <div class="review-header"><div class="avatar">ЕЛ</div><div class="client-info"><h4>Елена</h4><span class="review-date">Яндекс.Услуги</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Делали ремонт в коридоре: сначала электрика, потом кварцвинил. Очень удобно, что один человек делает всё сразу. Не нужно стыковать двух мастеров. Артём сам всё спланировал, чтобы розетки не мешали плинтусам. Результатом довольна на 100%.</p>
-                <span class="service-tag complex">Электрика + Кварцвинил</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 54. Сергей (Яндекс) -->
-            <div class="review-card" data-id="54" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">СГ</div><div class="client-info"><h4>Сергей</h4><span class="review-date">Яндекс.Услуги</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Постелил SPC плитку на кухне. Основание было не идеальное, но Артём подготовил его на совесть. Теперь пол монолитный, воды не боится. Буду обращаться еще, когда дойдут руки до спальни.</p>
-                <span class="service-tag">SPC плитка</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 55. Анна (Яндекс) -->
-            <div class="review-card" data-id="55" onclick="openModal(this)" data-category="electric">
-                <div class="review-header"><div class="avatar">АН</div><div class="client-info"><h4>Анна</h4><span class="review-date">Яндекс.Услуги</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Вызывала для установки люстр и розеток на кухне. Все сделал за пару часов. Посоветовал, какие розетки лучше взять для фартука, чтобы не мешали плитке. Очень вежливый и пунктуальный специалист.</p>
-                <span class="service-tag electric">Установка розеток и света</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-            <!-- 56. Артур -->
-            <div class="review-card" data-id="56" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АР</div><div class="client-info"><h4>Артур</h4><span class="review-date">5 мая 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Всё сделал качественно и быстро! Спасибо, Артём! Рекомендую, как очень хорошего мастера своего дела.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 57. Илья -->
-            <div class="review-card" data-id="57" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ИЛ</div><div class="client-info"><h4>Илья</h4><span class="review-date">3 мая 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Мастер высшего класса! Спасибо огромное Артём, за Вашу работу! Быстро, качественно, аккуратно. Огромное удовольствие сотрудничать с Вами! Спасибо за внимание и терпение. Успехов Вам и процветания!</p>
-                <span class="service-tag">Укладка ламината • Фанера</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 58. Людмила -->
-            <div class="review-card" data-id="58" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЛД</div><div class="client-info"><h4>Людмила</h4><span class="review-date">19 апреля 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Мастер отлично выполнил работу по укладке ламината. Все сделано быстро и качественно.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 59. Никита -->
-            <div class="review-card" data-id="59" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">НК</div><div class="client-info"><h4>Никита</h4><span class="review-date">25 февраля 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Заказывали укладку ламината 60 квадратов. Мастер сделал всё отлично и быстро, цена за работы ниже конкурентов!</p>
-                <span class="service-tag">Укладка ламината • 60 м²</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 60. Екатерина -->
-            <div class="review-card" data-id="60" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕК</div><div class="client-info"><h4>Екатерина</h4><span class="review-date">29 января 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Не ожидала найти русского специалиста за адекватную цену. Мой бюджет был достаточно ограничен, Артем помог подобрать эконом вариант по материалам и ремонту. Артем отличный мастер, очень корректно дает советы, не навязывая дополнительные услуги. Немаловажно, что Артем специализируется только на полах и знает свое дело от и до. Выбрав его, не пожалеете.</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 61. Ольга -->
-            <div class="review-card" data-id="61" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ОЛ</div><div class="client-info"><h4>Ольга</h4><span class="review-date">25 января 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Ну, во первых очень приятный, интеллигентный молодой человек, что в общении немаловажно. Пришел, замерил, заказал нужный материал мне осталось только принять заказанное и оплатить. Работает быстро, качественно и по цене приемлемо. Я осталась очень довольна! Если что, то обязательно обращусь именно к нему.... и знакомым посоветую!</p>
-                <span class="service-tag">Ремонт пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 62. Валентина -->
-            <div class="review-card" data-id="62" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ВЛ</div><div class="client-info"><h4>Валентина</h4><span class="review-date">4 января 2019</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Установка на бетонный пол лаг, фанеры и ламината. Работы выполнены в срок, быстро и аккуратно. Мастер вежливый и пунктуальный, проконсультировал по всем вопросам в выборе и приобретении стройматериала. Работой довольны.</p>
-                <span class="service-tag">Ламинат • Плинтус</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 63. Инна -->
-            <div class="review-card" data-id="63" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ИН</div><div class="client-info"><h4>Инна</h4><span class="review-date">10 декабря 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Артем прекрасный специалист, все работы выполнены очень качественно, в установленный срок. Мастер превзошел все мои ожидания! Работал с утра до вечера без перекуров и болтовни. Все возникающие в процессе работы проблемы помогал оперативно решить. Безусловно буду рекомендовать своим друзьям и знакомым.</p>
-                <span class="service-tag">Ремонт пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 64. Екатерина -->
-            <div class="review-card" data-id="64" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕК</div><div class="client-info"><h4>Екатерина</h4><span class="review-date">13 ноября 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Спасибо!</p>
-                <span class="service-tag">Ремонт пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 65. Сергей -->
-            <div class="review-card" data-id="65" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">СГ</div><div class="client-info"><h4>Сергей</h4><span class="review-date">4 октября 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Результат был достигнут. Да соответствовала. Вероятно.</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 66. Анна -->
-            <div class="review-card" data-id="66" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АН</div><div class="client-info"><h4>Анна</h4><span class="review-date">21 сентября 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Задача была положить ламинат в комнате 12 кв.м и она была выполнена безупречна. Мастер приехал во время, так как в его арсенале есть весь необходимый инструмент (включая пылесос) работа была сделана через 5 часов. Все очень чисто, мусор в пакетах и никакой строительной пыли. Выбирая мастера, обращала внимание на отзывы и не пожалела!!!</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 67. Артем -->
-            <div class="review-card" data-id="67" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АР</div><div class="client-info"><h4>Артем</h4><span class="review-date">24 августа 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Работы поведены, результат достигнут. Мастер пунктуален, вежлив, доброжелатен. Четко ответил на все вопросы, помог с выбором и доставкой материалов. Ремонт пола и укладка ламтната в комнате выполнены на отлично. Мастера можно смело рекомендовать. Свое дело знает от и до.</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 68. Ирина -->
-            <div class="review-card" data-id="68" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ИР</div><div class="client-info"><h4>Ирина</h4><span class="review-date">24 августа 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Мастер с Большой буквы, работу свою выполнил идеально (замена пола, демонтаж старых лаг, замена на новые, укладка пола), все выполненно быстро, аккуратно и чисто. Жалею лишь об одном, что не нашла такого мастера раньше. Артём теперь только к Вам буду обращаться. Если решили начать работы с полом, без сомнения обращайтесь к Артему, разочарованны точно не будите!!!</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 69. Илья -->
-            <div class="review-card" data-id="69" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ИЛ</div><div class="client-info"><h4>Илья</h4><span class="review-date">22 августа 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Работа выполнена очень профессионально. Проведена укладка ламината в комнате со сложной геометрической формой. Мастер вежлив, пунктуален. Всё сделано чётко в оговоренные сроки. Великолепный результат работы и идеальная чистота! Смело могу рекомендовать Артёма Валерьевича всем близким и знакомым. Спасибо !</p>
-                <span class="service-tag">Укладка ламината</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 70. Андрей Геннадьевич -->
-            <div class="review-card" data-id="70" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АГ</div><div class="client-info"><h4>Андрей Геннадьевич</h4><span class="review-date">2 августа 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Ожидания совпали. Результат достигнут. Хороший мастер со своим наработанным опытом, навыками, с профессиональным инструментом. Можно в дальнейшем продолжить сотрудничество.</p>
-                <span class="service-tag">Полы • Ремонт пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 71. Валентина -->
-            <div class="review-card" data-id="71" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ВЛ</div><div class="client-info"><h4>Валентина</h4><span class="review-date">25 июля 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Результат полностью соответствует заказу. Мастера рекомендую, сами будем обращаться ещё. Без спешки, все в договоренное время и без проблем.</p>
-                <span class="service-tag">Полы • Ремонт пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 72. Елена -->
-            <div class="review-card" data-id="72" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕЛ</div><div class="client-info"><h4>Елена</h4><span class="review-date">20 июля 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Все сделано хорошо и качественно все прозьбы мастер учёл, сделал так как просили , за собой оставил чистоту и порядок, большое спасибо за новый пол в будущем планируем обращаться только к нему !!!!</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 73. Людмила -->
-            <div class="review-card" data-id="73" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЛД</div><div class="client-info"><h4>Людмила</h4><span class="review-date">28 июня 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Отличный мастер, работа выполнена качественно.</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 74. Евгений -->
-            <div class="review-card" data-id="74" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕВ</div><div class="client-info"><h4>Евгений</h4><span class="review-date">17 июня 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Мастер знает свое дело. Работы по укладке ламината выполнены в лучшем виде. Оперативно откликнулся, помог с выбором материалов, приехал без опозданий, работу выполнил в оговоренное время. Однозначно буду рекомендовать!</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 75. Светлана -->
-            <div class="review-card" data-id="75" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">СВ</div><div class="client-info"><h4>Светлана</h4><span class="review-date">30 мая 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Хороший мастер, рекомендую. Очень вежливый и опрятный. Работу выполнил на пять с плюсом. Обязательно обращусь повторно! Отзыв зафиксирован со слов клиента по телефону.</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 76. Марина -->
-            <div class="review-card" data-id="76" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">МР</div><div class="client-info"><h4>Марина</h4><span class="review-date">29 мая 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Спасибо за качественно и быстро выполненную работу. Профессионал без преувеличения! Рекомендую!</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 77. Владислав -->
-            <div class="review-card" data-id="77" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ВД</div><div class="client-info"><h4>Владислав</h4><span class="review-date">19 мая 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Замена полов в детской комнате. Организовал полный цикл, от заказа материалов и доставки, до демонтажа старого пола, вывоза мусора, выравнивания лаг и настила нового. Адекватные цены, грамотные консультации, выдержал начальную сметную стоимость не смотря на скрытые "сюрпризы" при демонтаже, уложился в обозначенный срок. Рекомендую Артёма как аккуратного, честного, вежливого человека и мастера своего дела.</p>
-                <span class="service-tag">Полы • Ремонт пола</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 78. Снежана -->
-            <div class="review-card" data-id="78" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">СН</div><div class="client-info"><h4>Снежана</h4><span class="review-date">16 мая 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Работа выполнена качественно, быстро, чисто' рекомендую всем клиентам</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 79. Валерий -->
-            <div class="review-card" data-id="79" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ВЛ</div><div class="client-info"><h4>Валерий</h4><span class="review-date">8 мая 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Работа выполнена очень качественно и быстро. Мастер -профессионал, четко знает свое дело. После окончания работ идеально убрал за собой весь мусор. Обязательно порекомендую его знакомым.</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 80. Наталья -->
-            <div class="review-card" data-id="80" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">НТ</div><div class="client-info"><h4>Наталья</h4><span class="review-date">3 мая 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Супер-мастер по укладке ламината !Артем делает свою работу профессионально и очень аккуратно. Убрал мусор и пропылесосил. Спасибо за красивый пол!!!</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 81. Анна Юрьевна -->
-            <div class="review-card" data-id="81" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АЮ</div><div class="client-info"><h4>Анна Юрьевна</h4><span class="review-date">23 апреля 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Не пожалела, что обратилась в Профи.ру. Мой заказ по укладке ламината выполнял действительно профессионал. Получилось достойно, все ровно и ничего не скрипит. Оплатила по окончании работ ровно ту сумму, на которую договорились в начале. Вопросов к работе нет. Буду обращаться еще.</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 82. Евгения -->
-            <div class="review-card" data-id="82" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕВ</div><div class="client-info"><h4>Евгения</h4><span class="review-date">23 апреля 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Качественная укладка ламината и установка плинтуса. Мастер работает аккуратно и быстро.</p>
-                <span class="service-tag">Полы • Ламинат • Плинтус</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 83. Владислав -->
-            <div class="review-card" data-id="83" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ВД</div><div class="client-info"><h4>Владислав</h4><span class="review-date">14 апреля 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Качество укладки ламината отличное, результат очень порадовал, спасибо PROFI.RU и мастеру Артему. В следующий раз будем приглашать именно его. Знает свое дело, понятно объясняет, умело обращается с инструментом. Материал закупали по его рекомендациям: количество, толщина и класс ламината были точно подобраны по размерам комнаты и исходя из нашего бюджета. Всего хватило, не осталось лишнего и не пришлось докупать. Обязательно буду советовать знакомым. Отзыв зафиксирован со слов клиента по телефону.</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 84. Анастасия -->
-            <div class="review-card" data-id="84" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">АС</div><div class="client-info"><h4>Анастасия</h4><span class="review-date">29 марта 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Очень довольна оказанной услугой. Ламинат уложен аккуратно и быстро, по заранее согласованной цене без доплат. Мастер дал рекомендации по уходу, чтобы ламинат прослужил дольше. После работ оставил чистоту в комнате. Спасибо!</p>
-                <span class="service-tag">Полы</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 85. Екатерина -->
-            <div class="review-card" data-id="85" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">ЕК</div><div class="client-info"><h4>Екатерина</h4><span class="review-date">27 марта 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Очень понравилась работа Артема по укладке ламината. Он мастер своего дела, без сомнений ответил на все вопросы, быстро выполнил заказ. Приятно удивило, что мастер приехал с большим количеством интрумента и использовал его в работе. Был аккуратен с достаточно дорогим материалом. Результат очень порадовал. Всем рекомендую именно этого специалиста!</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-
-            <!-- 86. Светлана -->
-            <div class="review-card" data-id="86" onclick="openModal(this)" data-category="flooring">
-                <div class="review-header"><div class="avatar">СВ</div><div class="client-info"><h4>Светлана</h4><span class="review-date">25 марта 2018</span></div></div>
-                <div class="review-stars">★★★★★</div>
-                <p class="review-text">Все замечательно: быстро, качественно, профессионально. Без лишних вопросов, при этом вежлив и обходителен. После окончания работ уборка профессиональным пылесосом.</p>
-                <span class="service-tag">Полы • Ламинат</span>
-                <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
-            </div>
-        </div>
+        <div class="reviews-grid" id="reviewsGrid"></div>
     </div>
 
     <footer>
@@ -941,25 +163,68 @@
     </footer>
 
     <script>
-        const filterBtns = document.querySelectorAll('.filter-btn');
-        const reviews = document.querySelectorAll('.review-card');
-        const overlay = document.getElementById('overlay');
-        const modal = document.getElementById('reviewModal');
+        let reviewsData = [];
 
-        filterBtns.forEach(btn => {
+        // Инициалы для аватара: 2 слова -> первые буквы слов, 1 слово -> первые 2 буквы
+        function getInitials(name) {
+            const parts = name.trim().split(/\s+/);
+            if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+            return name.trim().slice(0, 2).toUpperCase();
+        }
+
+        function renderReviews(list) {
+            const grid = document.getElementById('reviewsGrid');
+            grid.innerHTML = '';
+            list.forEach(r => {
+                const card = document.createElement('div');
+                card.className = 'review-card';
+                card.dataset.id = r.id;
+                card.dataset.category = r.category;
+                card.onclick = () => openModal(card);
+                const tagClass = r.category === 'electric' ? 'service-tag electric' : r.category === 'complex' ? 'service-tag complex' : 'service-tag';
+                const stars = '★'.repeat(r.stars || 5) + '☆'.repeat(5 - (r.stars || 5));
+                card.innerHTML = `
+                    <div class="review-header"><div class="avatar">${getInitials(r.name)}</div><div class="client-info"><h4>${r.name}</h4><span class="review-date">${r.date}</span></div></div>
+                    <div class="review-stars">${stars}</div>
+                    <p class="review-text">${r.text}</p>
+                    <span class="${tagClass}">${r.service}</span>
+                    <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>`;
+                grid.appendChild(card);
+            });
+            document.getElementById('totalReviews').textContent = `Всего ${list.length} отзывов с рейтингом 5.0`;
+        }
+
+        async function loadReviews() {
+            try {
+                const response = await fetch('data/reviews.json');
+                if (!response.ok) throw new Error('net');
+                reviewsData = await response.json();
+                renderReviews(reviewsData);
+                applyFilter('all');
+            } catch (e) {
+                document.getElementById('reviewsGrid').innerHTML =
+                    '<p style="text-align:center; color:#666; grid-column:1/-1;">Не удалось загрузить data/reviews.json</p>';
+            }
+        }
+
+        // === ФИЛЬТРЫ ===
+        function applyFilter(value) {
+            document.querySelectorAll('.review-card').forEach(card => {
+                const show = value === 'all' || card.dataset.category === value;
+                card.style.display = show ? 'flex' : 'none';
+            });
+        }
+        document.querySelectorAll('.filter-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                filterBtns.forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                const filterValue = btn.getAttribute('data-filter');
-                reviews.forEach(review => {
-                    if (filterValue === 'all' || review.getAttribute('data-category') === filterValue) {
-                        review.style.display = 'flex';
-                        review.style.animation = 'fadeIn 0.5s ease';
-                    } else { review.style.display = 'none'; }
-                });
+                applyFilter(btn.dataset.filter);
             });
         });
 
+        // === МОДАЛКА ===
+        const overlay = document.getElementById('overlay');
+        const modal = document.getElementById('reviewModal');
         function openModal(card) {
             document.getElementById('modalAvatar').textContent = card.querySelector('.avatar').textContent;
             document.getElementById('modalName').textContent = card.querySelector('.client-info h4').textContent;
@@ -974,27 +239,29 @@
             modal.classList.add('active');
             document.body.style.overflow = 'hidden';
         }
-
         function closeModal() {
             overlay.classList.remove('active');
             modal.classList.remove('active');
             document.body.style.overflow = '';
         }
-
         overlay.addEventListener('click', closeModal);
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
         const styleSheet = document.createElement("style");
         styleSheet.innerText = `@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }`;
         document.head.appendChild(styleSheet);
 
-        window.addEventListener('load', function() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const reviewIdParam = urlParams.get('review');
-            if (reviewIdParam) {
-                const targetCard = document.querySelector(`.review-card[data-id="${reviewIdParam}"]`);
-                if (targetCard) { setTimeout(() => { openModal(targetCard); targetCard.style.borderColor = '#f5a623'; setTimeout(() => { targetCard.style.borderColor = ''; }, 3000); }, 200); }
-            }
+        loadReviews();
+
+        // Автооткрытие по ?review=ID
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const id = new URLSearchParams(window.location.search).get('review');
+                if (id) {
+                    const target = document.querySelector(`.review-card[data-id="${id}"]`);
+                    if (target) { openModal(target); target.style.borderColor = '#f5a623'; setTimeout(() => target.style.borderColor = '', 3000); }
+                }
+            }, 200);
         });
     </script>
 </body>
