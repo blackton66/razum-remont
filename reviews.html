@@ -27,8 +27,7 @@
         .nav-links { display: flex; gap: 25px; align-items: center; }
         .nav-links a { 
             color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; 
-            transition: color 0.3s ease; position: relative;
-            border-bottom: 1px dashed rgba(74, 144, 226, 0.4); 
+            transition: color 0.3s ease; position: relative; border-bottom: 1px dashed rgba(74, 144, 226, 0.4); 
         }
         .nav-links a:hover, .nav-links a.active { color: var(--primary-color); border-bottom-color: var(--accent-color); }
 
@@ -137,7 +136,7 @@
             <div class="big-score">5.0</div>
             <div class="score-details">
                 <div class="stars">★★★★★</div>
-                <div class="total-reviews" id="totalReviews">Загрузка отзывов...</div>
+                <div class="total-reviews" id="totalReviews">Загрузка...</div>
                 <div class="source-links">
                     <a href="https://profi.ru/profile/VasilevAV41/reviews/" target="_blank" class="source-link">Profi.ru →</a>
                     <a href="https://uslugi.yandex.ru/profile/ArtemVasilev-409914" target="_blank" class="source-link">Яндекс.Услуги →</a>
@@ -163,68 +162,85 @@
     </footer>
 
     <script>
-        let reviewsData = [];
+        let allReviews = [];
+        const grid = document.getElementById('reviewsGrid');
+        const overlay = document.getElementById('overlay');
+        const modal = document.getElementById('reviewModal');
+        const filterBtns = document.querySelectorAll('.filter-btn');
 
-        // Инициалы для аватара: 2 слова -> первые буквы слов, 1 слово -> первые 2 буквы
+        // === ПАРСЕР РУССКИХ ДАТ + сортировка «новые сверху» ===
+        const MONTHS = {
+            'январ':0,'феврал':1,'март':2,'апрел':3,'мая':4,'май':4,'июн':5,'июл':6,
+            'август':7,'сентябр':8,'октябр':9,'ноябр':10,'декабр':11,
+            'янв':0,'фев':1,'мар':2,'апр':3,'сен':8,'окт':9,'ноя':10,'дек':11
+        };
+        function parseRuDate(s) {
+            if (!s) return 0;
+            const low = String(s).toLowerCase();
+            const ym = low.match(/(19|20)\d{2}/);
+            const year = ym ? +ym[0] : new Date().getFullYear();
+            let month = -1, best = '';
+            for (const k in MONTHS) { if (low.includes(k) && k.length > best.length) { best = k; month = MONTHS[k]; } }
+            if (month === -1) return 0;
+            const dm = low.match(/(\d{1,2})\s*[а-яё]/);
+            const day = dm ? +dm[1] : 1;
+            return new Date(year, month, day).getTime();
+        }
+        function sortByNewest(arr) { arr.sort((a, b) => parseRuDate(b.date) - parseRuDate(a.date)); }
+
         function getInitials(name) {
             const parts = name.trim().split(/\s+/);
             if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-            return name.trim().slice(0, 2).toUpperCase();
+            return name.slice(0, 2).toUpperCase();
         }
 
         function renderReviews(list) {
-            const grid = document.getElementById('reviewsGrid');
             grid.innerHTML = '';
+            if (list.length === 0) {
+                grid.innerHTML = '<p style="text-align:center;color:#666;grid-column:1/-1;">Пока нет отзывов в этой категории.</p>';
+                return;
+            }
             list.forEach(r => {
                 const card = document.createElement('div');
                 card.className = 'review-card';
                 card.dataset.id = r.id;
-                card.dataset.category = r.category;
+                card.dataset.category = r.category || 'flooring';
                 card.onclick = () => openModal(card);
-                const tagClass = r.category === 'electric' ? 'service-tag electric' : r.category === 'complex' ? 'service-tag complex' : 'service-tag';
-                const stars = '★'.repeat(r.stars || 5) + '☆'.repeat(5 - (r.stars || 5));
+                const tagClass = (r.category === 'electric') ? 'service-tag electric' : (r.category === 'complex') ? 'service-tag complex' : 'service-tag';
                 card.innerHTML = `
-                    <div class="review-header"><div class="avatar">${getInitials(r.name)}</div><div class="client-info"><h4>${r.name}</h4><span class="review-date">${r.date}</span></div></div>
-                    <div class="review-stars">${stars}</div>
+                    <div class="review-header"><div class="avatar">${getInitials(r.name)}</div><div class="client-info"><h4>${r.name}</h4><span class="review-date">${r.date || ''}</span></div></div>
+                    <div class="review-stars">${'★'.repeat(r.stars || 5)}</div>
                     <p class="review-text">${r.text}</p>
-                    <span class="${tagClass}">${r.service}</span>
-                    <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>`;
+                    <span class="${tagClass}">${r.service || ''}</span>
+                    <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>
+                `;
                 grid.appendChild(card);
             });
-            document.getElementById('totalReviews').textContent = `Всего ${list.length} отзывов с рейтингом 5.0`;
         }
 
         async function loadReviews() {
             try {
-                const response = await fetch('data/reviews.json');
-                if (!response.ok) throw new Error('net');
-                reviewsData = await response.json();
-                renderReviews(reviewsData);
-                applyFilter('all');
+                const res = await fetch('data/reviews.json');
+                if (!res.ok) throw new Error('нет файла');
+                allReviews = await res.json();
+                sortByNewest(allReviews);   // хронология: новые сверху
+                document.getElementById('totalReviews').textContent = `Всего ${allReviews.length} положительных отзывов`;
+                renderReviews(allReviews);
+                checkUrlParam();
             } catch (e) {
-                document.getElementById('reviewsGrid').innerHTML =
-                    '<p style="text-align:center; color:#666; grid-column:1/-1;">Не удалось загрузить data/reviews.json</p>';
+                grid.innerHTML = '<p style="text-align:center;color:#f44336;grid-column:1/-1;">Не удалось загрузить data/reviews.json</p>';
             }
         }
 
-        // === ФИЛЬТРЫ ===
-        function applyFilter(value) {
-            document.querySelectorAll('.review-card').forEach(card => {
-                const show = value === 'all' || card.dataset.category === value;
-                card.style.display = show ? 'flex' : 'none';
-            });
-        }
-        document.querySelectorAll('.filter-btn').forEach(btn => {
+        filterBtns.forEach(btn => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                filterBtns.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                applyFilter(btn.dataset.filter);
+                const f = btn.dataset.filter;
+                renderReviews(f === 'all' ? allReviews : allReviews.filter(r => (r.category || 'flooring') === f));
             });
         });
 
-        // === МОДАЛКА ===
-        const overlay = document.getElementById('overlay');
-        const modal = document.getElementById('reviewModal');
         function openModal(card) {
             document.getElementById('modalAvatar').textContent = card.querySelector('.avatar').textContent;
             document.getElementById('modalName').textContent = card.querySelector('.client-info h4').textContent;
@@ -235,34 +251,22 @@
             const modalTag = document.getElementById('modalTag');
             modalTag.textContent = tag.textContent;
             modalTag.className = 'service-tag ' + tag.className.replace('service-tag', '').trim();
-            overlay.classList.add('active');
-            modal.classList.add('active');
-            document.body.style.overflow = 'hidden';
+            overlay.classList.add('active'); modal.classList.add('active'); document.body.style.overflow = 'hidden';
         }
         function closeModal() {
-            overlay.classList.remove('active');
-            modal.classList.remove('active');
-            document.body.style.overflow = '';
+            overlay.classList.remove('active'); modal.classList.remove('active'); document.body.style.overflow = '';
         }
         overlay.addEventListener('click', closeModal);
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
-        const styleSheet = document.createElement("style");
-        styleSheet.innerText = `@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }`;
-        document.head.appendChild(styleSheet);
+        function checkUrlParam() {
+            const id = new URLSearchParams(window.location.search).get('review');
+            if (!id) return;
+            const target = document.querySelector(`.review-card[data-id="${id}"]`);
+            if (target) { setTimeout(() => { openModal(target); target.style.borderColor = '#f5a623'; setTimeout(() => target.style.borderColor = '', 3000); }, 200); }
+        }
 
         loadReviews();
-
-        // Автооткрытие по ?review=ID
-        window.addEventListener('load', () => {
-            setTimeout(() => {
-                const id = new URLSearchParams(window.location.search).get('review');
-                if (id) {
-                    const target = document.querySelector(`.review-card[data-id="${id}"]`);
-                    if (target) { openModal(target); target.style.borderColor = '#f5a623'; setTimeout(() => target.style.borderColor = '', 3000); }
-                }
-            }, 200);
-        });
     </script>
 </body>
 </html>

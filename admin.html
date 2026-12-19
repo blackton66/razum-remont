@@ -3,266 +3,261 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Отзывы клиентов - Разумный Ремонт</title>
+    <title>Админка - Разумный Ремонт</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root { 
             --primary-color: #4a90e2; --accent-color: #f5a623; --bg: #1a1a1a; --card-bg: #252525; 
-            --text-main: #ffffff; --text-muted: #aaaaaa; --star-color: #ffc107;
+            --text-main: #ffffff; --text-muted: #aaaaaa;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; overflow-x: hidden; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        /* страховка от横向-скролла на уровне страницы */
+        html, body { overflow-x: hidden; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; overflow-x: hidden; }
+        header { padding: 20px 0; position: sticky; top: 0; z-index: 100; background: rgba(26,26,26,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo h1 { font-size: 22px; font-weight: 700; color: #fff; } .logo span { color: var(--primary-color); }
+        .admin-section { padding: 40px 0; }
+        .section-title { font-size: 26px; margin-bottom: 20px; color: var(--primary-color); }
+        .hint { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+        .form-card { background: var(--card-bg); padding: 25px; border-radius: 12px; border: 1px solid #333; margin-bottom: 30px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--text-muted); font-size: 13px; }
+        input, textarea, select { width: 100%; padding: 10px 12px; background: #1a1a1a; border: 1px solid #444; border-radius: 6px; color: white; font-family: inherit; font-size: 14px; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary-color); }
+        textarea { min-height: 100px; resize: vertical; }
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.3s; font-size: 14px; margin-right: 8px; margin-bottom: 8px; }
+        .btn-primary { background: var(--primary-color); color: white; } .btn-primary:hover { background: #357abd; }
+        .btn-success { background: #28a745; color: white; } .btn-success:hover { background: #218838; }
+        .btn-danger { background: #dc3545; color: white; } .btn-danger:hover { background: #c82333; }
+        .btn-secondary { background: #6c757d; color: white; } .btn-secondary:hover { background: #5a6268; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; margin: 0; }
 
-        header { 
-            padding: 20px 0; position: fixed; width: 100%; top: 0; z-index: 1000; 
-            background: rgba(26,26,26,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333; 
+        /* === СПИСОК: block-layout вместо grid — убирает растягивание === */
+        .reviews-list { display: block; }
+        .review-item {
+            background: var(--card-bg); padding: 16px; border-radius: 8px; border: 1px solid #333;
+            display: flex; align-items: flex-start; gap: 12px;
+            width: 100%;                 /* ровно ширина контейнера */
+            min-width: 0; overflow: hidden;
+            margin-bottom: 12px;         /* вместо grid-gap */
         }
-        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
-        .logo a { text-decoration: none; cursor: pointer; display: block; }
-        .logo h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s; color: #ffffff; }
-        .logo:hover h1 { opacity: 0.8; }
-        .logo span { color: var(--primary-color); }
-        
-        .nav-links { display: flex; gap: 25px; align-items: center; }
-        .nav-links a { 
-            color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; 
-            transition: color 0.3s ease; position: relative;
-            border-bottom: 1px dashed rgba(74, 144, 226, 0.4); 
+        .review-info { flex: 1 1 auto; min-width: 0; }
+        .review-info h4 {
+            margin-bottom: 4px; color: var(--primary-color); font-size: 15px;
+            overflow-wrap: anywhere; word-break: break-word;
         }
-        .nav-links a:hover, .nav-links a.active { color: var(--primary-color); border-bottom-color: var(--accent-color); }
+        .review-info .meta {
+            color: var(--accent-color); font-size: 12px; margin-bottom: 6px;
+            overflow-wrap: anywhere; word-break: break-word;
+        }
+        /* текст: 2 строки максимум, длинные слова разбиваются, скролла нет */
+        .review-info p {
+            color: var(--text-muted); font-size: 13px;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
+        }
+        .review-actions { flex: 0 0 auto; display: flex; gap: 6px; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-left: 6px; vertical-align: middle; }
+        .badge.flooring { background: rgba(74,144,226,0.2); color: var(--primary-color); }
+        .badge.electric { background: rgba(245,166,35,0.2); color: var(--accent-color); }
+        .badge.complex { background: rgba(255,255,255,0.15); color: #fff; }
 
-        .service-switcher { display: flex; gap: 10px; }
-        .switch-btn { padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 600; transition: all 0.3s ease; border: 1px solid transparent; }
-        .switch-btn.flooring { background: rgba(74, 144, 226, 0.1); color: var(--primary-color); border-color: var(--primary-color); }
-        .switch-btn.flooring:hover { background: var(--primary-color); color: white; }
-        .switch-btn.electric { background: rgba(245, 166, 35, 0.1); color: var(--accent-color); border-color: var(--accent-color); }
-        .switch-btn.electric:hover { background: var(--accent-color); color: white; }
+        .export-section { background: var(--card-bg); padding: 25px; border-radius: 12px; border: 1px solid #333; margin-top: 30px; }
+        .export-section h3 { margin-bottom: 10px; color: var(--accent-color); }
+        .export-section p { color: var(--text-muted); margin-bottom: 15px; font-size: 13px; }
+        footer { background: #111; padding: 25px 0; text-align: center; color: #666; font-size: 14px; border-top: 1px solid #333; margin-top: 40px; }
 
-        .page-header { margin-top: 120px; text-align: center; margin-bottom: 40px; }
-        .page-header h2 { font-size: 36px; margin-bottom: 10px; }
-        .page-header p { color: var(--text-muted); }
-
-        .rating-summary { display: flex; justify-content: center; align-items: center; gap: 40px; background: var(--card-bg); padding: 30px; border-radius: 15px; border: 1px solid #333; margin-bottom: 40px; flex-wrap: wrap; }
-        .big-score { font-size: 64px; font-weight: 700; color: var(--primary-color); line-height: 1; }
-        .score-details { text-align: left; }
-        .stars { color: var(--star-color); font-size: 24px; letter-spacing: 2px; margin-bottom: 5px; }
-        .total-reviews { color: var(--text-muted); font-size: 14px; margin-bottom: 10px; }
-        .source-links { display: flex; gap: 15px; margin-top: 10px; flex-wrap: wrap; }
-        .source-link { display: inline-block; color: var(--accent-color); text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px dashed var(--accent-color); transition: 0.3s; }
-        .source-link:hover { border-bottom-style: solid; }
-
-        .filters-wrapper { display: flex; justify-content: center; gap: 10px; margin-bottom: 40px; flex-wrap: wrap; }
-        .filter-btn { padding: 10px 24px; background: transparent; border: 1px solid #444; color: #ccc; border-radius: 30px; cursor: pointer; font-size: 14px; font-weight: 600; transition: all 0.3s ease; font-family: inherit; }
-        .filter-btn:hover { border-color: var(--primary-color); color: white; }
-        .filter-btn.active { background: var(--primary-color); border-color: var(--primary-color); color: white; box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3); }
-
-        .reviews-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 25px; margin-bottom: 80px; }
-        .review-card { background: var(--card-bg); padding: 30px; border-radius: 12px; border: 1px solid #333; transition: transform 0.3s, border-color 0.3s; display: flex; flex-direction: column; height: 100%; position: relative; z-index: 1; cursor: pointer; }
-        .review-card:hover { transform: translateY(-5px); border-color: var(--primary-color); }
-        
-        .review-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1999; opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(5px); }
-        .review-modal-overlay.active { opacity: 1; pointer-events: all; }
-        .review-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.95); z-index: 2000; width: 90%; max-width: 600px; max-height: 85vh; overflow-y: auto; background: #2a2a2a; border-radius: 16px; border: 1px solid var(--primary-color); box-shadow: 0 25px 50px rgba(0,0,0,0.8); padding: 40px; opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-        .review-modal.active { opacity: 1; pointer-events: all; transform: translate(-50%, -50%) scale(1); }
-        .modal-close { position: absolute; top: 20px; right: 20px; background: none; border: none; color: #666; font-size: 28px; cursor: pointer; transition: color 0.3s; line-height: 1; }
-        .modal-close:hover { color: white; }
-        .review-header { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
-        .avatar { width: 48px; height: 48px; background: #333; color: var(--primary-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
-        .client-info h4 { font-size: 16px; margin-bottom: 2px; }
-        .review-date { font-size: 12px; color: #666; }
-        .review-stars { color: var(--star-color); font-size: 14px; margin-bottom: 15px; }
-        .review-text { color: #ddd; font-size: 15px; line-height: 1.6; margin-bottom: 20px; display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-        .service-tag { display: inline-block; padding: 4px 12px; background: rgba(74, 144, 226, 0.1); color: var(--primary-color); border-radius: 4px; font-size: 12px; font-weight: 600; align-self: flex-start; margin-bottom: 15px; }
-        .service-tag.electric { background: rgba(245, 166, 35, 0.1); color: var(--accent-color); }
-        .service-tag.complex { background: rgba(255, 255, 255, 0.1); color: #fff; }
-        .read-more-hint { margin-top: auto; color: var(--primary-color); font-size: 13px; font-weight: 600; opacity: 0.8; transition: opacity 0.3s; }
-        .review-card:hover .read-more-hint { opacity: 1; }
-
-        footer { background: #111; padding: 30px 0; text-align: center; color: #666; font-size: 14px; border-top: 1px solid #333; }
-        footer a { color: var(--text-muted); text-decoration: none; transition: 0.3s; }
-        footer a:hover { color: var(--primary-color); }
-
-        @media (max-width: 768px) {
-            .header-content { flex-direction: column; align-items: flex-start; gap: 15px; }
-            .nav-links { width: 100%; overflow-x: auto; padding-bottom: 5px; }
-            .service-switcher { width: 100%; justify-content: flex-start; }
-            .page-header { margin-top: 180px; }
-            .rating-summary { flex-direction: column; text-align: center; gap: 20px; }
-            .score-details { text-align: center; }
-            .reviews-grid { grid-template-columns: 1fr; }
-            .review-modal { padding: 25px; width: 95%; }
+        @media (max-width: 640px) {
+            .form-row { grid-template-columns: 1fr; }
+            .review-item { flex-direction: column; }
+            .review-actions { align-self: flex-end; }
         }
     </style>
 </head>
 <body>
-
-    <div class="review-modal-overlay" id="overlay"></div>
-    <div class="review-modal" id="reviewModal">
-        <button class="modal-close" onclick="closeModal()">&times;</button>
-        <div class="review-header">
-            <div class="avatar" id="modalAvatar"></div>
-            <div class="client-info"><h4 id="modalName"></h4><span class="review-date" id="modalDate"></span></div>
-        </div>
-        <div class="review-stars" id="modalStars"></div>
-        <p class="review-text" style="-webkit-line-clamp: unset; line-clamp: unset;" id="modalText"></p>
-        <span class="service-tag" id="modalTag"></span>
-    </div>
-
     <header>
         <div class="container header-content">
-            <div class="logo"><a href="index.html"><h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1></a></div>
-            <nav class="nav-links">
-                <a href="index.html">Главная</a>
-                <a href="about.html">О мастере</a>
-                <a href="reviews.html" class="active">Отзывы</a>
-                <a href="warranty.html">Гарантии</a>
-                <a href="map.html">Карта</a>
-                <a href="contacts.html">Контакты</a>
-            </nav>
-            <div class="service-switcher">
-                <a href="flooring/index.html" class="switch-btn flooring">🔨 Полы</a>
-                <a href="electrical/index.html" class="switch-btn electric">⚡ Электрика</a>
-            </div>
+            <div class="logo"><h1>АДМИНКА <span>РАЗУМНЫЙ РЕМОНТ</span></h1></div>
+            <a href="reviews.html" class="btn btn-secondary">← На сайт</a>
         </div>
     </header>
 
     <div class="container">
-        <div class="page-header">
-            <h2>Что говорят клиенты</h2>
-            <p>Реальные отзывы с Profi.ru и Яндекс.Услуг. Рейтинг 5.0.</p>
-        </div>
+        <section class="admin-section">
+            <h2 class="section-title">Управление отзывами</h2>
+            <p class="hint">Порядок в списке и в файле — от новых к старым. После изменений нажми «Скачать reviews.json» → замени файл в папке <code>data/</code> → закоммить в GitHub.</p>
 
-        <div class="rating-summary">
-            <div class="big-score">5.0</div>
-            <div class="score-details">
-                <div class="stars">★★★★★</div>
-                <div class="total-reviews" id="totalReviews">Загрузка отзывов...</div>
-                <div class="source-links">
-                    <a href="https://profi.ru/profile/VasilevAV41/reviews/" target="_blank" class="source-link">Profi.ru →</a>
-                    <a href="https://uslugi.yandex.ru/profile/ArtemVasilev-409914" target="_blank" class="source-link">Яндекс.Услуги →</a>
-                </div>
+            <div class="form-card">
+                <h3 style="margin-bottom:15px;color:var(--primary-color);">Новый / редактируемый отзыв</h3>
+                <form id="reviewForm">
+                    <div class="form-row">
+                        <div class="form-group"><label>Имя клиента *</label><input type="text" id="fName" required placeholder="Александр"></div>
+                        <div class="form-group"><label>Дата (пусто = сегодня)</label><input type="text" id="fDate" placeholder="12 августа 2026 или Яндекс.Услуги"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Категория *</label>
+                            <select id="fCategory">
+                                <option value="flooring">🔨 Укладка полов</option>
+                                <option value="electric">⚡ Электромонтаж</option>
+                                <option value="complex">🏠 Комплексный ремонт</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Услуга (тег) *</label><input type="text" id="fService" required placeholder="Укладка ламината • 60 м²"></div>
+                    </div>
+                    <div class="form-group"><label>Рейтинг</label>
+                        <select id="fStars"><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option></select>
+                    </div>
+                    <div class="form-group"><label>Текст отзыва *</label><textarea id="fText" required placeholder="Текст отзыва..."></textarea></div>
+                    <button type="submit" class="btn btn-primary" id="saveBtn">Добавить отзыв</button>
+                    <button type="button" class="btn btn-secondary" id="cancelBtn" style="display:none" onclick="cancelEdit()">Отмена</button>
+                </form>
             </div>
-        </div>
 
-        <div class="filters-wrapper">
-            <button class="filter-btn active" data-filter="all">Все отзывы</button>
-            <button class="filter-btn" data-filter="flooring">🔨 Укладка полов</button>
-            <button class="filter-btn" data-filter="electric">⚡ Электромонтаж</button>
-            <button class="filter-btn" data-filter="complex">🏠 Комплексный ремонт</button>
-        </div>
+            <h3 style="margin-bottom:15px;">Все отзывы (<span id="count">0</span>) — новые сверху</h3>
+            <div class="reviews-list" id="reviewsList"></div>
 
-        <div class="reviews-grid" id="reviewsGrid"></div>
+            <div class="export-section">
+                <h3>📥 Экспорт / импорт</h3>
+                <p>Скачай обновлённый JSON и замени им <code>data/reviews.json</code>.</p>
+                <button class="btn btn-success" onclick="exportJSON()">Скачать reviews.json</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Импортировать JSON</button>
+                <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+            </div>
+        </section>
     </div>
 
-    <footer>
-        <div class="container">
-            <p>&copy; 2011 - 2026 Разумный Ремонт. Екатеринбург.</p>
-            <p style="margin-top: 8px;"><a href="privacy-policy.html">Политика конфиденциальности</a></p>
-        </div>
-    </footer>
+    <footer><div class="container"><p>&copy; 2026 Разумный Ремонт | Админ-панель</p></div></footer>
 
     <script>
-        let reviewsData = [];
+        let reviews = [];
+        let editingId = null;
 
-        // Инициалы для аватара: 2 слова -> первые буквы слов, 1 слово -> первые 2 буквы
-        function getInitials(name) {
-            const parts = name.trim().split(/\s+/);
-            if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-            return name.trim().slice(0, 2).toUpperCase();
-        }
-
-        function renderReviews(list) {
-            const grid = document.getElementById('reviewsGrid');
-            grid.innerHTML = '';
-            list.forEach(r => {
-                const card = document.createElement('div');
-                card.className = 'review-card';
-                card.dataset.id = r.id;
-                card.dataset.category = r.category;
-                card.onclick = () => openModal(card);
-                const tagClass = r.category === 'electric' ? 'service-tag electric' : r.category === 'complex' ? 'service-tag complex' : 'service-tag';
-                const stars = '★'.repeat(r.stars || 5) + '☆'.repeat(5 - (r.stars || 5));
-                card.innerHTML = `
-                    <div class="review-header"><div class="avatar">${getInitials(r.name)}</div><div class="client-info"><h4>${r.name}</h4><span class="review-date">${r.date}</span></div></div>
-                    <div class="review-stars">${stars}</div>
-                    <p class="review-text">${r.text}</p>
-                    <span class="${tagClass}">${r.service}</span>
-                    <div class="read-more-hint">Нажмите, чтобы прочитать полностью →</div>`;
-                grid.appendChild(card);
-            });
-            document.getElementById('totalReviews').textContent = `Всего ${list.length} отзывов с рейтингом 5.0`;
-        }
-
-        async function loadReviews() {
-            try {
-                const response = await fetch('data/reviews.json');
-                if (!response.ok) throw new Error('net');
-                reviewsData = await response.json();
-                renderReviews(reviewsData);
-                applyFilter('all');
-            } catch (e) {
-                document.getElementById('reviewsGrid').innerHTML =
-                    '<p style="text-align:center; color:#666; grid-column:1/-1;">Не удалось загрузить data/reviews.json</p>';
+        // === ПАРСЕР РУССКИХ ДАТ → timestamp (для сортировки) ===
+        const MONTHS = {
+            'январ':0,'феврал':1,'март':2,'апрел':3,'мая':4,'май':4,'июн':5,'июл':6,
+            'август':7,'сентябр':8,'октябр':9,'ноябр':10,'декабр':11,
+            'янв':0,'фев':1,'мар':2,'апр':3,'сен':8,'окт':9,'ноя':10,'дек':11
+        };
+        function parseRuDate(s) {
+            if (!s) return 0;
+            const low = String(s).toLowerCase();
+            const ym = low.match(/(19|20)\d{2}/);
+            const year = ym ? +ym[0] : new Date().getFullYear();
+            let month = -1, best = '';
+            for (const k in MONTHS) {
+                if (low.includes(k) && k.length > best.length) { best = k; month = MONTHS[k]; }
             }
+            if (month === -1) return 0;                 // нет даты → в конец списка
+            const dm = low.match(/(\d{1,2})\s*[а-яё]/); // день перед месяцем
+            const day = dm ? +dm[1] : 1;
+            return new Date(year, month, day).getTime();
+        }
+        function sortByNewest(arr) {
+            arr.sort((a, b) => parseRuDate(b.date) - parseRuDate(a.date));
+        }
+        function todayRu() {
+            const m = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+            const d = new Date();
+            return `${d.getDate()} ${m[d.getMonth()]} ${d.getFullYear()}`;
         }
 
-        // === ФИЛЬТРЫ ===
-        function applyFilter(value) {
-            document.querySelectorAll('.review-card').forEach(card => {
-                const show = value === 'all' || card.dataset.category === value;
-                card.style.display = show ? 'flex' : 'none';
+        async function load() {
+            try {
+                const res = await fetch('data/reviews.json');
+                reviews = res.ok ? await res.json() : [];
+            } catch (e) { reviews = []; }
+            sortByNewest(reviews);
+            render();
+        }
+
+        function render() {
+            const list = document.getElementById('reviewsList');
+            document.getElementById('count').textContent = reviews.length;
+            list.innerHTML = '';
+            if (!reviews.length) { list.innerHTML = '<p style="color:#666">Отзывов нет</p>'; return; }
+            reviews.forEach(r => {
+                const div = document.createElement('div');
+                div.className = 'review-item';
+                const catName = {flooring:'Полы', electric:'Электрика', complex:'Комплекс'}[r.category] || r.category;
+                div.innerHTML = `
+                    <div class="review-info">
+                        <h4>${r.name} <span class="badge ${r.category}">${catName}</span></h4>
+                        <div class="meta">${r.service} · ${'★'.repeat(r.stars)} · ${r.date || '—'}</div>
+                        <p>${r.text}</p>
+                    </div>
+                    <div class="review-actions">
+                        <button class="btn btn-secondary btn-sm" title="Редактировать" onclick="startEdit(${r.id})">✏️</button>
+                        <button class="btn btn-danger btn-sm" title="Удалить" onclick="del(${r.id})">🗑</button>
+                    </div>`;
+                list.appendChild(div);
             });
         }
-        document.querySelectorAll('.filter-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                applyFilter(btn.dataset.filter);
-            });
+
+        document.getElementById('reviewForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            let date = document.getElementById('fDate').value.trim();
+            if (!date && !editingId) date = todayRu();   // новый отзыв без даты → сегодня → встанет наверх
+            const data = {
+                name: document.getElementById('fName').value.trim(),
+                date: date,
+                category: document.getElementById('fCategory').value,
+                service: document.getElementById('fService').value.trim(),
+                stars: +document.getElementById('fStars').value,
+                text: document.getElementById('fText').value.trim(),
+            };
+            if (editingId) {
+                const i = reviews.findIndex(r => r.id === editingId);
+                if (i !== -1) reviews[i] = { ...reviews[i], ...data };
+            } else {
+                const newId = reviews.length ? Math.max(...reviews.map(r => r.id)) + 1 : 1;
+                reviews.push({ id: newId, ...data });
+            }
+            cancelEdit();
+            sortByNewest(reviews);   // держим хронологию после любого изменения
+            render();
         });
 
-        // === МОДАЛКА ===
-        const overlay = document.getElementById('overlay');
-        const modal = document.getElementById('reviewModal');
-        function openModal(card) {
-            document.getElementById('modalAvatar').textContent = card.querySelector('.avatar').textContent;
-            document.getElementById('modalName').textContent = card.querySelector('.client-info h4').textContent;
-            document.getElementById('modalDate').textContent = card.querySelector('.review-date').textContent;
-            document.getElementById('modalStars').textContent = card.querySelector('.review-stars').textContent;
-            document.getElementById('modalText').textContent = card.querySelector('.review-text').textContent;
-            const tag = card.querySelector('.service-tag');
-            const modalTag = document.getElementById('modalTag');
-            modalTag.textContent = tag.textContent;
-            modalTag.className = 'service-tag ' + tag.className.replace('service-tag', '').trim();
-            overlay.classList.add('active');
-            modal.classList.add('active');
-            document.body.style.overflow = 'hidden';
+        function startEdit(id) {
+            const r = reviews.find(x => x.id === id); if (!r) return;
+            editingId = id;
+            document.getElementById('fName').value = r.name;
+            document.getElementById('fDate').value = r.date || '';
+            document.getElementById('fCategory').value = r.category || 'flooring';
+            document.getElementById('fService').value = r.service || '';
+            document.getElementById('fStars').value = r.stars || 5;
+            document.getElementById('fText').value = r.text;
+            document.getElementById('saveBtn').textContent = 'Сохранить изменения';
+            document.getElementById('cancelBtn').style.display = 'inline-block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        function closeModal() {
-            overlay.classList.remove('active');
-            modal.classList.remove('active');
-            document.body.style.overflow = '';
+        function cancelEdit() {
+            editingId = null;
+            document.getElementById('reviewForm').reset();
+            document.getElementById('saveBtn').textContent = 'Добавить отзыв';
+            document.getElementById('cancelBtn').style.display = 'none';
         }
-        overlay.addEventListener('click', closeModal);
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+        function del(id) {
+            if (confirm('Удалить отзыв?')) { reviews = reviews.filter(r => r.id !== id); sortByNewest(reviews); render(); }
+        }
 
-        const styleSheet = document.createElement("style");
-        styleSheet.innerText = `@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }`;
-        document.head.appendChild(styleSheet);
+        function exportJSON() {
+            sortByNewest(reviews);   // файл тоже храним от новых к старым
+            const blob = new Blob([JSON.stringify(reviews, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reviews.json'; a.click();
+            alert('reviews.json скачан (порядок: новые сверху). Замени им файл в папке data/ и закоммить в GitHub.');
+        }
+        function importJSON(ev) {
+            const f = ev.target.files[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = e => { try { reviews = JSON.parse(e.target.result); sortByNewest(reviews); render(); alert('Импортировано: ' + reviews.length); } catch { alert('Неверный JSON'); } };
+            rd.readAsText(f);
+            ev.target.value = '';
+        }
 
-        loadReviews();
-
-        // Автооткрытие по ?review=ID
-        window.addEventListener('load', () => {
-            setTimeout(() => {
-                const id = new URLSearchParams(window.location.search).get('review');
-                if (id) {
-                    const target = document.querySelector(`.review-card[data-id="${id}"]`);
-                    if (target) { openModal(target); target.style.borderColor = '#f5a623'; setTimeout(() => target.style.borderColor = '', 3000); }
-                }
-            }, 200);
-        });
+        load();
     </script>
 </body>
 </html>

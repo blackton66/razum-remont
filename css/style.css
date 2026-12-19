@@ -1,4 +1,4 @@
-/* Общие настройки */
+/* пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ */
 * {
     margin: 0;
     padding: 0;
@@ -21,7 +21,7 @@ body {
 a { text-decoration: none; }
 ul { list-style: none; }
 
-/* Шапка сайта */
+/* пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ */
 .header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
@@ -61,10 +61,10 @@ ul { list-style: none; }
     border-bottom: 2px solid white;
 }
 
-/* Главный баннер (Hero) */
+/* пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ (Hero) */
 .hero {
-    background: #f8f9fa url('https://via.placeholder.com/1920x600?text=Фото+Ремонта') no-repeat center/cover;
-    /* Если есть свое фото, замените ссылку выше на путь к файлу, например: ../images/bg.jpg */
+    background: #f8f9fa url('https://via.placeholder.com/1920x600?text=пїЅпїЅпїЅпїЅ+пїЅпїЅпїЅпїЅпїЅпїЅпїЅ') no-repeat center/cover;
+    /* пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: ../images/bg.jpg */
     padding: 100px 0;
     text-align: center;
     color: white;
@@ -75,7 +75,7 @@ ul { list-style: none; }
     content: '';
     position: absolute;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.6); /* Затемнение для читаемости текста */
+    background: rgba(0,0,0,0.6); /* пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ */
 }
 
 .hero-content {
@@ -93,7 +93,7 @@ ul { list-style: none; }
     margin-bottom: 30px;
 }
 
-/* Кнопки */
+/* пїЅпїЅпїЅпїЅпїЅпїЅ */
 .btn {
     display: inline-block;
     padding: 12px 30px;
@@ -126,7 +126,7 @@ ul { list-style: none; }
     color: #667eea;
 }
 
-/* Секции контента */
+/* пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ */
 .section-title {
     text-align: center;
     font-size: 32px;
@@ -138,7 +138,7 @@ ul { list-style: none; }
     padding: 60px 0;
 }
 
-/* Карточки услуг */
+/* пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ */
 .services-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -159,7 +159,7 @@ ul { list-style: none; }
     color: #667eea;
 }
 
-/* Таблица цен */
+/* пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ */
 .pricing-table {
     width: 100%;
     border-collapse: collapse;
@@ -187,7 +187,7 @@ ul { list-style: none; }
     color: #667eea;
 }
 
-/* Галерея */
+/* пїЅпїЅпїЅпїЅпїЅпїЅпїЅ */
 .gallery-filters {
     text-align: center;
     margin-bottom: 30px;
@@ -250,7 +250,7 @@ ul { list-style: none; }
     transform: translateY(0);
 }
 
-/* Форма контактов */
+/* пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ */
 .contact-form {
     max-width: 600px;
     margin: 0 auto;
@@ -287,7 +287,7 @@ ul { list-style: none; }
 .success { background: #d4edda; color: #155724; display: block !important; }
 .error { background: #f8d7da; color: #721c24; display: block !important; }
 
-/* Подвал */
+/* пїЅпїЅпїЅпїЅпїЅпїЅ */
 .footer {
     background: #2c3e50;
     color: white;
@@ -325,7 +325,7 @@ ul { list-style: none; }
     color: #aaa;
 }
 
-/* Адаптивность для мобильных */
+/* пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ */
 @media (max-width: 768px) {
     .header .container {
         flex-direction: column;
