@@ -15,7 +15,6 @@
         .header-content { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
         .logo h1 { font-size:22px; font-weight:700; color:#fff; } .logo span { color:var(--primary-color); }
 
-        /* вкладки сущностей */
         .tabs { display:flex; gap:8px; }
         .tab { padding:8px 18px; border-radius:20px; border:1px solid #444; background:transparent; color:#ccc; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:.3s; }
         .tab.active { background:var(--primary-color); border-color:var(--primary-color); color:#fff; }
@@ -44,7 +43,6 @@
         .btn-sm { padding:6px 12px; font-size:12px; margin:0; }
         .btn:disabled { opacity:.45; cursor:not-allowed; }
 
-        /* списки — block-layout против横向-скролла */
         .item-list { display:block; }
         .row-item { background:var(--card-bg); padding:16px; border-radius:8px; border:1px solid #333; display:flex; align-items:flex-start; gap:12px; width:100%; min-width:0; overflow:hidden; margin-bottom:12px; }
         .row-thumb { width:84px; height:64px; border-radius:6px; object-fit:cover; background:#111; flex:0 0 auto; border:1px solid #333; }
@@ -57,7 +55,6 @@
         .badge.electric { background:rgba(245,166,35,.2); color:var(--accent-color); }
         .badge.complex { background:rgba(255,255,255,.15); color:#fff; }
 
-        /* D&D зона */
         .dropzone { border:2px dashed #444; border-radius:10px; padding:22px; text-align:center; color:var(--text-muted); cursor:pointer; transition:.3s; background:#161616; }
         .dropzone.drag { border-color:var(--primary-color); background:rgba(74,144,226,.08); color:#fff; }
         .dropzone small { display:block; margin-top:8px; font-size:12px; color:#777; line-height:1.5; }
@@ -93,7 +90,6 @@
 
     <div class="container">
 
-        <!-- ============ ОТЗЫВЫ ============ -->
         <section class="admin-section" id="paneReviews">
             <h2 class="section-title">Управление отзывами</h2>
             <p class="hint">Порядок — от новых к старым. После изменений: «Скачать reviews.json» → замени файл в <code>data/</code> → коммит.</p>
@@ -136,14 +132,13 @@
             </div>
         </section>
 
-        <!-- ============ ГАЛЕРЕЯ ============ -->
         <section class="admin-section hidden" id="paneGallery">
             <h2 class="section-title">Управление галереей</h2>
             <div class="subbar">
                 <span style="color:var(--text-muted);font-size:13px;">Раздел:</span>
                 <select id="sectionSel" onchange="loadGallery()">
                     <option value="flooring">🔨 Полы</option>
-                    <option value="electrical">⚡ Электрика (до переноса)</option>
+                    <option value="electrical">⚡ Электрика</option>
                 </select>
                 <a href="flooring/gallery.html" class="btn btn-secondary btn-sm" id="viewLink">← Смотреть страницу</a>
             </div>
@@ -173,7 +168,7 @@
                         <input type="file" id="filePick" accept="image/*" multiple style="display:none">
                         <div class="chips" id="imgChips"></div>
                         <div class="manual-add">
-                            <input type="text" id="manualPath" placeholder="…или введи путь вручную, напр. gallery/photo.jpg">
+                            <input type="text" id="manualPath" placeholder="…или введи путь вручную, напр. images/photo.png">
                             <button type="button" class="btn btn-secondary btn-sm" onclick="addManualPath()">Добавить</button>
                         </div>
                     </div>
@@ -201,25 +196,21 @@
     <script>
         const $ = id => document.getElementById(id);
 
-        /* ================= ГЛОБАЛЬНОЕ СОСТОЯНИЕ ================= */
-        let entity = 'reviews';                 // 'reviews' | 'gallery'
-        let section = 'flooring';               // активный раздел галереи
+        let entity = 'reviews';
+        let section = 'flooring';
 
-        // отзывы
         let reviews = [];
         let revEditingId = null;
 
-        // галерея
         const SECTIONS = {
-            flooring:   { json:'data/gallery-flooring.json',   page:'flooring/gallery.html',   live:true,  physRoot:'flooring/',     jsonPrefix:'gallery/' },
-            electrical: { json:'data/gallery-electrical.json', page:'electrical/gallery.html', live:false, physRoot:'electrical/',   jsonPrefix:'images/'   }
+            flooring:   { json:'data/gallery-flooring.json',   page:'flooring/gallery.html',   live:true,  physRoot:'flooring/',     jsonPrefix:'gallery/'   },
+            electrical: { json:'data/gallery-electrical.json', page:'electrical/gallery.html', live:true,  physRoot:'electrical/',   jsonPrefix:'images/'    }
         };
         let gdata = { categories:[], projects:[] };
         let galEditingId = null;
-        let currentImages = [];                 // массив путей в форме проекта
-        const previewCache = {};                // путь -> objectURL (для чипов)
+        let currentImages = [];
+        const previewCache = {};
 
-        /* ================= ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ================= */
         function switchEntity(e) {
             entity = e;
             document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.entity === e));
@@ -228,7 +219,6 @@
             if (e === 'gallery') loadGallery();
         }
 
-        /* ================= ПАРСЕР ДАТ (отзывы) ================= */
         const MONTHS = { 'январ':0,'феврал':1,'март':2,'апрел':3,'мая':4,'май':4,'июн':5,'июл':6,'август':7,'сентябр':8,'октябр':9,'ноябр':10,'декабр':11,'янв':0,'фев':1,'мар':2,'апр':3,'сен':8,'окт':9,'ноя':10,'дек':11 };
         function parseRuDate(s) {
             if (!s) return 0;
@@ -244,7 +234,6 @@
         function sortReviews(arr){ arr.sort((a,b)=>parseRuDate(b.date)-parseRuDate(a.date)); }
         function todayRu(){ const m=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря']; const d=new Date(); return `${d.getDate()} ${m[d.getMonth()]} ${d.getFullYear()}`; }
 
-        /* ================= ОТЗЫВЫ: загрузка/рендер/форма ================= */
         async function loadReviews() {
             try { const r = await fetch('data/reviews.json'); reviews = r.ok ? await r.json() : []; }
             catch { reviews = []; }
@@ -286,12 +275,11 @@
         function exportReviews(){ sortReviews(reviews); const b=new Blob([JSON.stringify(reviews,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='reviews.json'; a.click(); alert('reviews.json скачан (новые сверху). Замени в data/ и коммить.'); }
         function importReviews(ev){ const f=ev.target.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=e=>{ try{ reviews=JSON.parse(e.target.result); sortReviews(reviews); renderReviews(); alert('Импортировано: '+reviews.length);}catch{alert('Неверный JSON');} }; rd.readAsText(f); ev.target.value=''; }
 
-        /* ================= ГАЛЕРЕЯ: загрузка/рендер ================= */
         async function loadGallery() {
             section = $('sectionSel').value;
             cancelGalleryEdit();
             const cfg = SECTIONS[section];
-            if (!cfg.live) { $('sectionNotice').classList.remove('hidden'); $('sectionNotice').innerHTML = '⚠️ Страница галереи Электрики пока на старом хардкоде и <b>не читает</b> этот JSON. Наполнять файл можно — применится после переноса страницы на CMS.'; }
+            if (!cfg.live) { $('sectionNotice').classList.remove('hidden'); $('sectionNotice').innerHTML = '⚠️ Страница галереи этого раздела пока на старом хардкоде и не читает этот JSON.'; }
             else $('sectionNotice').classList.add('hidden');
             $('viewLink').href = cfg.page;
             $('dzHint').textContent = `Файлы должны лежать в папке ${cfg.physRoot}${cfg.jsonPrefix}. Пути составятся автоматически; сам файл в папку браузер не запишет — положи его туда.`;
@@ -312,7 +300,7 @@
                 const cover=(p.images&&p.images[0])?cfg.physRoot+p.images[0]:'';
                 const div=document.createElement('div'); div.className='row-item';
                 div.innerHTML=`
-                    ${cover?`<img class="row-thumb" src="${cover}" alt="" loading="lazy">`:`<div class="row-thumb"></div>`}
+                    ${cover?`<img class="row-thumb" src="${cover}" alt="" loading="lazy" onerror="this.style.opacity=.25">`:`<div class="row-thumb"></div>`}
                     <div class="row-info">
                         <h4>${p.title} <span class="badge">${catLabel}</span></h4>
                         <div class="meta">${(p.images||[]).length} фото · ${catLabel}</div>
@@ -326,7 +314,6 @@
             });
         }
 
-        /* ================= D&D + чипы фото ================= */
         const dz=$('dropzone'), fp=$('filePick');
         dz.addEventListener('click', ()=>fp.click());
         ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
@@ -337,9 +324,9 @@
             const cfg=SECTIONS[section];
             [...files].forEach(file=>{
                 if(!file.type.startsWith('image/')) return;
-                const path=cfg.jsonPrefix+file.name;          // путь для JSON (относительно раздела)
+                const path=cfg.jsonPrefix+file.name;
                 if(!currentImages.includes(path)) currentImages.push(path);
-                previewCache[path]=URL.createObjectURL(file);  // превью из перетащенного файла
+                previewCache[path]=URL.createObjectURL(file);
             });
             renderChips();
         }
@@ -348,14 +335,13 @@
         function renderChips(){
             const box=$('imgChips'); box.innerHTML='';
             currentImages.forEach((p,i)=>{
-                const src=previewCache[p]||p;   // превью: из кэша D&D, иначе по пути (если файл в папке)
+                const src=previewCache[p]||p;
                 const chip=document.createElement('div'); chip.className='chip';
                 chip.innerHTML=`<img src="${src}" alt="" onerror="this.style.opacity=.3"><span class="cname" title="${p}">${p.split('/').pop()}</span><button type="button" class="cx" onclick="removeImg(${i})">×</button>`;
                 box.appendChild(chip);
             });
         }
 
-        /* ================= ГАЛЕРЕЯ: форма проекта ================= */
         $('projectForm').addEventListener('submit', e=>{
             e.preventDefault();
             const cat=$('gCat').value;
@@ -373,13 +359,12 @@
             $('galSaveBtn').textContent='Сохранить изменения'; $('galCancelBtn').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
         function cancelGalleryEdit(){ galEditingId=null; $('projectForm').reset(); currentImages=[]; renderChips(); $('galSaveBtn').textContent='Добавить проект'; $('galCancelBtn').classList.add('hidden'); }
         function delProject(id){ if(confirm('Удалить проект?')){ gdata.projects=gdata.projects.filter(p=>p.id!==id); renderGallery(); } }
-        function addCategory(){ const key=prompt('Ключ категории (латиница, без пробелов), напр. laminate:'); if(!key)return; const k=key.trim();
+        function addCategory(){ const key=prompt('Ключ категории (латиница, без пробелов), напр. shield:'); if(!key)return; const k=key.trim();
             if(gdata.categories.some(c=>c.key===k)){alert('Такой ключ уже есть');return;}
-            const label=prompt('Название для фильтра (напр. Ламинат):')||k; gdata.categories.push({key:k,label:label.trim()}); buildCatSelect(); $('gCat').value=k; alert('Категория добавлена. Не забудь «Скачать JSON».'); }
+            const label=prompt('Название для фильтра (напр. Щиты):')||k; gdata.categories.push({key:k,label:label.trim()}); buildCatSelect(); $('gCat').value=k; alert('Категория добавлена. Не забудь «Скачать JSON».'); }
         function exportGallery(){ const b=new Blob([JSON.stringify(gdata,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=SECTIONS[section].json.split('/').pop(); a.click(); alert('Файл '+a.download+' скачан. Замени в data/ и коммить.'); }
         function importGallery(ev){ const f=ev.target.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=e=>{ try{ const p=JSON.parse(e.target.result); gdata={categories:p.categories||[],projects:p.projects||[]}; buildCatSelect(); renderGallery(); alert('Импортировано проектов: '+gdata.projects.length);}catch{alert('Неверный JSON');} }; rd.readAsText(f); ev.target.value=''; }
 
-        /* ================= СТАРТ ================= */
         loadReviews();
     </script>
 </body>

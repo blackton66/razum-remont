@@ -180,6 +180,7 @@
         
         <div class="filters" id="filtersContainer">
             <button class="filter-btn active" data-filter="all">Все работы</button>
+            <!-- категории добавит JS из data/gallery-electrical.json -->
         </div>
 
         <!-- Сюда JS будет генерировать карточки проектов -->
@@ -207,95 +208,9 @@
     </footer>
 
     <script>
-        // === ДАННЫЕ ГАЛЕРЕИ (МАССИВ ОБЪЕКТОВ) ===
-        // Каждый объект - это "папка" с фотографиями одного заказа электрика
-        
-        const projectsData = [
-            {
-                id: 1,
-                title: "Сборка квартирного щита ABB",
-                desc: "Замена старого советского щита на современный модульный. Установка УЗО и дифавтоматов.",
-                cat: "shield",
-                tags: ["Щит", "ABB", "УЗО"],
-                images: [
-                    "gallery-el/shield_01.jpg",
-                    "gallery-el/shield_02.jpg",
-                    "gallery-el/shield_03.jpg"
-                ]
-            },
-            {
-                id: 2,
-                title: "Черновая электрика в новостройке",
-                desc: "Штробление стен под кабель, прокладка гофры, установка подрозетников по всей квартире.",
-                cat: "wiring",
-                tags: ["Проводка", "Штробы", "Гофра"],
-                images: [
-                    "gallery-el/wiring_01.jpg",
-                    "gallery-el/wiring_02.jpg",
-                    "gallery-el/wiring_03.jpg",
-                    "gallery-el/wiring_04.jpg"
-                ]
-            },
-            {
-                id: 3,
-                title: "Подключение кухни",
-                desc: "Выделение отдельных линий для духового шкафа, посудомойки и рабочей зоны. Монтаж розеток над столешницей.",
-                cat: "kitchen",
-                tags: ["Кухня", "Силовые линии", "Розетки"],
-                images: [
-                    "gallery-el/kitchen_01.jpg",
-                    "gallery-el/kitchen_02.jpg"
-                ]
-            },
-            {
-                id: 4,
-                title: "Монтаж точечного освещения",
-                desc: "Прокладка кабеля к каждому светильнику, вырезание отверстий в гипсокартоне, подключение драйверов LED лент.",
-                cat: "lighting",
-                tags: ["Свет", "Точки", "LED"],
-                images: [
-                    "gallery-el/light_01.jpg",
-                    "gallery-el/light_02.jpg",
-                    "gallery-el/light_03.jpg"
-                ]
-            },
-            {
-                id: 5,
-                title: "Слаботочная сеть (Интернет)",
-                desc: "Организация серверной стойки, обжим витой пары, установка патч-панели и коммутатора.",
-                cat: "lowvoltage",
-                tags: ["Интернет", "LAN", "Обжим"],
-                images: [
-                    "gallery-el/net_01.jpg",
-                    "gallery-el/net_02.jpg"
-                ]
-            },
-            {
-                id: 6,
-                title: "Электрика в частном доме",
-                desc: "Ввод кабеля СИП, установка счетчика, заземляющий контур из уголка и полосы.",
-                cat: "house",
-                tags: ["Частный дом", "Заземление", "СИП"],
-                images: [
-                    "gallery-el/house_01.jpg",
-                    "gallery-el/house_02.jpg",
-                    "gallery-el/house_03.jpg",
-                    "gallery-el/house_04.jpg"
-                ]
-            }
-            
-            // ДОБАВЛЯЙТЕ НОВЫЕ ОБЪЕКТЫ СЮДА
-        ];
-
-        // Категории для фильтров
-        const filterCategories = {
-            'shield': 'Щиты',
-            'wiring': 'Проводка',
-            'kitchen': 'Кухня',
-            'lighting': 'Освещение',
-            'lowvoltage': 'Слаботочка',
-            'house': 'Частные дома'
-        };
+        // === ДАННЫЕ ЗАГРУЖАЮТСЯ ИЗ JSON (CMS) ===
+        let projectsData = [];
+        let filterCategories = {}; // key -> label
 
         // === ЭЛЕМЕНТЫ DOM ===
         const grid = document.getElementById('galleryGrid');
@@ -311,31 +226,47 @@
         let currentProjectImages = [];
         let currentImageIndex = 0;
 
-        // === ИНИЦИАЛИЗАЦИЯ ===
-        
-        // 1. Создаем кнопки фильтров
-        Object.keys(filterCategories).forEach(key => {
-            const btn = document.createElement('button');
-            btn.className = 'filter-btn';
-            btn.dataset.filter = key;
-            btn.textContent = filterCategories[key];
-            filtersContainer.appendChild(btn);
-        });
+        // === ЗАГРУЗКА JSON (путь ../data, т.к. страница в папке electrical/) ===
+        async function loadData() {
+            try {
+                const res = await fetch('../data/gallery-electrical.json');
+                if (!res.ok) throw new Error('нет файла');
+                const data = await res.json();
+                projectsData = data.projects || [];
+                filterCategories = {};
+                (data.categories || []).forEach(c => { filterCategories[c.key] = c.label; });
+                buildFilters();
+                renderGallery();
+                checkUrlParam();
+            } catch (e) {
+                grid.innerHTML = '<p style="text-align:center;color:#f44336;grid-column:1/-1;">Не удалось загрузить data/gallery-electrical.json</p>';
+            }
+        }
 
-        // 2. Функция отрисовки сетки проектов
+        // === СОЗДАЁМ КНОПКИ ФИЛЬТРОВ ИЗ categories ===
+        function buildFilters() {
+            Object.keys(filterCategories).forEach(key => {
+                const btn = document.createElement('button');
+                btn.className = 'filter-btn';
+                btn.dataset.filter = key;
+                btn.textContent = filterCategories[key];
+                filtersContainer.appendChild(btn);
+            });
+        }
+
+        // === РЕНДЕР СЕТКИ ПРОЕКТОВ ===
         function renderGallery(filter = 'all') {
             grid.innerHTML = ''; 
-            
+            if (projectsData.length === 0) {
+                grid.innerHTML = '<p style="text-align:center;color:#666;grid-column:1/-1;">Пока нет проектов. Добавь их через админку.</p>';
+                return;
+            }
             projectsData.forEach(project => {
                 if (filter === 'all' || project.cat === filter) {
                     const card = document.createElement('div');
                     card.className = 'project-card';
-                    // Сохраняем индекс проекта в дата-атрибуте, чтобы знать, какой открыть
                     card.dataset.projectId = project.id;
-                    
-                    // Берем первое фото как обложку
                     const coverImage = project.images[0];
-                    
                     card.innerHTML = `
                         <div class="cover-wrapper">
                             <img src="${coverImage}" alt="${project.title}" loading="lazy">
@@ -348,7 +279,7 @@
                             <h3>${project.title}</h3>
                             <p>${project.desc}</p>
                             <div class="project-tags">
-                                ${project.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                                ${(project.tags || []).map(tag => `<span class="tag">${tag}</span>`).join('')}
                             </div>
                         </div>
                     `;
@@ -357,7 +288,7 @@
             });
         }
 
-        // 3. Обработчик фильтров
+        // === ОБРАБОТЧИК ФИЛЬТРОВ ===
         filtersContainer.addEventListener('click', (e) => {
             if (e.target.classList.contains('filter-btn')) {
                 document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -366,46 +297,33 @@
             }
         });
 
-        // === ЛОГИКА МОДАЛЬНОГО ОКНА (СЛАЙДЕРА) ===
-
-        // Открытие модалки при клике на карточку
+        // === ЛОГИКА МОДАЛЬНОГО ОКНА (СЛАЙДЕР) ===
         grid.addEventListener('click', (e) => {
             const card = e.target.closest('.project-card');
-            if (card) {
-                const projectId = parseInt(card.dataset.projectId);
-                openProjectById(projectId);
-            }
+            if (card) openProjectById(parseInt(card.dataset.projectId));
         });
 
-        // Закрытие модалки
         function closeModal() {
             modal.classList.remove('active');
             document.body.style.overflow = '';
         }
         closeModalBtn.addEventListener('click', closeModal);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeModal();
-        });
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
-        // Управление слайдером
         function updateSlider() {
             sliderImg.src = currentProjectImages[currentImageIndex];
             sliderCounter.textContent = `${currentImageIndex + 1} / ${currentProjectImages.length}`;
         }
-
         nextBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             currentImageIndex = (currentImageIndex + 1) % currentProjectImages.length;
             updateSlider();
         });
-
         prevBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             currentImageIndex = (currentImageIndex - 1 + currentProjectImages.length) % currentProjectImages.length;
             updateSlider();
         });
-
-        // Навигация стрелками клавиатуры
         document.addEventListener('keydown', (e) => {
             if (!modal.classList.contains('active')) return;
             if (e.key === 'Escape') closeModal();
@@ -413,7 +331,6 @@
             if (e.key === 'ArrowLeft') prevBtn.click();
         });
 
-        // === НОВАЯ ФУНКЦИЯ: Открой проект по ID (для карт) ===
         function openProjectById(id) {
             const project = projectsData.find(p => p.id === id);
             if (project) {
@@ -422,25 +339,17 @@
                 modalTitle.textContent = project.title;
                 updateSlider();
                 modal.classList.add('active');
-                document.body.style.overflow = 'hidden'; // Блокируем скролл фона
+                document.body.style.overflow = 'hidden';
             }
         }
 
-        // Запуск рендера галереи
-        renderGallery();
-
-        // === АВТОМАТИЧЕСКОЕ ОТКРЫТИЕ ПРИ ПЕРЕХОДЕ С КАРТЫ ===
-        // Проверяем URL на наличие параметра ?project=X
-        const urlParams = new URLSearchParams(window.location.search);
-        const projectIdParam = urlParams.get('project');
-        
-        if (projectIdParam) {
-            // Небольшая задержка, чтобы страница успела отрисовать каркас
-            setTimeout(() => {
-                openProjectById(parseInt(projectIdParam));
-            }, 100);
+        // === АВТОМАТИЧЕСКОЕ ОТКРЫТИЕ ПРИ ПЕРЕХОДЕ С КАРТЫ (?project=X) ===
+        function checkUrlParam() {
+            const projectIdParam = new URLSearchParams(window.location.search).get('project');
+            if (projectIdParam) setTimeout(() => openProjectById(parseInt(projectIdParam)), 100);
         }
 
+        loadData();
     </script>
 </body>
 </html>
