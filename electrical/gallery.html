@@ -5,48 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Галерея электромонтажа - Разумный Ремонт</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Единая шапка: геометрия/меню/дропауны из общего компонента (как в contacts.html) -->
+    <link rel="stylesheet" href="../css/nav.css">
+    <script src="../js/nav.js" defer></script>
     <style>
-        :root { 
-            /* Цвета Электрики */
-            --primary-color: #f5a623; /* Янтарный основной */
+        /* Фон/карточки/футер приведены к канону сайта (contacts.html): #1a1a1a / #252525 / #111.
+           Янтарные акценты (.tag/.filter/.slider-hover) сохранены — это фирменный цвет раздела, не фон.
+           Правила старой шапки удалены: их владеет css/nav.css (скоуп #rr-header). */
+        :root {
+            --primary-color: #f5a623; /* Янтарный основной (акцент раздела) */
             --accent-color: #ffcc00;  /* Желтый для ховера */
-            --bg: #121212;            /* Глубокий черный */
-            --card-bg: #1e1e1e;       /* Темно-серый фон карточек */
+            --bg: #1a1a1a;            /* Канон сайта */
+            --card-bg: #252525;       /* Канон сайта */
             --text-main: #ffffff;
             --text-muted: #aaaaaa;
         }
-        
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; overflow-x: hidden; }
         .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
-        /* --- ШАПКА --- */
-        header { 
-            padding: 20px 0; position: absolute; width: 100%; top: 0; z-index: 100; 
-            background: rgba(18,18,18,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333; 
-        }
-        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
-        .logo a { text-decoration: none; cursor: pointer; display: block; }
-        .logo h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s; color: #fff; }
-        .logo:hover h1 { opacity: 0.8; }
-        .logo span { color: var(--primary-color); }
-        
-        .switch-section-btn {
-            background: transparent; border: 1px solid var(--primary-color); color: var(--primary-color);
-            padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 600; 
-            transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; white-space: nowrap;
-        }
-        .switch-section-btn:hover { background: var(--primary-color); color: black; box-shadow: 0 0 15px rgba(245, 166, 35, 0.4); }
+        /* --- КОНТЕНТ ГАЛЕРЕИ --- (шапка в потоке, поэтому отступ маленький, не 120px) */
+        .page-title { text-align: center; font-size: 36px; margin-top: 30px; margin-bottom: 30px; }
 
-        .internal-nav ul { display: flex; gap: 15px; list-style: none; align-items: center; }
-        .internal-nav a { color: #aaa; text-decoration: none; font-size: 14px; font-weight: 500; transition: 0.3s; }
-        .internal-nav a:hover, .internal-nav a.active {color: var(--primary-color);}
-        .btn-contact-mini { background: rgba(245, 166, 35, 0.1); padding: 5px 15px; border-radius: 20px; border: 1px solid var(--primary-color); color: var(--primary-color) !important; }
-        .btn-contact-mini:hover { background: var(--primary-color); color: black !important; }
-
-        /* --- КОНТЕНТ ГАЛЕРЕИ --- */
-        .page-title { text-align: center; font-size: 36px; margin-top: 120px; margin-bottom: 30px; }
-        
         .filters { display: flex; justify-content: center; gap: 15px; margin-bottom: 50px; flex-wrap: wrap; }
         .filter-btn {
             padding: 10px 24px; background: transparent; border: 1px solid #444; color: #aaa;
@@ -59,18 +40,18 @@
             display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 30px;
             padding-bottom: 80px;
         }
-        
+
         /* Карточка объекта */
         .project-card {
             background: var(--card-bg); border-radius: 12px; overflow: hidden; cursor: pointer;
             border: 1px solid #333; transition: transform 0.3s, border-color 0.3s;
         }
         .project-card:hover { transform: translateY(-5px); border-color: var(--primary-color); }
-        
+
         .cover-wrapper { position: relative; height: 250px; overflow: hidden; }
         .cover-wrapper img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
         .project-card:hover .cover-wrapper img { transform: scale(1.05); }
-        
+
         /* Значок количества фото */
         .photo-count {
             position: absolute; bottom: 15px; right: 15px;
@@ -93,20 +74,20 @@
             opacity: 0; transition: opacity 0.3s;
         }
         .modal-overlay.active { display: flex; opacity: 1; }
-        
+
         .modal-content {
             width: 90%; max-width: 1000px; max-height: 90vh;
             background: #222; border-radius: 15px; overflow: hidden;
             display: flex; flex-direction: column; position: relative;
         }
-        
+
         .modal-header {
             padding: 20px 30px; border-bottom: 1px solid #333;
             display: flex; justify-content: space-between; align-items: center;
         }
         .modal-header h3 { font-size: 20px; }
-        .close-modal { 
-            background: none; border: none; color: #888; font-size: 30px; 
+        .close-modal {
+            background: none; border: none; color: #888; font-size: 30px;
             cursor: pointer; transition: 0.3s; line-height: 1;
         }
         .close-modal:hover { color: white; }
@@ -120,7 +101,7 @@
             max-width: 100%; max-height: 70vh; object-fit: contain;
             user-select: none;
         }
-        
+
         .slider-btn {
             position: absolute; top: 50%; transform: translateY(-50%);
             background: rgba(255,255,255,0.1); border: none; color: white;
@@ -136,15 +117,8 @@
             background: rgba(0,0,0,0.6); padding: 5px 15px; border-radius: 20px; font-size: 14px;
         }
 
-        footer { background: #0a0a0a; padding: 30px 0; text-align: center; color: #666; margin-top: auto; border-top: 1px solid #333; }
+        footer { background: #111; padding: 30px 0; text-align: center; color: #666; margin-top: auto; border-top: 1px solid #333; }
 
-        @media (max-width: 1100px) {
-            .header-content { flex-direction: column; gap: 15px; align-items: stretch; }
-            .logo { order: 1; text-align: center; width: 100%; }
-            .switch-section-btn { order: 2; margin: 0 auto; justify-content: center; }
-            .internal-nav { order: 3; width: 100%; justify-content: center; }
-            .page-title { margin-top: 220px; }
-        }
         @media (max-width: 768px) {
             .gallery-grid { grid-template-columns: 1fr; }
             .slider-btn { width: 40px; height: 40px; font-size: 18px; }
@@ -154,30 +128,12 @@
 </head>
 <body>
 
-    <!-- Шапка -->
-    <header>
-        <div class="container header-content">
-            <div class="logo">
-                <a href="../index.html">
-                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
-                </a>
-            </div>
-            <nav class="internal-nav">
-                <ul>
-                    <li><a href="index.html">Главная</a></li>
-                    <li><a href="../about.html">О нас</a></li>
-                    <li><a href="pricing.html">Цены</a></li>
-                    <li><a href="gallery.html" class="active">Галерея</a></li>
-                    <li><a href="articles.html">Статьи</a></li>
-                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <!-- Единая шапка инжектится из js/nav.js (css/nav.css задаёт геометрию и дропауны) -->
+    <div id="rr-header" data-base="../" data-brand="РЕМОНТ"></div>
 
     <div class="container">
         <h2 class="page-title">Наши работы</h2>
-        
+
         <div class="filters" id="filtersContainer">
             <button class="filter-btn active" data-filter="all">Все работы</button>
             <!-- категории добавит JS из data/gallery-electrical.json -->
@@ -256,7 +212,7 @@
 
         // === РЕНДЕР СЕТКИ ПРОЕКТОВ ===
         function renderGallery(filter = 'all') {
-            grid.innerHTML = ''; 
+            grid.innerHTML = '';
             if (projectsData.length === 0) {
                 grid.innerHTML = '<p style="text-align:center;color:#666;grid-column:1/-1;">Пока нет проектов. Добавь их через админку.</p>';
                 return;
