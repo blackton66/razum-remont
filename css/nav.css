@@ -1,6 +1,8 @@
 /* Единая шапка = копия меню из contacts.html (классы, цвета, метрики,
    логика дропдауна по клику). Скоуп #rr-header, чтобы не лезть в стили тела.
-   sticky вместо absolute — убирает magic-margin, источник дрейфа высот. */
+   sticky вместо absolute — убирает magic-margin, источник дрейфа высот.
+   v3: добавлен блок .rr-active (подсветка текущего раздела/страницы),
+   класс проставляет js/nav.js по pathname. */
 #rr-header{
   --primary-color:#4a90e2;
   --accent-color:#f5a623;
@@ -37,6 +39,18 @@
 }
 #rr-header .internal-nav a:hover:not(.btn-contact-mini),
 #rr-header .dropbtn:hover{ color:var(--primary-color) !important; }
+
+/* === АКТИВНЫЙ ПУНТ ТЕКУЩЕЙ СТРАНИЦЫ/РАЗДЕЛА (класс rr-active ставит js/nav.js) ===
+   Специфичность выше базового #aaa; при :hover цвет тот же (primary), жирность сохраняется. */
+#rr-header .internal-nav > li > a.rr-active,
+#rr-header .internal-nav > li > button.dropbtn.rr-active{
+  color:var(--primary-color);
+  font-weight:600;
+}
+#rr-header .dropdown-content a.rr-active{
+  color:var(--primary-color);
+  background:rgba(255,255,255,0.06);
+}
 
 #rr-header .has-dropdown::after{
   content:''; display:inline-block; width:0; height:0;

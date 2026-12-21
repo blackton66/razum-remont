@@ -5,9 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Контакты - Разумный Ремонт</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-    <script src="js/footer-year.js" defer></script> 
+    <!-- Единая шапка (как на всех прочих страницах): геометрия/меню/дропауны из css/nav.css + js/nav.js -->
+    <link rel="stylesheet" href="css/nav.css">
+    <script src="js/nav.js" defer></script>
+    <!-- Авто-год в футере (уже был подключён верно, {B}='' для корня) -->
+    <script src="js/footer-year.js" defer></script>
         <style>
         /* --- БАЗОВЫЕ СТИЛИ --- */
+        /* :root здесь = палитра ТЕЛА (форма/карточки/телефоны). Шапка берёт свои цвета из
+           css/nav.css (скоуп #rr-header), которые совпадают с этими значениями, поэтому
+           внешний вид полосы меню НЕ меняется - просто устранён дубль захардкоженной шапки. */
         :root { 
             --primary-color: #4a90e2; 
             --accent-color: #f5a623;  
@@ -21,154 +28,17 @@
         body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
         .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
-        /* --- ШАПКА --- */
-        header { 
-            padding: 20px 0; position: absolute; width: 100%; top: 0; z-index: 1000; 
-            background: rgba(26,26,26,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333; 
-        }
-        .header-content { display: flex; justify-content: space-between; align-items: center; }
-        
-        .logo a { text-decoration: none; cursor: pointer; display: block; }
-        .logo h1 { 
-            font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; 
-            transition: opacity 0.3s; color: #ffffff; 
-        }
-        .logo:hover h1 { opacity: 0.8; }
-        .logo span { color: var(--primary-color); }
-        
-        /* --- НАВИГАЦИЯ И DROPDOWN --- */
-        .internal-nav ul { 
-            display: flex; 
-            gap: 10px; 
-            list-style: none; 
-            align-items: center; 
-        }
-
-        .nav-item { position: relative; }
-
-        /* Общие стили для текстовых пунктов и кнопок дропдауна */
-        .internal-nav a:not(.btn-contact-mini), 
-        .dropbtn {
-            color: #aaa; 
-            text-decoration: none; /* Убираем подчеркивание везде */
-            font-size: 14px; 
-            font-weight: 500; 
-            transition: 0.3s; 
-            padding: 0;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            font-family: 'Montserrat', sans-serif;
-            display: inline-flex;
-            align-items: center;
-            gap: 2px;
-        }
-
-        /* Ховер -> Синий цвет */
-        .internal-nav a:hover:not(.btn-contact-mini), 
-        .dropbtn:hover { 
-            color: var(--primary-color) !important; 
-        }
-
-        /* Стрелочка у дропдаунов */
-        .has-dropdown::after {
-            content: '';
-            display: inline-block;
-            width: 0; height: 0;
-            border-left: 3px solid transparent;
-            border-right: 3px solid transparent;
-            border-top: 3px solid currentColor;
-            margin-left: 4px;
-            opacity: 0.6;
-            transition: transform 0.3s;
-        }
-
-        .dropdown.open .has-dropdown::after {
-            transform: rotate(180deg);
-        }
-
-        /* Выпадающее меню */
-        .dropdown-content {
-            display: none; /* Скрыто по умолчанию */
-            position: absolute;
-            top: calc(100% + 10px);
-            left: 0;
-            background: var(--card-bg);
-            min-width: 180px;
-            border-radius: 8px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
-            border: 1px solid #333;
-            padding: 8px 0;
-            z-index: 2000;
-            
-            /* ВАЖНО: Принудительно делаем список вертикальным */
-            flex-direction: column; 
-            align-items: stretch;
-        }
-
-        /* Показываем при классе .open */
-        .dropdown.open .dropdown-content {
-            display: flex; /* Используем flex, чтобы применить column */
-            animation: slideDown 0.2s ease-out;
-        }
-
-        @keyframes slideDown {
-            from { opacity: 0; transform: translateY(-5px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .dropdown-content a {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 15px;
-            color: #ccc;
-            font-size: 13px;
-            text-decoration: none;
-            transition: all 0.2s;
-            white-space: nowrap;
-        }
-
-        .dropdown-content a:hover {
-            background: rgba(255,255,255,0.05);
-            color: var(--primary-color);
-        }
-
-        /* Цветные теги внутри меню */
-        .tag-floor { color: var(--primary-color); font-size: 12px;}
-        .tag-elec { color: var(--accent-color); font-size: 12px;}
-
-        /* --- КНОПКА КОНТАКТЫ (ИСПРАВЛЕНА ОТ ПОДЧЕРКИВАНИЯ) --- */
-        .btn-contact-mini { 
-            background: rgba(74, 144, 226, 0.1); 
-            padding: 5px 15px; 
-            border-radius: 20px; 
-            border: 1px solid var(--primary-color); 
-            color: var(--primary-color) !important; 
-            font-size: 14px;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            text-decoration: none !important; /* Жесткий запрет подчеркивания */
-        }
-        
-        /* Ховер на кнопку контактов */
-        .btn-contact-mini:hover { 
-            background: var(--primary-color); 
-            color: white !important; 
-            text-decoration: none !important; /* Запрет подчеркивания при ховере */
-        }
-
-        /* Активное состояние (если нужно выделить текущую страницу) */
-        .btn-contact-mini.active {
-             background: var(--primary-color);
-             color: white !important;
-             text-decoration: none !important;
-        }
-
+        /* Правила шапки, меню и дропаунов (.header-content, .logo, .internal-nav, .dropbtn,
+           .has-dropdown, .dropdown-content, keyframes slideDown, tag-floor, tag-elec,
+           .btn-contact-mini) удалены: их полностью покрывает css/nav.css со скоупом #rr-header.
+           ВНИМАНИЕ: в этом комментарии сознательно нет ни одной звёздочки в теле, чтобы
+           последовательность "звёздка-слэш" не закрыла блок досрочно (причина прошлой ошибки). */
 
         /* --- КОНТЕНТ СТРАНИЦЫ --- */
+        /* Шапка теперь sticky в потоке (не absolute-оверлей), поэтому compensating-margin
+           120px снят -> 30px (как на pricing/articles/gallery/read). */
         .page-header { 
-            text-align: center; margin-top: 120px; margin-bottom: 50px; 
+            text-align: center; margin-top: 30px; margin-bottom: 50px; 
         }
         .page-header h2 { font-size: 36px; margin-bottom: 10px; }
         .page-header p { color: var(--text-muted); }
@@ -237,74 +107,19 @@
 
         footer { background: #111; padding: 30px 0; text-align: center; color: #666; font-size: 14px; border-top: 1px solid #333; }
 
+        /* Медиа 900px: удалены шапочные правила (их покрывает @media в css/nav.css) и
+           .page-header margin-top:200px (шапка в потоке). Оставлено только контентное. */
         @media (max-width: 900px) {
             .contacts-layout { grid-template-columns: 1fr; }
-            .header-content { flex-wrap: wrap; justify-content: center; gap: 15px; }
-            .logo { order: 1; text-align: center; width: 100%; }
-            .has-dropdown::after { display: none; } 
-            .internal-nav { order: 3; width: 100%; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
-            .internal-nav ul { flex-wrap: wrap; justify-content: center; gap: 15px; }
-            .page-header { margin-top: 200px; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Шапка -->
-    <header>
-        <div class="container header-content">
-            <div class="logo">
-                <a href="index.html">
-                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
-                </a>
-            </div>
-            <nav class="internal-nav">
-                <ul>
-                    <!-- ГЛАВНАЯ (Дропдаун) -->
-                    <li class="nav-item dropdown">
-                        <button type="button" class="dropbtn has-dropdown">Главная</button>
-                        <div class="dropdown-content">
-                            <a href="flooring/index.html"><span class="tag-floor">🔨</span> Полы</a>
-                            <a href="electrical/index.html"><span class="tag-elec">⚡</span> Электрика</a>
-                        </div>
-                    </li>
-
-                    <!-- О НАС -->
-                    <li><a href="about.html">О нас</a></li>
-                    
-                    <!-- ЦЕНЫ (Дропдаун) -->
-                    <li class="nav-item dropdown">
-                        <button type="button" class="dropbtn has-dropdown">Цены</button>
-                        <div class="dropdown-content">
-                            <a href="flooring/pricing.html"><span class="tag-floor">🔨</span> Полы</a>
-                            <a href="electrical/pricing.html"><span class="tag-elec">⚡</span> Электрика</a>
-                        </div>
-                    </li>
-
-                    <!-- ГАЛЕРЕЯ (Дропдаун) -->
-                    <li class="nav-item dropdown">
-                        <button type="button" class="dropbtn has-dropdown">Галерея</button>
-                        <div class="dropdown-content">
-                            <a href="flooring/gallery.html"><span class="tag-floor">🔨</span> Полы</a>
-                            <a href="electrical/gallery.html"><span class="tag-elec">⚡</span> Электрика</a>
-                        </div>
-                    </li>
-
-                    <!-- СТАТЬИ (Дропдаун) -->
-                    <li class="nav-item dropdown">
-                        <button type="button" class="dropbtn has-dropdown">Статьи</button>
-                        <div class="dropdown-content">
-                            <a href="flooring/articles.html"><span class="tag-floor">🔨</span> Полы</a>
-                            <a href="electrical/articles.html"><span class="tag-elec">⚡</span> Электрика</a>
-                        </div>
-                    </li>
-                    
-                    <!-- КОНТАКТЫ (Обычная кнопка, без active класса!) -->
-                    <li><a href="contacts.html" class="btn-contact-mini">Контакты</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <!-- Единая шапка инжектится из js/nav.js (css/nav.css задаёт геометрию и дропауны).
+         data-base="" -> ссылки корневые (index.html / about.html / flooring/... / contacts.html),
+         идентично прежней захардкоженной разметке. Логотип = обычная ссылка на index.html. -->
+    <div id="rr-header" data-base="" data-brand="РЕМОНТ"></div>
 
     <div class="container">
         <div class="page-header">
@@ -414,41 +229,10 @@
         </div>
     </div>
 
-    <!-- СКРИПТ ОТПРАВКИ В TELEGRAM И ЛОГИКА МЕНЮ -->
+    <!-- СКРИПТ ОТПРАВКИ В TELEGRAM.
+         Блок «ЛОГИКА DROPDOWN МЕНЮ» УДАЛЁН: дропдауны навешивает js/nav.js (wireDropdowns).
+         Оставлен только обработчик отправки формы - он не зависит от удалённого кода. -->
     <script>
-        // === ЛОГИКА DROPDOWN МЕНЮ ===
-        document.addEventListener('DOMContentLoaded', () => {
-            const dropdowns = document.querySelectorAll('.dropdown');
-            
-            dropdowns.forEach(dropdown => {
-                const btn = dropdown.querySelector('.dropbtn');
-                
-                // Открытие/закрытие по клику
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    
-                    // Закрываем все остальные
-                    dropdowns.forEach(d => {
-                        if (d !== dropdown) d.classList.remove('open');
-                    });
-                    
-                    dropdown.classList.toggle('open');
-                });
-            });
-            
-            // Закрытие при клике вне меню
-            document.addEventListener('click', () => {
-                dropdowns.forEach(d => d.classList.remove('open'));
-            });
-            
-            // Закрытие при нажатии Escape
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    dropdowns.forEach(d => d.classList.remove('open'));
-                }
-            });
-        });
-
         // === ФОРМА ЗАЯВКИ ===
         document.getElementById('leadForm').addEventListener('submit', async function(e) {
             e.preventDefault();
