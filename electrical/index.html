@@ -6,19 +6,25 @@
     <title>Электромонтаж в Екатеринбурге - Разумный Ремонт</title>
     <!-- Шрифт -->
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-    
+    <!-- Единая шапка: геометрия/меню/дропауны из общего компонента (как в contacts.html) -->
+    <link rel="stylesheet" href="../css/nav.css">
+    <script src="../js/nav.js" defer></script>
+
     <style>
         /* --- БАЗОВЫЕ СТИЛИ --- */
+        /* Фон/карточки/футер уже канон сайта (#1a1a1a / #2a2a2a / #111) — оставлены.
+           Оранжевый --primary-color сохранён как акцент ТЕЛА (service-card/art-tag).
+           Акцент шапки (логотип/меню/дропауны) задаёт css/nav.css = синий, как в контактах.
+           Правила старой шапки и кнопка-переключатель удалены: их заменяет общий компонент. */
         :root {
-            --primary-color: #f5a623; /* Оранжевый для электрики */
-            --secondary-color: #4a90e2; /* Синий для кнопки перехода в полы */
+            --primary-color: #f5a623; /* Оранжевый акцент раздела (тело страницы) */
             --dark-bg: #1a1a1a;
             --card-bg: #2a2a2a;
             --text-white: #ffffff;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        
+
         body {
             font-family: 'Montserrat', sans-serif;
             background-color: var(--dark-bg);
@@ -28,62 +34,9 @@
 
         .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
-        /* --- ШАПКА (ИДЕНТИЧНА ПОЛАМ, НО С ОРАНЖЕВЫМ АКЦЕНТОМ) --- */
-        header {
-            padding: 20px 0;
-            position: absolute;
-            width: 100%;
-            top: 0;
-            z-index: 100;
-            background: rgba(26, 26, 26, 0.9);
-            backdrop-filter: blur(5px);
-        }
-
-        .header-content {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        /* Логотип теперь ссылка на главную */
-        .logo a {
-            text-decoration: none;
-            cursor: pointer;
-            display: block;
-        }
-        .logo h1 { 
-            font-size: 24px; 
-            font-weight: 700; 
-            letter-spacing: 1px; 
-            text-transform: uppercase;
-            transition: opacity 0.3s;
-            color: var(--text-white); /* РАЗУМНЫЙ - БЕЛЫЙ */
-        }
-        .logo:hover h1 { opacity: 0.8; }
-        .logo span { color: var(--primary-color); } /* РЕМОНТ - ОРАНЖЕВЫЙ */
-        
-        /* Кнопка перехода в раздел ПОЛОВ (Синяя) */
-        .switch-section-btn {
-            background: transparent;
-            border: 1px solid var(--secondary-color);
-            color: var(--secondary-color);
-            padding: 8px 16px;
-            border-radius: 20px;
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            white-space: nowrap;
-        }
-
-        .switch-section-btn:hover {
-            background: var(--secondary-color);
-            color: white;
-            box-shadow: 0 0 15px rgba(74, 144, 226, 0.4);
-        }
+        /* Шапка лендинга лежит ПОВЕРХ hero (оверлей), поэтому переопределяем sticky->absolute
+           из nav.css; width/left обязательны, иначе absolute сжимается по контенту. */
+        #rr-header { position: absolute; top: 0; left: 0; width: 100%; }
 
         /* --- HERO SECTION ДЛЯ ЭЛЕКТРИКИ --- */
         .hero-electric {
@@ -94,7 +47,7 @@
             justify-content: center;
             text-align: center;
             position: relative;
-            background-image: url('images/electrical-hero.png'); 
+            background-image: url('images/electrical-hero.png');
             background-size: cover;
             background-position: center;
         }
@@ -132,10 +85,10 @@
             background: var(--card-bg);
             padding: 30px;
             border-radius: 10px;
-            border-left: 4px solid var(--primary-color); 
+            border-left: 4px solid var(--primary-color);
             transition: transform 0.3s;
         }
-        
+
         .service-card:hover { transform: translateY(-5px); }
 
         .service-card h3 { color: var(--primary-color); margin-bottom: 10px; font-size: 20px; }
@@ -166,11 +119,11 @@
             margin-bottom: 20px;
             font-weight: 700;
         }
-        
+
         .subtitle-text {
-            text-align: center; 
-            color: #888; 
-            margin-bottom: 50px; 
+            text-align: center;
+            color: #888;
+            margin-bottom: 50px;
             font-size: 16px;
         }
 
@@ -195,7 +148,7 @@
             transform: translateY(-8px);
             background: rgba(42, 42, 42, 0.9);
             border-color: var(--primary-color);
-            box-shadow: 0 15px 40px rgba(245, 166, 35, 0.2); 
+            box-shadow: 0 15px 40px rgba(245, 166, 35, 0.2);
         }
 
         .art-img {
@@ -258,44 +211,6 @@
             border-top: 1px solid #333;
         }
 
-        /* Внутреннее меню */
-        .internal-nav ul {
-            display: flex;
-            gap: 15px;
-            list-style: none;
-            align-items: center;
-        }
-
-        .internal-nav a {
-            color: #aaa;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 500;
-            transition: 0.3s;
-        }
-
-        .internal-nav a:hover, .internal-nav a.active {color: var(--primary-color);}
-
-        .btn-contact-mini {
-            background: rgba(245, 166, 35, 0.1);
-            padding: 5px 15px;
-            border-radius: 20px;
-            border: 1px solid var(--primary-color);
-            color: var(--primary-color) !important;
-        }
-        
-        .btn-contact-mini:hover {
-            background: var(--primary-color);
-            color: white !important;
-        }
-
-        @media (max-width: 1100px) {
-            .header-content { flex-direction: column; gap: 15px; align-items: stretch; }
-            .logo { order: 1; text-align: center; width: 100%; }
-            .switch-section-btn { order: 2; margin: 10px auto; justify-content: center; }
-            .internal-nav { order: 3; width: 100%; }
-            .internal-nav ul { justify-content: center; }
-        }
         @media (max-width: 768px) {
             .hero-text h2 { font-size: 32px; }
         }
@@ -303,34 +218,10 @@
 </head>
 <body>
 
-    <!-- Шапка -->
-    <header>
-        <div class="container header-content">
-            
-            <!-- Логотип теперь ссылка на главную -->
-            <div class="logo">
-                <a href="../index.html">
-                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
-                </a>
-            </div>
-
-            <!-- КНОПКА БЫСТРОГО ПЕРЕХОДА В ПОЛЫ (СИНЯЯ) -->
-            <a href="../flooring/index.html" class="switch-section-btn">
-                🔨 Перейти в раздел Полы
-            </a>
-
-            <nav class="internal-nav">
-                <ul>
-                    <li><a href="index.html" class="active">Главная</a></li>
-                    <li><a href="../about.html">О нас</a></li>
-                    <li><a href="pricing.html">Цены</a></li>
-                    <li><a href="gallery.html">Галерея</a></li>
-		            <li><a href="articles.html">Статьи</a></li>
-                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <!-- Единая шапка инжектится из js/nav.js (css/nav.css задаёт геометрию и дропауны;
+         локальный override выше делает её оверлеем над hero). Кнопка-переключатель убрана:
+         переход в другой раздел теперь через дропдаун "Главная -> Полы/Электрика". -->
+    <div id="rr-header" data-base="../" data-brand="РЕМОНТ"></div>
 
     <!-- Герой-баннер -->
     <section class="hero-electric">
@@ -344,7 +235,7 @@
     <section class="content-section">
         <div class="container">
             <h3 style="text-align:center; margin-bottom: 30px; font-size: 24px;">Этапы электромонтажа</h3>
-            
+
             <div class="services-grid">
                 <div class="service-card">
                     <h3>Черновой монтаж</h3>
@@ -383,9 +274,9 @@
         <div class="container">
             <h2 class="section-title-white">Важно знать об электрике</h2>
             <p class="subtitle-text">Безопасность вашего дома начинается с правильных решений.</p>
-            
+
             <div class="articles-grid">
-                
+
                 <!-- Статья 1 -->
                 <article class="article-item">
                     <img src="images/527ec53a4ff1064c42a0a8a55f6812a1.png" alt="Схема розеток" class="art-img">
