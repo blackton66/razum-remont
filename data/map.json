@@ -1,0 +1,12 @@
+{
+  "objects": [
+    { "id": 1, "type": "flooring", "coords": [56.851637, 60.57366], "title": "ЖК Ольховский парк", "desc": "Укладка ламината и монтаж плинтуса.", "reviewId": 59, "gallery": { "section": "flooring", "project": 3 } },
+    { "id": 2, "type": "flooring", "coords": [56.81, 60.58], "title": "ул. Ленина, д. 22", "desc": "Демонтаж паркета, укладка ламината 34 класса.", "reviewId": 1, "gallery": { "section": "flooring", "project": 1 } },
+    { "id": 3, "type": "flooring", "coords": [56.86, 60.65], "title": "Частный дом, Верхняя Пышма", "desc": "Фанера на лагах + SPC плитка.", "reviewId": 48, "gallery": { "section": "flooring", "project": 2 } },
+    { "id": 4, "type": "electric", "coords": [56.83, 60.59], "title": "Хрущевка, ул. Малышева", "desc": "Полная замена проводки, сборка щита.", "reviewId": 9, "gallery": { "section": "electrical", "project": 2 } },
+    { "id": 5, "type": "electric", "coords": [56.82, 60.63], "title": "Новостройка, ЖК \"Академический\"", "desc": "Черновой монтаж электрики по потолку.", "reviewId": 3, "gallery": { "section": "electrical", "project": 2 } },
+    { "id": 6, "type": "electric", "coords": [56.85, 60.57], "title": "Офис, БЦ \"Highland\"", "desc": "Прокладка кабеля в кабель-канале.", "reviewId": 11, "gallery": { "section": "electrical", "project": 5 } },
+    { "id": 7, "type": "complex", "coords": [56.84, 60.61], "title": "Квартира, ул. Радищева", "desc": "Ремонт под ключ: полы, электрика.", "reviewId": 15, "gallery": null },
+    { "id": 8, "type": "complex", "coords": [56.87, 60.64], "title": "Таунхаус, Березовский", "desc": "Электрика + кварцвинил.", "reviewId": 24, "gallery": null }
+  ]
+}
