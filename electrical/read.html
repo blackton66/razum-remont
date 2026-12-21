@@ -14,6 +14,8 @@
         .header-content { display: flex; justify-content: space-between; align-items: center; }
         .back-link { color: var(--accent); text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
         .back-link:hover { opacity: 0.8; transform: translateX(-3px); }
+        /* Логотип = скрытая точка вызова админки: выглядит обычно, но не выделяется текстом при кликах */
+        .logo { user-select: none; }
         .logo h1 { font-size: 20px; letter-spacing: 1px; } .logo span { color: var(--accent); }
         .article-header { margin-top: 40px; margin-bottom: 30px; }
         .category-tag { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 10px; display: block; }
@@ -32,9 +34,10 @@
         .cta-block h3 { margin-bottom: 15px; color: white; }
         .btn-primary { display: inline-block; padding: 12px 30px; background: var(--accent); color: #111; text-decoration: none; border-radius: 5px; font-weight: 700; transition: 0.3s; text-transform: uppercase; font-size: 14px; }
         .btn-primary:hover { background: #d9921c; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(245, 166, 35, 0.3); }
-        .admin-trigger { margin-top: 40px; text-align: center; opacity: 0.1; transition: opacity 0.3s; cursor: pointer; }
-        .admin-trigger:hover { opacity: 1; }
-        .admin-panel { display: none; margin-top: 15px; padding: 15px; background: #222; border-radius: 8px; border: 1px solid #2c3e50; text-align: center; }
+        /* Панель публикации: скрыта по умолчанию, вызывается только админом (тройной клик по логотипу / ?admin) */
+        .admin-panel { display: none; margin-top: 40px; padding: 15px; background: #222; border-radius: 8px; border: 1px solid #2c3e50; text-align: center; }
+        .admin-note { font-size: 11px; color: #777; margin-bottom: 12px; line-height: 1.5; }
+        .admin-note code { background: #111; padding: 1px 5px; border-radius: 3px; color: #aaa; }
         .admin-input { width: 100%; max-width: 200px; padding: 8px 12px; background: #111; border: 1px solid #444; border-radius: 4px; color: white; font-family: inherit; margin-bottom: 10px; text-align: center; }
         .publish-btn-small { padding: 8px 16px; background: #229ED9; color: white; border: none; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; font-family: 'Montserrat', sans-serif; }
         .publish-btn-small:hover { background: #1b8ac0; }
@@ -50,7 +53,7 @@
     <header>
         <div class="container header-content">
             <a href="articles.html" class="back-link">&lt; Все статьи</a>
-            <div class="logo"><h1>РАЗУМНЫЙ<span>ЭЛЕКТРОМОНТАЖ</span></h1></div>
+            <div class="logo" id="brandLogo"><h1>РАЗУМНЫЙ<span>ЭЛЕКТРОМОНТАЖ</span></h1></div>
             <div style="font-size: 12px; opacity: 0.5;">Чтение</div>
         </div>
     </header>
@@ -59,8 +62,10 @@
         <div id="articleContainer">
             <p style="text-align:center; margin-top: 100px; color: #666;">Загрузка...</p>
         </div>
-        <div class="admin-trigger" onclick="toggleAdminPanel()"><small>Share</small></div>
+
+        <!-- СКРЫТАЯ ПАНЕЛЬ ПУБЛИКАЦИИ (видна только админу) -->
         <div id="adminPanel" class="admin-panel">
+            <p class="admin-note">🔒 Скрытый режим публикации. Открыть/закрыть: <b>тройной клик по логотипу</b> сверху или добавьте <code>?admin</code> к адресу страницы.</p>
             <input type="password" id="adminPass" class="admin-input" placeholder="Введите пароль">
             <br>
             <button id="publishBtn" class="publish-btn-small" onclick="publishToTelegram()">📢 В канал Telegram</button>
@@ -196,6 +201,25 @@
                     statusEl.textContent += ' (Текст скопирован)';
                 }
             } finally { btn.disabled = false; }
+        }
+
+        // === СКРЫТЫЙ ВЫЗОВ АДМИНКИ (только для владельца) ===
+        // 1) Тройной клик по логотипу (читатель так не делает; 1-2 клика ничего не выделяют благодаря user-select:none)
+        (function () {
+            const brand = document.getElementById('brandLogo');
+            if (!brand) return;
+            let clicks = 0, timer = null;
+            brand.addEventListener('click', (e) => {
+                clicks++;
+                clearTimeout(timer);
+                timer = setTimeout(() => { clicks = 0; }, 800);
+                if (clicks >= 3) { clicks = 0; e.preventDefault(); toggleAdminPanel(); }
+            });
+        })();
+        // 2) Флаг ?admin в адресе — панель открывается сама (работает даже без JSON)
+        if (new URLSearchParams(window.location.search).has('admin')) {
+            const ap = document.getElementById('adminPanel');
+            if (ap) ap.style.display = 'block';
         }
 
         boot();
