@@ -1,10 +1,10 @@
-/* Единая шапка сайта.
-   v5: дропдаун "О нас" (О мастере / Отзывы / Гарантии / Карта) включён ПО УМОЛЧАНИЮ
-   на всех страницах, где подключён nav.js — атрибут data-about-dropdown больше не нужен
-   и игнорируется (лишний атрибут на about.html безвреден). Пункты рендерятся с отдельным
-   узлом текста (.dd-label) и площадкой под иконку (.tag-*) -> airy-вид, см. css/nav.css.
-   Подсветка активного: верхний пункт горит на about/reviews/warranty/map; внутренний
-   пункт горит по совпадению имени текущего файла. */
+/* Единая шапка сайта. Генерация v5.3.
+   Отличие от v5-final: одна строка - навешивание класса-маркера раздела на mount
+   (#rr-header.rr-section-electrical), чтобы css/nav.css мог окрасить АКТИВНЫЙ пункт
+   в цвет текущего раздела (электрика -> оранжевый accent; полы/корневые -> синий
+   primary по дефолту). Логика рендера, дропов, навешивания rr-active НЕ изменялась.
+   Дропдаун "О нас" включён по умолчанию. Подсветка: JS навешивает rr-active,
+   css/nav.js красит; цвет активного = цвет раздела (см. css). */
 
 (function () {
   var SECTIONS = [
@@ -57,10 +57,13 @@
     var brand = mount.getAttribute('data-brand') || 'РЕМОНТ';
     var cur   = detectCurrent();
 
+    // Маркер раздела для css/nav.css: электрика -> оранжевый акцент активного пункта.
+    // Для flooring/корневых класс не ставится - дефолтный синий (primary) уже покрывает их.
+    if (cur.section === 'electrical') mount.classList.add('rr-section-electrical');
+
     var lis = ITEMS.map(function(it){
       var actCls = (it.key === cur.topActiveKey) ? ' rr-active' : '';
 
-      // Дроп "О нас" теперь всегда (без флага).
       if (it.aboutDropdown){
         var alinks = ABOUT_ITEMS.map(function(link){
           var isActive = cur.pageKey === link.href.toLowerCase();
@@ -105,7 +108,6 @@
     wireDropdowns(mount);
   }
 
-  // Логика дропдауна — открытие по клику (без ховер-щели -> пункты кликабельны).
   function wireDropdowns(root){
     var dropdowns = root.querySelectorAll('.dropdown');
     dropdowns.forEach(function(dropdown){

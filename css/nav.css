@@ -1,8 +1,10 @@
-/* Единая шапка сайта.
-   v5: дроп "О нас" включён по умолчанию на всех страницах (флаг больше не нужен);
-   пункты всех дропов переведены в "airy"-раскладку (отступы, скруглённый hover,
-   площадка под иконку) чтобы меню не выглядело слипшимся. Подсветка rr-active
-   внутри дропа усилена. Скоуп #rr-header, тело страниц не затрагивается. */
+/* Единая шапка сайта. Генерация v5.3.
+   Отличие от v5.2: добавлен блок раздел-зависимого акцента активного пункта.
+   Дефолт (полы + корневые страницы) - синий primary, как было раньше/как сейчас.
+   Электрика (#rr-header.rr-section-electrical, класс ставит js/nav.js v5.3) -
+   оранжевый accent, чтобы активный пункт совпадал с иконкой ⚡ и акцентами раздела.
+   Оранжевые правила специфичнее базовых на один класс (.rr-section-electrical),
+   поэтому перебивают их даже при равных !important. Hover неактивных не тронут. */
 
 #rr-header{
   --primary-color:#4a90e2;
@@ -41,11 +43,13 @@
 #rr-header .internal-nav a:hover:not(.btn-contact-mini),
 #rr-header .dropbtn:hover{ color:var(--primary-color) !important; }
 
-/* Активный пункт текущей страницы/раздела. Класс rr-active ставит js/nav.js. */
-#rr-header .internal-nav > li > a.rr-active,
-#rr-header .internal-nav > li > button.dropbtn.rr-active{
-  color:var(--primary-color);
-  font-weight:600;
+/* === ПОДСВЕТКА АКТИВНОГО ВЕРХНЕГО ПУНКТА (дефолт = синий primary) ===
+   Селектор через .nav-item (это li), а не .internal-nav > li: li ребёнок вложенного ul,
+   поэтому промежуточный ul ломал прежний ">" (баг v3..v5.1, починен в v5.2). */
+#rr-header .nav-item > a.rr-active,
+#rr-header .nav-item > button.dropbtn.rr-active{
+  color:var(--primary-color) !important;
+  font-weight:600 !important;
 }
 
 #rr-header .has-dropdown::after{
@@ -71,8 +75,25 @@
   color:#ddd; font-size:14px; text-decoration:none; transition:all .2s; white-space:nowrap;
 }
 #rr-header .dropdown-content a:hover{ background:rgba(255,255,255,0.07); color:var(--primary-color); }
+/* Активный пункт ВНУТРИ дропа (дефолт = синий primary). */
 #rr-header .dropdown-content a.rr-active{
-  background:rgba(74,144,226,0.14); color:var(--primary-color); font-weight:600;
+  background:rgba(74,144,226,0.14) !important;
+  color:var(--primary-color) !important;
+  font-weight:600 !important;
+}
+
+/* === РАЗДЕЛ-ЗАВИСИМЫЙ АКЦЕНТ: ЭЛЕКТРИКА -> ОРАНЖЕВЫЙ (accent) ===
+   Класс rr-section-electrical ставит js/nav.js v5.3 по cur.section.
+   Специфичность на 1 класс выше базовых .rr-active -> перебивает их при равных !important.
+   font-weight наследуется из базового правила (600), здесь меняем только цвет/фон.
+   Стрелка ▾ активного верхнего пункта окрашивается автоматически через currentColor. */
+#rr-header.rr-section-electrical .nav-item > a.rr-active,
+#rr-header.rr-section-electrical .nav-item > button.dropbtn.rr-active{
+  color:var(--accent-color) !important;
+}
+#rr-header.rr-section-electrical .dropdown-content a.rr-active{
+  background:rgba(245,166,35,0.14) !important;
+  color:var(--accent-color) !important;
 }
 
 /* Площадка под иконку: фикс. размер -> подписи выравниваются по одной вертикали. */
