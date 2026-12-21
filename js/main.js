@@ -1,15 +1,15 @@
-document.addEventListener('DOMContentLoaded', function() {
+п»їdocument.addEventListener('DOMContentLoaded', function() {
     
-    // --- ЛОГИКА ГАЛЕРЕИ ---
+    // --- Р›РћР“РРљРђ Р“РђР›Р•Р Р•Р ---
     const filterBtns = document.querySelectorAll('.filter-btn');
     const galleryItems = document.querySelectorAll('.gallery-item');
 
     if (filterBtns.length > 0 && galleryItems.length > 0) {
         filterBtns.forEach(btn => {
             btn.addEventListener('click', () => {
-                // Убираем активный класс у всех
+                // РЈР±РёСЂР°РµРј Р°РєС‚РёРІРЅС‹Р№ РєР»Р°СЃСЃ Сѓ РІСЃРµС…
                 filterBtns.forEach(b => b.classList.remove('active'));
-                // Ставим активный текущему
+                // РЎС‚Р°РІРёРј Р°РєС‚РёРІРЅС‹Р№ С‚РµРєСѓС‰РµРјСѓ
                 btn.classList.add('active');
 
                 const category = btn.getAttribute('data-filter');
@@ -25,23 +25,23 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // --- ЛОГИКА ФОРМЫ КОНТАКТОВ ---
+    // --- Р›РћР“РРљРђ Р¤РћР РњР« РљРћРќРўРђРљРўРћР’ ---
     const contactForm = document.getElementById('contactForm');
     const formMessage = document.getElementById('formMessage');
 
     if (contactForm) {
         contactForm.addEventListener('submit', function(e) {
-            e.preventDefault(); // Останавливаем стандартную отправку
+            e.preventDefault(); // РћСЃС‚Р°РЅР°РІР»РёРІР°РµРј СЃС‚Р°РЅРґР°СЂС‚РЅСѓСЋ РѕС‚РїСЂР°РІРєСѓ
 
-            // Получаем данные
+            // РџРѕР»СѓС‡Р°РµРј РґР°РЅРЅС‹Рµ
             const name = document.getElementById('name').value;
             const phone = document.getElementById('phone').value;
             const service = document.getElementById('service').value;
             
-            // Здесь можно добавить проверку заполнения полей
+            // Р—РґРµСЃСЊ РјРѕР¶РЅРѕ РґРѕР±Р°РІРёС‚СЊ РїСЂРѕРІРµСЂРєСѓ Р·Р°РїРѕР»РЅРµРЅРёСЏ РїРѕР»РµР№
             
-            // Имитация отправки (так как бэкенда пока нет)
-            // В реальном проекте здесь будет fetch запрос к серверу или Telegram API
+            // РРјРёС‚Р°С†РёСЏ РѕС‚РїСЂР°РІРєРё (С‚Р°Рє РєР°Рє Р±СЌРєРµРЅРґР° РїРѕРєР° РЅРµС‚)
+            // Р’ СЂРµР°Р»СЊРЅРѕРј РїСЂРѕРµРєС‚Рµ Р·РґРµСЃСЊ Р±СѓРґРµС‚ fetch Р·Р°РїСЂРѕСЃ Рє СЃРµСЂРІРµСЂСѓ РёР»Рё Telegram API
             showSuccess(name, phone, service);
         });
     }
@@ -49,13 +49,13 @@ document.addEventListener('DOMContentLoaded', function() {
     function showSuccess(name, phone, service) {
         if(formMessage) {
             formMessage.className = 'form-message success';
-            formMessage.innerHTML = `<strong>Спасибо, ${name}!</strong><br>Заявка принята.<br>Мы перезвоним вам по номеру ${phone}.<br>(Услуга: ${service})`;
+            formMessage.innerHTML = `<strong>РЎРїР°СЃРёР±Рѕ, ${name}!</strong><br>Р—Р°СЏРІРєР° РїСЂРёРЅСЏС‚Р°.<br>РњС‹ РїРµСЂРµР·РІРѕРЅРёРј РІР°Рј РїРѕ РЅРѕРјРµСЂСѓ ${phone}.<br>(РЈСЃР»СѓРіР°: ${service})`;
             formMessage.style.display = 'block';
             
-            // Очищаем форму
+            // РћС‡РёС‰Р°РµРј С„РѕСЂРјСѓ
             document.getElementById('contactForm').reset();
             
-            // Прячем сообщение через 5 секунд
+            // РџСЂСЏС‡РµРј СЃРѕРѕР±С‰РµРЅРёРµ С‡РµСЂРµР· 5 СЃРµРєСѓРЅРґ
             setTimeout(() => {
                 formMessage.style.display = 'none';
             }, 5000);
