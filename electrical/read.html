@@ -5,18 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title id="pageTitle">Статья - Разумный Электромонтаж</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Единая шапка: геометрия/меню/дропауны из общего компонента (как в contacts.html) -->
+    <link rel="stylesheet" href="../css/nav.css">
+    <script src="../js/nav.js" defer></script>
+    <script src="../js/footer-year.js" defer></script>
     <style>
+        /* Акцент ТЕЛА статьи = янтарный (--accent). Шапка стилизуется css/nav.css (синий) —
+           единообразно с контактами; различение раздела остаётся только в теле. Мёртвые правила
+           компактной шапки (header/.header-content/.back-link/.logo*) удалены. */
         :root { --accent: #f5a623; --bg: #121212; --card: #1e1e1e; --text: #e0e0e0; --border: #333; }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: white; line-height: 1.7; }
         .container { max-width: 800px; margin: 0 auto; padding: 0 20px; }
-        header { padding: 15px 0; position: sticky; top: 0; background: rgba(18,18,18,0.95); z-index: 100; backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
-        .header-content { display: flex; justify-content: space-between; align-items: center; }
-        .back-link { color: var(--accent); text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
-        .back-link:hover { opacity: 0.8; transform: translateX(-3px); }
-        /* Логотип = скрытая точка вызова админки: выглядит обычно, но не выделяется текстом при кликах */
-        .logo { user-select: none; }
-        .logo h1 { font-size: 20px; letter-spacing: 1px; } .logo span { color: var(--accent); }
         .article-header { margin-top: 40px; margin-bottom: 30px; }
         .category-tag { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 10px; display: block; }
         h1.article-title { font-size: 32px; line-height: 1.3; margin-bottom: 20px; color: white; }
@@ -34,7 +34,7 @@
         .cta-block h3 { margin-bottom: 15px; color: white; }
         .btn-primary { display: inline-block; padding: 12px 30px; background: var(--accent); color: #111; text-decoration: none; border-radius: 5px; font-weight: 700; transition: 0.3s; text-transform: uppercase; font-size: 14px; }
         .btn-primary:hover { background: #d9921c; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(245, 166, 35, 0.3); }
-        /* Панель публикации: скрыта по умолчанию, вызывается только админом (тройной клик по логотипу / ?admin) */
+        /* Панель публикации: скрыта по умолчанию, вызывается только админом (?admin / тройной клик по пустому месту шапки) */
         .admin-panel { display: none; margin-top: 40px; padding: 15px; background: #222; border-radius: 8px; border: 1px solid #2c3e50; text-align: center; }
         .admin-note { font-size: 11px; color: #777; margin-bottom: 12px; line-height: 1.5; }
         .admin-note code { background: #111; padding: 1px 5px; border-radius: 3px; color: #aaa; }
@@ -50,13 +50,10 @@
     </style>
 </head>
 <body>
-    <header>
-        <div class="container header-content">
-            <a href="articles.html" class="back-link">&lt; Все статьи</a>
-            <div class="logo" id="brandLogo"><h1>РАЗУМНЫЙ<span>ЭЛЕКТРОМОНТАЖ</span></h1></div>
-            <div style="font-size: 12px; opacity: 0.5;">Чтение</div>
-        </div>
-    </header>
+    <!-- Единая шапка инжектится из js/nav.js (дропауны как в contacts). Скрытый триггер публикации
+         перенесён: логотип в единой шапке — ссылка, поэтому прежний жест по нему невозможен;
+         ниже — ?admin + делегированный тройной клик по пустому месту шапки. -->
+    <div id="rr-header" data-base="../" data-brand="РЕМОНТ"></div>
 
     <div class="container">
         <div id="articleContainer">
@@ -65,7 +62,7 @@
 
         <!-- СКРЫТАЯ ПАНЕЛЬ ПУБЛИКАЦИИ (видна только админу) -->
         <div id="adminPanel" class="admin-panel">
-            <p class="admin-note">🔒 Скрытый режим публикации. Открыть/закрыть: <b>тройной клик по логотипу</b> сверху или добавьте <code>?admin</code> к адресу страницы.</p>
+            <p class="admin-note">🔒 Скрытый режим публикации. Открыть/закрыть: <b>тройной клик по пустому месту шапки</b> (полоса между логотипом и меню) или добавьте <code>?admin</code> к адресу страницы.</p>
             <input type="password" id="adminPass" class="admin-input" placeholder="Введите пароль">
             <br>
             <button id="publishBtn" class="publish-btn-small" onclick="publishToTelegram()">📢 В канал Telegram</button>
@@ -89,6 +86,7 @@
         async function boot() {
             const container = document.getElementById('articleContainer');
             try {
+                // КЛЮЧЕВОЕ ОТЛИЧИЕ ОТ ПОЛОВ: тянем именно electrical-JSON
                 const res = await fetch('../data/articles-electrical.json');
                 if (!res.ok) throw new Error('нет файла');
                 const data = await res.json();
@@ -162,6 +160,7 @@
                 const maxLen = 3800;
                 let truncatedContent = tempText;
                 if (tempText.length > maxLen) truncatedContent = tempText.substring(0, maxLen) + '\n<i>... продолжение на сайте</i>';
+                // Хештеги/keywords — ЭЛЕКТРИКИ (отличие от полов)
                 const hashtags = ['#РазумныйЭлектромонтаж', '#Электрика'];
                 if (currentArticle.category) { const cleanCat = currentArticle.category.replace(/[^а-яА-Яa-zA-Z0-9]/g, ''); if (cleanCat) hashtags.push(`#${cleanCat}`); }
                 const lowerContent = (title + ' ' + currentArticle.content).toLowerCase();
@@ -203,13 +202,14 @@
             } finally { btn.disabled = false; }
         }
 
-        // === СКРЫТЫЙ ВЫЗОВ АДМИНКИ (только для владельца) ===
-        // 1) Тройной клик по логотипу (читатель так не делает; 1-2 клика ничего не выделяют благодаря user-select:none)
+        // === СКРЫТЫЙ ВЫЗОВ АДМИНКИ (только для владельца; переживает единую шапку) ===
+        // 1) Делегированный тройной клик по ПУСТОМУ месту шапки (не по ссылке/кнопке).
         (function () {
-            const brand = document.getElementById('brandLogo');
-            if (!brand) return;
             let clicks = 0, timer = null;
-            brand.addEventListener('click', (e) => {
+            document.addEventListener('click', (e) => {
+                const header = e.target.closest('#rr-header');
+                if (!header) return;
+                if (e.target.closest('a,button')) return;
                 clicks++;
                 clearTimeout(timer);
                 timer = setTimeout(() => { clicks = 0; }, 800);

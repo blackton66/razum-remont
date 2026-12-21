@@ -5,50 +5,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Цены на электромонтаж - Разумный Ремонт</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Единая шапка: геометрия/меню/дропауны из общего компонента (как в contacts.html) -->
+    <link rel="stylesheet" href="../css/nav.css">
+    <script src="../js/nav.js" defer></script>
+    <script src="../js/footer-year.js" defer></script>   <!-- ← новая строка -->
     <style>
-        :root { 
+        /* Фон/карточки/футер приведены к канону сайта (contacts.html): #1a1a1a / #252525 / #111.
+           Оранжевые акценты (--primary/--accent) сохранены как фирменный цвет раздела (тело страницы);
+           акцент шапки (логотип/меню/дропауны) задаёт css/nav.css = синий, как в контактах.
+           Правила старой шапки удалены: их владеет css/nav.css (скоуп #rr-header).
+           --input-bg и :focus НЕ менялись — это слои полей калькулятора, не фон страницы. */
+        :root {
             --primary-color: #f5a623;
             --accent-color: #ffcc00;
-            --bg: #121212;
-            --card-bg: #1e1e1e;
+            --bg: #1a1a1a;            /* канон сайта */
+            --card-bg: #252525;       /* канон сайта */
             --input-bg: #2a2a2a;
             --text-main: #ffffff;
             --text-muted: #aaaaaa;
             --border-color: #333;
         }
-        
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; } 
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
-        /* --- ШАПКА --- */
-        header { padding: 20px 0; position: absolute; width: 100%; top: 0; z-index: 1000; background: rgba(18, 18, 18, 0.95); backdrop-filter: blur(5px); border-bottom: 1px solid var(--border-color); }
-        .header-content { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-        .logo a { text-decoration: none; cursor: pointer; display: block; }
-        .logo h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s; color: #ffffff; }
-        .logo:hover h1 { opacity: 0.8; }
-        .logo span { color: var(--primary-color); }
-        
-        .internal-nav ul { display: flex; gap: 15px; list-style: none; align-items: center; }
-        .internal-nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 500; transition: 0.3s; }
-        .internal-nav a:hover, .internal-nav a.active {color: var(--primary-color);}
-        .btn-contact-mini { background: rgba(245, 166, 35, 0.1);
-            padding: 5px 15px;
-            border-radius: 20px;
-            border: 1px solid var(--primary-color);
-            color: var(--primary-color) !important; }
-        .btn-contact-mini:hover { background: var(--primary-color); color: black !important; }
-
-        .page-header { margin-top: 100px; text-align: center; margin-bottom: 50px; }
+        /* Шапка sticky (из nav.css) лежит В ПОТОКЕ, поэтому отступ заголовка маленький, не 100px */
+        .page-header { margin-top: 30px; text-align: center; margin-bottom: 50px; }
         .page-header h2 { font-size: 32px; margin-bottom: 10px; }
         .page-header p { color: var(--text-muted); font-size: 15px; }
 
         /* --- КАЛЬКУЛЯТОР (АККОРДЕОН) --- */
         .calculator-wrapper { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 0; margin-bottom: 60px; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.4); }
-        
+
         details { border-bottom: 1px solid var(--border-color); }
         details:last-of-type { border-bottom: none; }
-        
+
         summary {
             padding: 20px 30px;
             cursor: pointer;
@@ -72,18 +64,18 @@
 
         .calc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
         .form-group label { display: block; margin-bottom: 8px; font-size: 13px; color: var(--text-muted); font-weight: 500; }
-        .calc-input, .calc-select { 
-            width: 100%; padding: 12px 15px; background: var(--input-bg); border: 1px solid var(--border-color); 
-            border-radius: 8px; color: white; font-family: 'Montserrat', sans-serif; font-size: 14px; transition: all 0.3s; 
+        .calc-input, .calc-select {
+            width: 100%; padding: 12px 15px; background: var(--input-bg); border: 1px solid var(--border-color);
+            border-radius: 8px; color: white; font-family: 'Montserrat', sans-serif; font-size: 14px; transition: all 0.3s;
         }
         .calc-input:focus, .calc-select:focus { outline: none; border-color: var(--primary-color); background: #333; }
-        
+
         .checkbox-group { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 15px; }
         .custom-checkbox { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; color: var(--text-muted); }
         .custom-checkbox input { width: 18px; height: 18px; accent-color: var(--primary-color); cursor: pointer; }
         .custom-checkbox:hover { color: white; }
 
-        .calc-btn { 
+        .calc-btn {
             width: 100%; background: var(--primary-color); color: black; border: none;
             padding: 18px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; margin-top: 30px;
             text-transform: uppercase; letter-spacing: 1px;
@@ -93,12 +85,12 @@
         /* --- РЕЗУЛЬТАТ И ФОРМА --- */
         .calc-result { text-align: center; margin-top: 30px; padding-top: 30px; border-top: 1px solid var(--border-color); display: none; }
         .total-price { color: var(--primary-color); font-size: 36px; font-weight: 700; display: block; margin: 10px 0; }
-        
+
         .send-form { margin-top: 30px; padding: 25px; background: rgba(255, 255, 255, 0.02); border-radius: 12px; text-align: left; }
         .send-form h4 { margin-bottom: 20px; color: white; font-size: 16px; }
         .contact-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
         .calc-textarea { width: 100%; padding: 12px 15px; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 8px; color: white; font-family: 'Montserrat', sans-serif; resize: vertical; min-height: 90px; margin-bottom: 15px; }
-        
+
         /* Стили для чекбокса согласия в форме */
         .privacy-consent {
             display: flex;
@@ -137,11 +129,12 @@
         /* --- ПРАЙС-ЛИСТ --- */
         .section-title { font-size: 22px; margin-bottom: 20px; margin-top: 60px; border-left: 4px solid var(--primary-color); padding-left: 15px; color: white; font-weight: 600; }
         .price-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 50px; }
-        .price-item { 
-            background: var(--card-bg); padding: 18px 25px; border-radius: 10px; border: 1px solid var(--border-color); 
-            display: flex; justify-content: space-between; align-items: center; transition: all 0.3s; 
+        .price-item {
+            background: var(--card-bg); padding: 18px 25px; border-radius: 10px; border: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center; transition: all 0.3s;
         }
-        .price-item:hover { border-color: var(--primary-color); background: #252525; transform: translateX(5px); }
+        /* hover поднят на ступень (#2f2f2f), т.к. база карточки стала #252525 — иначе подсветка исчезла бы */
+        .price-item:hover { border-color: var(--primary-color); background: #2f2f2f; transform: translateX(5px); }
         .service-info { display: flex; flex-direction: column; }
         .service-name { font-size: 15px; font-weight: 500; color: #fff; }
         .service-unit { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
@@ -149,20 +142,18 @@
 
         .conditions-box { margin-top: 40px; padding: 25px; background: rgba(245, 166, 35, 0.05); border-left: 4px solid var(--primary-color); border-radius: 8px; font-size: 14px; color: #ccc; }
         .conditions-box strong { color: white; }
-        
+
         .cta-area { text-align: center; margin-top: 60px; margin-bottom: 80px; }
         .btn-main { display: inline-block; padding: 16px 40px; background: var(--primary-color); color: black; text-decoration: none; border-radius: 50px; font-weight: 700; transition: 0.3s; font-size: 15px; box-shadow: 0 4px 15px rgba(245, 166, 35, 0.3); }
         .btn-main:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(245, 166, 35, 0.5); background: var(--accent-color); }
-        
-        footer { background: #0a0a0a; padding: 40px 0; text-align: center; color: #666; font-size: 13px; border-top: 1px solid var(--border-color); }
+
+        /* Футер приведён к канону contacts.html (#111 / 30px / 14px) */
+        footer { background: #111; padding: 30px 0; text-align: center; color: #666; font-size: 14px; border-top: 1px solid var(--border-color); }
         footer a { color: var(--text-muted); text-decoration: none; transition: 0.3s; }
         footer a:hover { color: var(--primary-color); }
 
+        /* Медиа: удалены только шапочные правила (владеет nav.css); контентные сохранены */
         @media (max-width: 768px) {
-            .header-content { flex-wrap: wrap; justify-content: center; gap: 15px; }
-            .logo { order: 1; text-align: center; width: 100%; }
-            .internal-nav { order: 3; width: 100%; justify-content: center; margin-top: 10px; }
-            .page-header { margin-top: 220px; }
             .contact-inputs { grid-template-columns: 1fr; }
             summary { padding: 18px 20px; font-size: 15px; }
             .calc-content { padding: 20px; }
@@ -172,25 +163,8 @@
 </head>
 <body>
 
-    <header>
-        <div class="container header-content">
-            <div class="logo">
-                <a href="../index.html">
-                    <h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1>
-                </a>
-            </div>
-            <nav class="internal-nav">
-                <ul>
-                    <li><a href="index.html">Главная</a></li>
-                    <li><a href="../about.html">О нас</a></li>
-                    <li><a href="pricing" class="active">Цены</a></li>
-                    <li><a href="gallery.html">Галерея</a></li>
-                    <li><a href="articles.html">Статьи</a></li>
-                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <!-- Единая шапка инжектится из js/nav.js (css/nav.css задаёт геометрию и дропауны; sticky, т.к. hero нет) -->
+    <div id="rr-header" data-base="../" data-brand="РЕМОНТ"></div>
 
     <div class="container">
         <div class="page-header">
@@ -200,7 +174,7 @@
 
         <!-- УМНЫЙ КАЛЬКУЛЯТОР С АККОРДЕОНОМ -->
         <div class="calculator-wrapper">
-            
+
             <details open>
                 <summary>1. Чистовой монтаж</summary>
                 <div class="calc-content">
@@ -281,7 +255,7 @@
                         <div class="form-group"><label>Счетчик 220В (установка), шт:</label><input type="number" id="meter_220" class="calc-input" placeholder="0"></div>
                         <div class="form-group"><label>Счетчик 380В (замена), шт:</label><input type="number" id="meter_380" class="calc-input" placeholder="0"></div>
                     </div>
-                    
+
                     <div class="checkbox-group">
                         <label class="custom-checkbox"><input type="checkbox" id="difficultConditions"> 🥵 Стесненные условия / низкая t° (+30% к итогу)</label>
                     </div>
@@ -294,7 +268,7 @@
                 <div class="calc-result" id="resultBlock">
                     Примерная стоимость работ:<br>
                     <span id="totalSum" class="total-price">0 ₽</span>
-                    
+
                     <div class="send-form" id="telegramForm">
                         <h4>📩 Отправить расчет электрику</h4>
                         <div class="contact-inputs">
@@ -302,7 +276,7 @@
                             <input type="tel" id="clientPhone" class="calc-input" placeholder="Ваш телефон">
                         </div>
                         <textarea id="clientComment" class="calc-textarea" placeholder="Комментарий или вопросы..."></textarea>
-                        
+
                         <!-- ЧЕКБОКС СОГЛАСИЯ НА ОБРАБОТКУ ПД -->
                         <label class="privacy-consent">
                             <input type="checkbox" required>
@@ -417,7 +391,7 @@
     </footer>
 
             <script>
-        const BOT_TOKEN = '9254070193:AAGumsqq2bTj_MsCrlTsMS7ngGqufnOenUk'; 
+        const BOT_TOKEN = '9254070193:AAGumsqq2bTj_MsCrlTsMS7ngGqufnOenUk';
         const CHANNEL_ID = '1949596565';
         let lastCalculationText = "";
 
@@ -438,7 +412,7 @@
             // Очищаем старые обработчики (на всякий случай)
             const newInput = phoneInput.cloneNode(true);
             phoneInput.parentNode.replaceChild(newInput, phoneInput);
-            
+
             // Устанавливаем начальное значение и фокус
             newInput.value = '+7';
             setTimeout(() => {
@@ -497,10 +471,10 @@
 
             // 3. Щит
             let shield = parseFloat(document.getElementById('shield_type').value);
-            if(shield > 0) { 
-                total += shield; 
+            if(shield > 0) {
+                total += shield;
                 let sName = document.getElementById('shield_type').options[document.getElementById('shield_type').selectedIndex].text;
-                details.push(`Щит: ${sName}`); 
+                details.push(`Щит: ${sName}`);
             }
             let a1=getVal('auto_1p'); if(a1){total+=a1*180; details.push(`Авт 1P: ${a1}`);}
             let a2=getVal('auto_2p'); if(a2){total+=a2*220; details.push(`Авт 2P: ${a2}`);}
@@ -535,10 +509,10 @@
 
             document.getElementById('totalSum').innerText = total.toLocaleString() + " ₽";
             document.getElementById('resultBlock').style.display = 'block';
-            
+
             // ✅ ВСЕГДА ВОССТАНАВЛИВАЕМ ФОРМУ ПРИ НОВОМ РАСЧЕТЕ
             restoreForm();
-            
+
             // Показываем блок с результатом и формой
             const formContainer = document.getElementById('telegramForm');
             formContainer.style.display = 'block';
@@ -550,7 +524,7 @@
             const name = document.getElementById('clientName').value.trim();
             const phoneRaw = document.getElementById('clientPhone').value.trim();
             const comment = document.getElementById('clientComment').value.trim();
-            
+
             // ✅ ПРОВЕРКА ЧЕКБОКСА СОГЛАСИЯ
             const privacyCheckbox = document.querySelector('.privacy-consent input[type="checkbox"]');
             if (!privacyCheckbox || !privacyCheckbox.checked) {
@@ -587,8 +561,8 @@
                     `;
                 } else { throw new Error('Fail'); }
             } catch(e) {
-                alert("Ошибка отправки."); 
-                btn.innerText = originalText; 
+                alert("Ошибка отправки.");
+                btn.innerText = originalText;
                 btn.disabled = false;
             }
         }
@@ -603,7 +577,7 @@
                     <input type="tel" id="clientPhone" class="calc-input" placeholder="+79121234567">
                 </div>
                 <textarea id="clientComment" class="calc-textarea" placeholder="Комментарий или вопросы..."></textarea>
-                
+
                 <label class="privacy-consent">
                     <input type="checkbox" required>
                     <span>Нажимая кнопку «Отправить», вы соглашаетесь с <a href="../privacy-policy.html" target="_blank">обработкой персональных данных</a></span>
@@ -611,7 +585,7 @@
 
                 <button onclick="sendToTelegram()" class="calc-btn send-btn">Отправить заявку в Telegram</button>
             `;
-            
+
             // ✅ НАВЕШИВАЕМ ОБРАБОТЧИКИ ДЛЯ АВТОЗАПОЛНЕНИЯ +7 СРАЗУ ПОСЛЕ СОЗДАНИЯ HTML
             setupPhoneInput();
         }
