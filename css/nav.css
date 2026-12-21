@@ -1,8 +1,9 @@
-/* Единая шапка = копия меню из contacts.html (классы, цвета, метрики,
-   логика дропдауна по клику). Скоуп #rr-header, чтобы не лезть в стили тела.
-   sticky вместо absolute — убирает magic-margin, источник дрейфа высот.
-   v3: добавлен блок .rr-active (подсветка текущего раздела/страницы),
-   класс проставляет js/nav.js по pathname. */
+/* Единая шапка сайта.
+   v5: дроп "О нас" включён по умолчанию на всех страницах (флаг больше не нужен);
+   пункты всех дропов переведены в "airy"-раскладку (отступы, скруглённый hover,
+   площадка под иконку) чтобы меню не выглядело слипшимся. Подсветка rr-active
+   внутри дропа усилена. Скоуп #rr-header, тело страниц не затрагивается. */
+
 #rr-header{
   --primary-color:#4a90e2;
   --accent-color:#f5a623;
@@ -40,16 +41,11 @@
 #rr-header .internal-nav a:hover:not(.btn-contact-mini),
 #rr-header .dropbtn:hover{ color:var(--primary-color) !important; }
 
-/* === АКТИВНЫЙ ПУНТ ТЕКУЩЕЙ СТРАНИЦЫ/РАЗДЕЛА (класс rr-active ставит js/nav.js) ===
-   Специфичность выше базового #aaa; при :hover цвет тот же (primary), жирность сохраняется. */
+/* Активный пункт текущей страницы/раздела. Класс rr-active ставит js/nav.js. */
 #rr-header .internal-nav > li > a.rr-active,
 #rr-header .internal-nav > li > button.dropbtn.rr-active{
   color:var(--primary-color);
   font-weight:600;
-}
-#rr-header .dropdown-content a.rr-active{
-  color:var(--primary-color);
-  background:rgba(255,255,255,0.06);
 }
 
 #rr-header .has-dropdown::after{
@@ -61,19 +57,38 @@
 
 #rr-header .dropdown-content{
   display:none; position:absolute; top:calc(100% + 10px); left:0;
-  background:var(--card-bg); min-width:180px; border-radius:8px;
-  box-shadow:0 10px 20px rgba(0,0,0,0.5); border:1px solid #333; padding:8px 0; z-index:2000;
+  background:var(--card-bg); min-width:180px; border-radius:10px;
+  box-shadow:0 12px 28px rgba(0,0,0,0.55); border:1px solid #333; padding:6px 0; z-index:2000;
   flex-direction:column; align-items:stretch;
 }
 #rr-header .dropdown.open .dropdown-content{ display:flex; animation:rrSlideDown .2s ease-out; }
 @keyframes rrSlideDown{ from{opacity:0; transform:translateY(-5px);} to{opacity:1; transform:translateY(0);} }
+
+/* AIRY-раскладка пунктов: отступы по бокам + скруглённый hover -> меню не "слипается". */
 #rr-header .dropdown-content a{
-  display:flex; align-items:center; gap:8px; padding:8px 15px; color:#ccc;
-  font-size:13px; text-decoration:none; transition:all .2s; white-space:nowrap;
+  display:flex; align-items:center; gap:10px;
+  padding:10px 14px; margin:3px 8px; border-radius:8px;
+  color:#ddd; font-size:14px; text-decoration:none; transition:all .2s; white-space:nowrap;
 }
-#rr-header .dropdown-content a:hover{ background:rgba(255,255,255,0.05); color:var(--primary-color); }
-#rr-header .tag-floor{ color:var(--primary-color); font-size:12px; }
-#rr-header .tag-elec{ color:var(--accent-color); font-size:12px; }
+#rr-header .dropdown-content a:hover{ background:rgba(255,255,255,0.07); color:var(--primary-color); }
+#rr-header .dropdown-content a.rr-active{
+  background:rgba(74,144,226,0.14); color:var(--primary-color); font-weight:600;
+}
+
+/* Площадка под иконку: фикс. размер -> подписи выравниваются по одной вертикали. */
+#rr-header .dropdown-content .tag-floor,
+#rr-header .dropdown-content .tag-elec,
+#rr-header .dropdown-content .tag-about{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:22px; height:22px; font-size:15px; line-height:1; flex:0 0 auto;
+}
+#rr-header .dropdown-content .tag-floor{ color:var(--primary-color); }
+#rr-header .dropdown-content .tag-elec{ color:var(--accent-color); }
+#rr-header .dropdown-content .tag-about{ color:var(--primary-color); }
+#rr-header .dropdown-content .dd-label{ font-size:14px; }
+
+/* Дроп "О нас" чуть шире: длинные подписи (О мастере / Гарантии) без переноса. */
+#rr-header .about-dropdown .dropdown-content{ min-width:240px; }
 
 #rr-header .btn-contact-mini{
   background:rgba(74,144,226,0.1); padding:5px 15px; border-radius:20px;

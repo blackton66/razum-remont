@@ -1,41 +1,47 @@
-/* Единая шапка. Точная копия меню из contacts.html: четыре привязанных
-   дропдауна (Главная/Цены/Галерея/Статьи -> Полы/Электрика), О нас, пилюля
-   Контакты, открытие по КЛИКУ (без ховер-щели -> пункты кликабельны).
-   Отличие только в префиксе путей: data-base='' на корне, '../' в подпапках.
-   v3: подсветка АКТИВНОГО пункта текущей страницы (класс rr-active, стили в nav.css).
-     - верхний пункт горит по имени файла (read.html => Статьи, директория => Главная);
-     - ссылка внутри дропдауна горит по сегменту пути flooring/electrical;
-     - на корневых страницах внутреннего active нет (мы не в подразделе);
-     - пилюля «Контакты» намеренно НЕ помечается (она и так акцентная на любой
-       странице). Чтобы включить — добавь 'contacts.html':'contacts' в TOP_ACTIVE. */
+/* Единая шапка сайта.
+   v5: дропдаун "О нас" (О мастере / Отзывы / Гарантии / Карта) включён ПО УМОЛЧАНИЮ
+   на всех страницах, где подключён nav.js — атрибут data-about-dropdown больше не нужен
+   и игнорируется (лишний атрибут на about.html безвреден). Пункты рендерятся с отдельным
+   узлом текста (.dd-label) и площадкой под иконку (.tag-*) -> airy-вид, см. css/nav.css.
+   Подсветка активного: верхний пункт горит на about/reviews/warranty/map; внутренний
+   пункт горит по совпадению имени текущего файла. */
+
 (function () {
   var SECTIONS = [
     { key:'flooring',   icon:'🔨', label:'Полы' },
     { key:'electrical', icon:'⚡', label:'Электрика' }
   ];
+
+  var ABOUT_ITEMS = [
+    { href:'about.html',    icon:'👤', label:'О мастере' },
+    { href:'reviews.html',  icon:'💬', label:'Отзывы' },
+    { href:'warranty.html', icon:'🛡', label:'Гарантии' },
+    { href:'map.html',      icon:'🗺', label:'Карта' }
+  ];
+
   var ITEMS = [
     { key:'home',     label:'Главная', dropdown:'index.html' },
-    { key:'about',    label:'О нас',    href:'about.html' },
+    { key:'about',    label:'О нас',    aboutDropdown:true },
     { key:'pricing',  label:'Цены',     dropdown:'pricing.html' },
     { key:'gallery',  label:'Галерея',  dropdown:'gallery.html' },
     { key:'articles', label:'Статьи',   dropdown:'articles.html' },
     { key:'contacts', label:'Контакты', pill:'contacts.html' }
   ];
-  // pageKey (имя файла текущей страницы) -> key верхнего пункта. read.html => Статьи.
+
+  // pageKey (имя файла текущей страницы) -> key верхнего пункта.
   var TOP_ACTIVE = {
-    'index.html':'home', 'about.html':'about', 'pricing.html':'pricing',
-    'gallery.html':'gallery', 'articles.html':'articles', 'read.html':'articles'
-    // 'contacts.html':'contacts'  // <- раскомментировать, чтобы пилюля тоже помечалась
+    'index.html':'home',
+    'about.html':'about', 'reviews.html':'about', 'warranty.html':'about', 'map.html':'about',
+    'pricing.html':'pricing', 'gallery.html':'gallery', 'articles.html':'articles', 'read.html':'articles'
   };
 
-  // Определяем текущую страницу и раздел по pathname (hash/?admin не влияют).
   function detectCurrent(){
     var segs = window.location.pathname.split('/').filter(Boolean);
     var file = segs.length ? segs[segs.length - 1] : '';
     var pageKey;
     if (/\.html?$/i.test(file))      pageKey = file.toLowerCase();
-    else if (file === 'flooring' || file === 'electrical') pageKey = 'index.html'; // директория раздела = его index
-    else                             pageKey = 'index.html';                        // корневая директория / пустой файл
+    else if (file === 'flooring' || file === 'electrical') pageKey = 'index.html';
+    else                             pageKey = 'index.html';
     var section = '';
     if (segs.indexOf('flooring')   !== -1) section = 'flooring';
     else if (segs.indexOf('electrical') !== -1) section = 'electrical';
@@ -52,23 +58,41 @@
     var cur   = detectCurrent();
 
     var lis = ITEMS.map(function(it){
-      var actCls = (it.key === cur.topActiveKey) ? ' rr-active' : '';   // верхний активный пункт
+      var actCls = (it.key === cur.topActiveKey) ? ' rr-active' : '';
+
+      // Дроп "О нас" теперь всегда (без флага).
+      if (it.aboutDropdown){
+        var alinks = ABOUT_ITEMS.map(function(link){
+          var isActive = cur.pageKey === link.href.toLowerCase();
+          return '<a href="' + base + link.href + '"' + (isActive ? ' class="rr-active"' : '') + '>' +
+                   '<span class="tag-about">' + link.icon + '</span>' +
+                   '<span class="dd-label">' + link.label + '</span>' +
+                 '</a>';
+        }).join('');
+        return '<li class="nav-item dropdown about-dropdown">' +
+                 '<button type="button" class="dropbtn has-dropdown' + actCls + '">' + it.label + '</button>' +
+                 '<div class="dropdown-content">' + alinks + '</div>' +
+               '</li>';
+      }
+
       if (it.dropdown){
-        // внутренняя ссылка горит, если мы в этом подразделе И верхний пункт = этот дропдаун
         var links = SECTIONS.map(function(s){
           var subAct = (cur.topActiveKey === it.key && cur.section === s.key) ? ' rr-active' : '';
           return '<a href="' + base + s.key + '/' + it.dropdown + '"' + (subAct ? ' class="rr-active"' : '') + '>' +
-                 '<span class="' + (s.key==='flooring'?'tag-floor':'tag-elec') + '">' + s.icon + '</span> ' + s.label + '</a>';
+                   '<span class="' + (s.key==='flooring' ? 'tag-floor' : 'tag-elec') + '">' + s.icon + '</span>' +
+                   '<span class="dd-label">' + s.label + '</span>' +
+                 '</a>';
         }).join('');
         return '<li class="nav-item dropdown">' +
                  '<button type="button" class="dropbtn has-dropdown' + actCls + '">' + it.label + '</button>' +
                  '<div class="dropdown-content">' + links + '</div>' +
                '</li>';
       }
+
       if (it.pill){
-        // пилюля Contacts: actCls обычно '' (contacts не в TOP_ACTIVE) — см. knob выше
         return '<li><a href="' + base + it.pill + '" class="btn-contact-mini' + actCls + '">' + it.label + '</a></li>';
       }
+
       return '<li><a href="' + base + it.href + '"' + (actCls ? ' class="rr-active"' : '') + '>' + it.label + '</a></li>';
     }).join('');
 
@@ -81,7 +105,7 @@
     wireDropdowns(mount);
   }
 
-  // Логика дропдауна — дословно как в contacts.html (клик, не ховер). Класс rr-active не мешает селекторам.
+  // Логика дропдауна — открытие по клику (без ховер-щели -> пункты кликабельны).
   function wireDropdowns(root){
     var dropdowns = root.querySelectorAll('.dropdown');
     dropdowns.forEach(function(dropdown){
