@@ -1,0 +1,77 @@
+/* Единая шапка = копия меню из contacts.html (классы, цвета, метрики,
+   логика дропдауна по клику). Скоуп #rr-header, чтобы не лезть в стили тела.
+   sticky вместо absolute — убирает magic-margin, источник дрейфа высот. */
+#rr-header{
+  --primary-color:#4a90e2;
+  --accent-color:#f5a623;
+  --card-bg:#252525;
+  position:sticky; top:0; z-index:1000;
+  padding:20px 0;
+  background:rgba(26,26,26,0.95);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border-bottom:1px solid #333;
+  font-family:'Montserrat',sans-serif;
+  box-sizing:border-box;
+}
+#rr-header *,#rr-header *::before,#rr-header *::after{ box-sizing:border-box; }
+
+#rr-header .container{ max-width:1200px; margin:0 auto; padding:0 20px; }
+#rr-header .header-content{ display:flex; justify-content:space-between; align-items:center; }
+
+#rr-header .logo a{ text-decoration:none; cursor:pointer; display:block; }
+#rr-header .logo h1{
+  margin:0; font-size:24px; font-weight:700; letter-spacing:1px;
+  text-transform:uppercase; transition:opacity .3s; color:#ffffff; line-height:1.2;
+}
+#rr-header .logo:hover h1{ opacity:.8; }
+#rr-header .logo span{ color:var(--primary-color); }
+
+#rr-header .internal-nav ul{ display:flex; gap:10px; list-style:none; margin:0; padding:0; align-items:center; }
+#rr-header .nav-item{ position:relative; }
+
+#rr-header .internal-nav a:not(.btn-contact-mini),
+#rr-header .dropbtn{
+  color:#aaa; text-decoration:none; font-size:14px; font-weight:500; transition:.3s;
+  padding:0; background:transparent; border:none; cursor:pointer;
+  font-family:'Montserrat',sans-serif; display:inline-flex; align-items:center; gap:2px;
+}
+#rr-header .internal-nav a:hover:not(.btn-contact-mini),
+#rr-header .dropbtn:hover{ color:var(--primary-color) !important; }
+
+#rr-header .has-dropdown::after{
+  content:''; display:inline-block; width:0; height:0;
+  border-left:3px solid transparent; border-right:3px solid transparent;
+  border-top:3px solid currentColor; margin-left:4px; opacity:.6; transition:transform .3s;
+}
+#rr-header .dropdown.open .has-dropdown::after{ transform:rotate(180deg); }
+
+#rr-header .dropdown-content{
+  display:none; position:absolute; top:calc(100% + 10px); left:0;
+  background:var(--card-bg); min-width:180px; border-radius:8px;
+  box-shadow:0 10px 20px rgba(0,0,0,0.5); border:1px solid #333; padding:8px 0; z-index:2000;
+  flex-direction:column; align-items:stretch;
+}
+#rr-header .dropdown.open .dropdown-content{ display:flex; animation:rrSlideDown .2s ease-out; }
+@keyframes rrSlideDown{ from{opacity:0; transform:translateY(-5px);} to{opacity:1; transform:translateY(0);} }
+#rr-header .dropdown-content a{
+  display:flex; align-items:center; gap:8px; padding:8px 15px; color:#ccc;
+  font-size:13px; text-decoration:none; transition:all .2s; white-space:nowrap;
+}
+#rr-header .dropdown-content a:hover{ background:rgba(255,255,255,0.05); color:var(--primary-color); }
+#rr-header .tag-floor{ color:var(--primary-color); font-size:12px; }
+#rr-header .tag-elec{ color:var(--accent-color); font-size:12px; }
+
+#rr-header .btn-contact-mini{
+  background:rgba(74,144,226,0.1); padding:5px 15px; border-radius:20px;
+  border:1px solid var(--primary-color); color:var(--primary-color) !important;
+  font-size:14px; transition:all .3s ease; cursor:pointer; text-decoration:none !important;
+}
+#rr-header .btn-contact-mini:hover{ background:var(--primary-color); color:#fff !important; text-decoration:none !important; }
+
+@media (max-width:900px){
+  #rr-header .header-content{ flex-wrap:wrap; justify-content:center; gap:15px; }
+  #rr-header .logo{ order:1; text-align:center; width:100%; }
+  #rr-header .has-dropdown::after{ display:none; }
+  #rr-header .internal-nav{ order:3; width:100%; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+  #rr-header .internal-nav ul{ flex-wrap:wrap; justify-content:center; gap:15px; }
+}

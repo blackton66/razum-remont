@@ -5,26 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>База знаний мастера: Советы по полам - Разумный Ремонт</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/nav.css">
+    <script src="../js/nav.js" defer></script>
     <style>
-        :root { --primary-color:#4a90e2; --accent-color:#f5a623; --bg:#1a1a1a; --card-bg:#2a2a2a; --text-main:#fff; --text-muted:#aaa; }
+        :root { --primary-color:#4a90e2; --accent-color:#f5a623; --bg:#1a1a1a; --card-bg:#2a2a2a; --text-main:#ffffff; --text-muted:#aaaaaa; }
         * { margin:0; padding:0; box-sizing:border-box; }
         body { font-family:'Montserrat',sans-serif; background:var(--bg); color:var(--text-main); line-height:1.6; }
         .container { max-width:1200px; margin:0 auto; padding:0 20px; }
-        header { padding:20px 0; position:absolute; width:100%; top:0; z-index:1000; background:rgba(26,26,26,0.9); backdrop-filter:blur(5px); border-bottom:1px solid #333; }
-        .header-content { display:flex; justify-content:space-between; align-items:center; }
-        .logo a { text-decoration:none; cursor:pointer; display:block; }
-        .logo h1 { font-size:24px; font-weight:700; letter-spacing:1px; text-transform:uppercase; transition:opacity 0.3s; color:#fff; }
-        .logo:hover h1 { opacity:0.8; }
-        .logo span { color:var(--primary-color); }
-        .switch-section-btn { background:transparent; border:1px solid var(--accent-color); color:var(--accent-color); padding:8px 16px; border-radius:20px; text-decoration:none; font-size:13px; font-weight:600; transition:all 0.3s ease; display:flex; align-items:center; gap:8px; white-space:nowrap; }
-        .switch-section-btn:hover { background:var(--accent-color); color:white; box-shadow:0 0 15px rgba(245,166,35,0.4); }
-        .internal-nav ul { display:flex; gap:15px; list-style:none; align-items:center; }
-        .internal-nav a { color:#aaa; text-decoration:none; font-size:14px; font-weight:500; transition:0.3s; }
-        .internal-nav a:hover { color:var(--primary-color); }
-        .internal-nav a.active { color:var(--primary-color); }
-        .btn-contact-mini { background:rgba(74,144,226,0.1); padding:5px 15px; border-radius:20px; border:1px solid var(--primary-color); color:var(--primary-color) !important; }
-        .btn-contact-mini:hover { background:var(--primary-color); color:white !important; }
-        .tools-bar { margin-top:120px; margin-bottom:40px; display:flex; flex-direction:column; gap:20px; }
+
+        .tools-bar { margin-top:30px; margin-bottom:40px; display:flex; flex-direction:column; gap:20px; }
         .search-wrapper { position:relative; width:100%; max-width:500px; }
         .search-input { width:100%; padding:12px 15px 12px 40px; background:#2a2a2a; border:1px solid #444; border-radius:8px; color:white; font-family:inherit; font-size:16px; outline:none; transition:0.3s; }
         .search-input:focus { border-color:var(--primary-color); box-shadow:0 0 10px rgba(74,144,226,0.2); }
@@ -33,6 +22,7 @@
         .filter-btn { padding:8px 16px; background:transparent; border:1px solid #444; color:#ccc; border-radius:20px; cursor:pointer; font-size:13px; font-weight:600; transition:all 0.3s ease; }
         .filter-btn:hover { border-color:var(--primary-color); color:white; }
         .filter-btn.active { background:var(--primary-color); border-color:var(--primary-color); color:white; }
+
         .articles-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:25px; padding-bottom:60px; }
         .article-card { background:rgba(42,42,42,0.6); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.05); border-radius:12px; overflow:hidden; transition:0.4s cubic-bezier(0.25,0.8,0.25,1); display:flex; flex-direction:column; height:100%; box-shadow:0 10px 30px rgba(0,0,0,0.3); }
         .article-card:hover { transform:translateY(-8px); background:rgba(42,42,42,0.9); border-color:var(--primary-color); box-shadow:0 15px 40px rgba(74,144,226,0.2); }
@@ -45,27 +35,13 @@
         .read-link { color:var(--primary-color); text-decoration:none; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:5px; transition:0.3s; }
         .read-link:hover { text-decoration:underline; color:white; gap:10px; }
         #no-results { display:none; text-align:center; padding:40px; color:#666; grid-column:1/-1; font-size:18px; }
+
         footer { background:#111; padding:30px 0; text-align:center; color:#666; font-size:14px; border-top:1px solid #333; margin-top:auto; }
-        @media (max-width:1100px){ .header-content{flex-wrap:wrap;justify-content:center;gap:15px;} .logo{order:1;text-align:center;width:100%;} .switch-section-btn{order:2;margin:0 auto;} .internal-nav{order:3;width:100%;justify-content:center;margin-top:10px;} .tools-bar{margin-top:200px;} }
-        @media (max-width:768px){ .tools-bar{margin-top:220px;} }
+        @media (max-width:768px){ .tools-bar{ margin-top:24px; } }
     </style>
 </head>
 <body>
-    <header>
-        <div class="container header-content">
-            <div class="logo"><a href="index.html"><h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1></a></div>
-            <nav class="internal-nav">
-                <ul>
-                    <li><a href="index.html">Главная</a></li>
-                    <li><a href="../about.html">О нас</a></li>
-                    <li><a href="pricing.html">Цены</a></li>
-                    <li><a href="gallery.html">Галерея</a></li>
-                    <li><a href="articles.html" class="active">Статьи</a></li>
-                    <li><a href="../contacts.html" class="btn-contact-mini">Контакты</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    <div id="rr-header" data-base="../" data-brand="РЕМОНТ"></div>
 
     <div class="container">
         <div class="tools-bar">
@@ -112,21 +88,16 @@
                 grid.innerHTML = '<p style="text-align:center;color:#f44336;grid-column:1/-1;">Не удалось загрузить data/articles-flooring.json</p>';
             }
         }
-
         function buildFilters() {
             CATEGORIES.forEach(c => {
                 const btn = document.createElement('button');
-                btn.className = 'filter-btn';
-                btn.dataset.filter = c.key;
-                btn.textContent = c.label;
+                btn.className = 'filter-btn'; btn.dataset.filter = c.key; btn.textContent = c.label;
                 filterButtons.appendChild(btn);
             });
         }
-
         function makeCard(a) {
             const el = document.createElement('article');
-            el.className = 'article-card';
-            el.dataset.category = a.filterKey || '';
+            el.className = 'article-card'; el.dataset.category = a.filterKey || '';
             const img = a.thumb || a.image || '';
             const title = a.cardTitle || a.title;
             el.innerHTML = `
@@ -139,7 +110,6 @@
                 </div>`;
             return el;
         }
-
         function applyFilters() {
             grid.querySelectorAll('.article-card').forEach(c => c.remove());
             const term = searchInput.value.toLowerCase().trim();
@@ -153,7 +123,6 @@
             });
             noResults.style.display = visible === 0 ? 'block' : 'none';
         }
-
         searchInput.addEventListener('input', applyFilters);
         filterButtons.addEventListener('click', (e) => {
             if (!e.target.classList.contains('filter-btn')) return;
@@ -162,7 +131,6 @@
             currentFilter = e.target.getAttribute('data-filter');
             applyFilters();
         });
-
         loadData();
     </script>
 </body>
