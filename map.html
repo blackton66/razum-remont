@@ -22,7 +22,6 @@
         body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; overflow-x: hidden; }
         .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
-        /* --- ШАПКА (ЕДИНЫЙ СТИЛЬ) --- */
         header {
             padding: 20px 0; position: fixed; width: 100%; top: 0; z-index: 1000;
             background: rgba(26,26,26,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333;
@@ -34,7 +33,6 @@
         .logo:hover h1 { opacity: 0.8; }
         .logo span { color: var(--primary-color); }
 
-        /* НАВИГАЦИЯ С ТИРЕ */
         .nav-links { display: flex; gap: 25px; align-items: center; }
         .nav-links a {
             color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600;
@@ -56,7 +54,6 @@
         .switch-btn.electric { background: rgba(245, 166, 35, 0.1); color: var(--accent-color); border-color: var(--accent-color); }
         .switch-btn.electric:hover { background: var(--accent-color); color: white; }
 
-        /* --- КОНТЕНТ КАРТЫ --- */
         .page-header { margin-top: 120px; text-align: center; margin-bottom: 30px; }
         .page-header h2 { font-size: 32px; margin-bottom: 10px; }
         .page-header p { color: var(--text-muted); font-size: 15px; }
@@ -78,13 +75,11 @@
             margin-bottom: 40px; position: relative; background: #1a1a1a;
         }
 
-        /* Темная тема карт */
         .ymap-container .js-tiles-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
         .ymap-container .ymap-controls__group { filter: none !important; }
         .ymap-container .ymap-button { background-color: #252525 !important; color: #fff !important; border-color: #444 !important; }
         .ymap-container .ymap-button:hover { background-color: #333 !important; }
 
-        /* Балун */
         .balloon-popup { background: var(--card-bg); color: white; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); border: 1px solid #444; min-width: 250px; font-family: 'Montserrat', sans-serif; padding: 15px; }
         .balloon-title { font-weight: 700; font-size: 16px; margin-bottom: 5px; display: block; color: white; }
         .balloon-meta { font-size: 13px; color: #aaa; margin-bottom: 15px; line-height: 1.4; }
@@ -99,53 +94,6 @@
         footer a { color: var(--text-muted); text-decoration: none; transition: 0.3s; }
         footer a:hover { color: var(--primary-color); }
 
-        /* --- СКРЫТАЯ АДМИНКА РАССТАНОВКИ МАРКЕРОВ (видна только админу) ---
-           Паттерн тот же, что панель публикации на read.html: открыть тройным кликом
-           по пустому месту шапки либо флагом ?admin в адресе. Редактирование и выгрузка
-           файла защищены паролем. Черновик хранится в localStorage и показывается только
-           в режиме админа; обычный посетитель всегда видит опубликованный data/map.json. */
-        #mapAdmin {
-            display: none; position: fixed; right: 16px; bottom: 16px; z-index: 3000;
-            width: 320px; max-height: calc(100vh - 32px); overflow-y: auto;
-            background: #1e1e1e; border: 1px solid #333; border-radius: 12px;
-            box-shadow: 0 15px 40px rgba(0,0,0,0.6); padding: 16px;
-            font-family: 'Montserrat', sans-serif; color: #ddd;
-        }
-        #mapAdmin.open { display: block; }
-        #mapAdmin h4 { margin: 0 0 4px; font-size: 15px; color: #fff; }
-        #mapAdmin .ma-note { font-size: 11px; color: #777; line-height: 1.5; margin-bottom: 12px; }
-        #mapAdmin .ma-note code { background: #111; padding: 1px 5px; border-radius: 3px; color: #aaa; }
-        #mapAdmin .ma-row { display: flex; gap: 8px; margin-bottom: 8px; }
-        #mapAdmin .ma-row > * { flex: 1; }
-        #mapAdmin label { display: block; font-size: 11px; color: #999; margin: 6px 0 3px; }
-        #mapAdmin input, #mapAdmin select, #mapAdmin textarea {
-            width: 100%; padding: 8px 10px; background: #141414; border: 1px solid #3a3a3a;
-            border-radius: 6px; color: #fff; font-family: inherit; font-size: 13px; box-sizing: border-box;
-        }
-        #mapAdmin textarea { resize: vertical; min-height: 48px; }
-        #mapAdmin input:disabled, #mapAdmin select:disabled, #mapAdmin textarea:disabled { opacity: .5; cursor: not-allowed; }
-        #mapAdmin .ma-btn {
-            width: 100%; padding: 9px 12px; border: none; border-radius: 6px; cursor: pointer;
-            font-family: inherit; font-size: 13px; font-weight: 600; transition: .2s; margin-top: 6px;
-        }
-        #mapAdmin .ma-primary { background: #229ED9; color: #fff; }
-        #mapAdmin .ma-primary:hover { background: #1b8ac0; }
-        #mapAdmin .ma-add { background: var(--primary-color); color: #fff; }
-        #mapAdmin .ma-add.placing { background: #fff; color: #000; }
-        #mapAdmin .ma-del { background: #b23b3b; color: #fff; }
-        #mapAdmin .ma-del:hover { background: #922; }
-        #mapAdmin .ma-ghost { background: transparent; border: 1px solid #444; color: #ccc; }
-        #mapAdmin .ma-ghost:hover { border-color: var(--primary-color); color: #fff; }
-        #mapAdmin .ma-status { font-size: 11px; margin-top: 8px; min-height: 1.2em; }
-        #mapAdmin .ma-ok { color: #4CAF50; }
-        #mapAdmin .ma-err { color: #f44336; }
-        #mapAdmin .ma-info { color: #aaa; }
-        #mapAdmin .ma-sep { height: 1px; background: #2c2c2c; margin: 12px 0; }
-        #mapAdmin .ma-lockbar { display: flex; gap: 8px; align-items: flex-end; }
-        #mapAdmin .ma-lockbar input { flex: 2; }
-        #mapAdmin .ma-lockbar button { flex: 1; margin-top: 0; }
-        #mapAdmin .ma-selected { font-size: 11px; color: var(--accent-color); margin-bottom: 6px; min-height: 1.2em; }
-
         @media (max-width: 768px) {
             .header-content { flex-direction: column; align-items: flex-start; gap: 15px; }
             .nav-links { width: 100%; overflow-x: auto; padding-bottom: 5px; }
@@ -153,7 +101,6 @@
             .page-header { margin-top: 180px; }
             #map-container { height: 450px; }
             .popup-actions { flex-direction: column; }
-            #mapAdmin { width: calc(100vw - 24px); right: 12px; bottom: 12px; }
         }
     </style>
 </head>
@@ -171,7 +118,7 @@
                 <a href="index.html">Главная</a>
                 <a href="about.html">О мастере</a>
                 <a href="reviews.html">Отзывы</a>
-                <a href="warranty.html" >Гарантии</a>
+                <a href="warranty.html">Гарантии</a>
                 <a href="map.html" class="active">Карта</a>
                 <a href="contacts.html">Контакты</a>
             </nav>
@@ -203,76 +150,6 @@
         </div>
     </div>
 
-    <!-- СКРЫТАЯ АДМИНКА РАССТАНОВКИ (по умолчанию display:none; открывается жестом ниже) -->
-    <div id="mapAdmin">
-        <h4>🛠 Расстановка маркеров</h4>
-        <p class="ma-note">Открыть/закрыть: <b>тройной клик по пустому месту шапки</b> или <code>?admin</code> в адресе. Изменения и выгрузка файла защищены паролем. Черновик виден только вам; посетители ждут опубликованный <code>data/map.json</code>.</p>
-
-        <div class="ma-lockbar">
-            <input type="password" id="maPass" class="ma-input" placeholder="Пароль" autocomplete="off">
-            <button id="maUnlock" class="ma-btn ma-primary">Разблокировать</button>
-        </div>
-        <p id="maLockStatus" class="ma-status ma-info">🔒 Заблокировано. Введите пароль.</p>
-
-        <div id="maEditor" style="display:none;">
-            <div class="ma-sep"></div>
-            <button id="maAdd" class="ma-btn ma-add">＋ Добавить маркер (кликни по карте)</button>
-            <p id="maSel" class="ma-selected">Маркер не выбран</p>
-
-            <label>Заголовок</label>
-            <input type="text" id="maTitle" disabled>
-            <label>Описание</label>
-            <textarea id="maDesc" disabled></textarea>
-            <div class="ma-row">
-                <div>
-                    <label>Тип</label>
-                    <select id="maType" disabled>
-                        <option value="flooring">🔨 Полы</option>
-                        <option value="electric">⚡ Электрика</option>
-                        <option value="complex">🏠 Комплекс</option>
-                    </select>
-                </div>
-                <div>
-                    <label>Id отзыва</label>
-                    <input type="number" id="maReview" min="1" placeholder="напр. 59" disabled>
-                </div>
-            </div>
-            <div class="ma-row">
-                <div>
-                    <label>Галерея: раздел</label>
-                    <select id="maGalSec" disabled>
-                        <option value="">— нет —</option>
-                        <option value="flooring">flooring</option>
-                        <option value="electrical">electrical</option>
-                    </select>
-                </div>
-                <div>
-                    <label>Галерея: project</label>
-                    <input type="number" id="maGalProj" min="1" placeholder="напр. 3" disabled>
-                </div>
-            </div>
-            <div class="ma-row">
-                <div>
-                    <label>Широта</label>
-                    <input type="number" id="maLat" step="0.000001" disabled>
-                </div>
-                <div>
-                    <label>Долгота</label>
-                    <input type="number" id="maLng" step="0.000001" disabled>
-                </div>
-            </div>
-            <p class="ma-note" style="margin-top:8px;">Координаты можно менять числом или просто перетащить пин мышью на карте.</p>
-
-            <button id="maApply" class="ma-btn ma-primary">Применить к выбранному</button>
-            <button id="maDel" class="ma-btn ma-del">Удалить выбранный маркер</button>
-            <div class="ma-sep"></div>
-            <button id="maDownload" class="ma-btn ma-primary">⬇ Скачать map.json (в data/)</button>
-            <button id="maReset" class="ma-btn ma-ghost">Сбросить черновик к опубликованному</button>
-            <button id="maLock" class="ma-btn ma-ghost">Заблокировать</button>
-            <p id="maStatus" class="ma-status"></p>
-        </div>
-    </div>
-
     <footer>
         <div class="container">
             <p>&copy; 2011 - 2026 Разумный Ремонт. Екатеринбург.</p>
@@ -282,26 +159,20 @@
 
     <script src="https://api-maps.yandex.ru/2.1/?apikey=6dd610ce-9342-408e-b099-decdf126b45c&lang=ru_RU" type="text/javascript"></script>
     <script>
-        // Данные карты больше не захардкожены: грузятся из data/map.json (модель галерей/статей).
-        // В режиме админа поверх опубликованного файла накладывается черновик из localStorage,
-        // поэтому расстановка видна сразу, а посетители до замены файла видят canonical JSON.
         let mapData = [];
         let myMap, clusterer;
-        const DRAFT_KEY = 'rr_map_draft';
-        const ADMIN_PASS = 'remont2026';
-        const isAdminMode = new URLSearchParams(window.location.search).has('admin');
-        let unlocked = false;
-        let placing = false;
-        let currentId = null;
-        let mapClickHandler = null;
+        const markerPlacemark = {}; // id -> placemark, для фокуса по ?marker=
 
-        // Ссылки собираются из структурированных полей (см. схему data/map.json).
         function galleryLinkOf(o){
             return (o.gallery && o.gallery.section && o.gallery.project != null)
                 ? (o.gallery.section + '/gallery.html?project=' + o.gallery.project) : '';
         }
         function reviewLinkOf(o){
             return (o.reviewId != null && o.reviewId !== '') ? ('reviews.html?review=' + o.reviewId) : '';
+        }
+        function getMarkerParam(){
+            const p = new URLSearchParams(window.location.search).get('marker');
+            return p ? parseInt(p, 10) : null;
         }
 
         function init() {
@@ -310,33 +181,47 @@
             clusterer = new ymaps.Clusterer({ preset: 'islands#invertedDarkClusterIcons', groupByCoordinates: false });
             myMap.geoObjects.add(clusterer);
             renderMarkers('all');
-            if (isAdminMode) openAdmin();
+            const focusId = getMarkerParam();
+            if (focusId != null) focusMarker(focusId);
         }
 
         function renderMarkers(filterType) {
             if (!clusterer) return;
             clusterer.removeAll();
+            Object.keys(markerPlacemark).forEach(k => delete markerPlacemark[k]);
             mapData.forEach(obj => {
                 if (filterType !== 'all' && obj.type !== filterType) return;
                 let color = obj.type === 'flooring' ? '#4a90e2' : (obj.type === 'electric' ? '#f5a623' : '#9b59b6');
-                const gLink = galleryLinkOf(obj), rLink = reviewLinkOf(obj);
-                const balloonContent = '<div class="balloon-popup"><span class="balloon-title">' + obj.title + '</span><div class="balloon-meta">' + obj.desc + '</div><div class="popup-actions">' +
-                    (gLink ? '<a href="' + gLink + '" class="action-btn btn-gallery">🖼 Фото</a>' : '') +
-                    (rLink ? '<a href="' + rLink + '" class="action-btn btn-review">⭐ Отзыв</a>' : '') +
-                    '</div></div>';
-                const placemark = new ymaps.Placemark(obj.coords,
+                const gLink = galleryLinkOf(obj);
+                const rLink = reviewLinkOf(obj);
+                const balloonContent =
+                    '<div class="balloon-popup">' +
+                        '<span class="balloon-title">' + obj.title + '</span>' +
+                        '<div class="balloon-meta">' + obj.desc + '</div>' +
+                        '<div class="popup-actions">' +
+                            (gLink ? '<a href="' + gLink + '" class="action-btn btn-gallery">🖼 Фото</a>' : '') +
+                            (rLink ? '<a href="' + rLink + '" class="action-btn btn-review">⭐ Отзыв</a>' : '') +
+                        '</div>' +
+                    '</div>';
+                const placemark = new ymaps.Placemark(
+                    obj.coords,
                     { balloonContentHeader: obj.title, balloonContentBody: balloonContent, hintContent: obj.title },
-                    { iconLayout: 'default#image', iconImageHref: createColoredPin(color), iconImageSize: [30, 42], iconImageOffset: [-15, -42], draggable: (isAdminMode && unlocked) });
-                if (isAdminMode) {
-                    placemark.events.add('click', function () { selectMarker(obj.id); });
-                    placemark.events.add('dragend', function (e) {
-                        const c = e.get('target').geometry.getCoordinates();
-                        const o = mapData.find(x => x.id === obj.id);
-                        if (o) { o.coords = [c[0], c[1]]; persistDraft(); document.getElementById('maLat').value = c[0]; document.getElementById('maLng').value = c[1]; setStatus('Координаты обновлены перетаскиванием', 'ma-ok'); }
-                    });
-                }
+                    { iconLayout: 'default#image', iconImageHref: createColoredPin(color), iconImageSize: [30, 42], iconImageOffset: [-15, -42] }
+                );
+                markerPlacemark[obj.id] = placemark;
                 clusterer.add(placemark);
             });
+        }
+
+        // Фокус по ?marker=: наводим центр и раскрываем балун конкретного пина.
+        function focusMarker(id){
+            const obj = mapData.find(o => o.id === id);
+            if (!obj) return;
+            myMap.setCenter(obj.coords, 15);
+            const pm = markerPlacemark[id];
+            if (pm) {
+                setTimeout(function(){ try { pm.balloon.open(); } catch(e){} }, 350);
+            }
         }
 
         function createColoredPin(color) {
@@ -353,172 +238,19 @@
             else if (type === 'complex') document.getElementById('btn-complex').classList.add('active-complex');
         };
 
-        // ---------- ЗАГРУЗКА ДАННЫХ ----------
         async function boot() {
-            let published = [];
             try {
                 const res = await fetch('data/map.json');
                 if (!res.ok) throw new Error('нет файла');
                 const data = await res.json();
-                published = data.objects || [];
+                mapData = data.objects || [];
             } catch (e) {
-                if (!isAdminMode) {
-                    document.getElementById('map-container').innerHTML =
-                        '<p style="text-align:center;color:#f44336;padding:40px;">Не удалось загрузить data/map.json — создайте файл в папке data/.</p>';
-                    return;
-                }
-            }
-            if (isAdminMode) {
-                const draft = localStorage.getItem(DRAFT_KEY);
-                mapData = draft ? JSON.parse(draft) : published.map(cloneObj);
-            } else {
-                mapData = published;
+                document.getElementById('map-container').innerHTML =
+                    '<p style="text-align:center;color:#f44336;padding:40px;">Не удалось загрузить data/map.json — создай файл в папке data/.</p>';
+                return;
             }
             ymaps.ready(init);
         }
-        function cloneObj(o){ return JSON.parse(JSON.stringify(o)); }
-
-        // ---------- ЛОГИКА АДМИНКИ ----------
-        function openAdmin(){ document.getElementById('mapAdmin').classList.add('open'); }
-        function closeAdmin(){ document.getElementById('mapAdmin').classList.remove('open'); stopPlacing(); }
-        function setStatus(msg, cls){ const el=document.getElementById('maStatus'); el.textContent=msg; el.className='ma-status '+(cls||'ma-info'); }
-
-        function persistDraft(){ if (isAdminMode) localStorage.setItem(DRAFT_KEY, JSON.stringify(mapData)); }
-
-        function nextId(){ let m=0; mapData.forEach(o=>{ if(typeof o.id==='number' && o.id>m) m=o.id; }); return m+1; }
-
-        function selectMarker(id){
-            currentId = id;
-            const o = mapData.find(x => x.id === id);
-            if (!o) return;
-            document.getElementById('maSel').textContent = 'Выбран маркер #' + id + ' — ' + (o.title || 'без названия');
-            document.getElementById('maTitle').value = o.title || '';
-            document.getElementById('maDesc').value = o.desc || '';
-            document.getElementById('maType').value = o.type || 'flooring';
-            document.getElementById('maReview').value = (o.reviewId!=null && o.reviewId!=='') ? o.reviewId : '';
-            document.getElementById('maGalSec').value = o.gallery ? (o.gallery.section||'') : '';
-            document.getElementById('maGalProj').value = (o.gallery && o.gallery.project!=null) ? o.gallery.project : '';
-            document.getElementById('maLat').value = o.coords[0];
-            document.getElementById('maLng').value = o.coords[1];
-        }
-        function clearSelection(){ currentId=null; document.getElementById('maSel').textContent='Маркер не выбран'; }
-
-        function applyFromForm(){
-            if (!unlocked) { setStatus('Сначала разблокируйте паролем.', 'ma-err'); return; }
-            if (currentId==null) { setStatus('Выберите маркер кликом по пину на карте.', 'ma-err'); return; }
-            const o = mapData.find(x => x.id === currentId); if (!o) return;
-            o.title = document.getElementById('maTitle').value.trim();
-            o.desc  = document.getElementById('maDesc').value.trim();
-            o.type  = document.getElementById('maType').value;
-            const rv = document.getElementById('maReview').value.trim();
-            o.reviewId = rv==='' ? null : parseInt(rv,10);
-            const sec = document.getElementById('maGalSec').value;
-            const pr  = document.getElementById('maGalProj').value.trim();
-            o.gallery = sec ? { section: sec, project: pr===''?null:parseInt(pr,10) } : null;
-            const la = parseFloat(document.getElementById('maLat').value);
-            const ln = parseFloat(document.getElementById('maLng').value);
-            if (!isNaN(la) && !isNaN(ln)) o.coords = [la, ln];
-            persistDraft(); renderMarkers('all');
-            setStatus('Сохранено в черновик (#' + currentId + ').', 'ma-ok');
-        }
-
-        function deleteSelected(){
-            if (!unlocked) { setStatus('Сначала разблокируйте паролем.', 'ma-err'); return; }
-            if (currentId==null) { setStatus('Выберите маркер для удаления.', 'ma-err'); return; }
-            mapData = mapData.filter(x => x.id !== currentId);
-            persistDraft(); clearSelection(); renderMarkers('all');
-            setStatus('Маркер удалён из черновика.', 'ma-ok');
-        }
-
-        function startPlacing(){
-            if (!unlocked) { setStatus('Сначала разблокируйте паролем.', 'ma-err'); return; }
-            placing = true;
-            document.getElementById('maAdd').classList.add('placing');
-            document.getElementById('maAdd').textContent = 'Кликните по карте, чтобы поставить маркер (повторная кнопка отменит)';
-            mapClickHandler = function (e) {
-                const c = e.get('coords');
-                const id = nextId();
-                mapData.push({ id:id, type:'flooring', coords:[c[0],c[1]], title:'Новый объект', desc:'', reviewId:null, gallery:null });
-                persistDraft(); renderMarkers('all'); selectMarker(id); stopPlacing();
-                setStatus('Маркер #' + id + ' добавлен — заполните поля и нажмите «Применить».', 'ma-ok');
-            };
-            myMap.events.add('click', mapClickHandler);
-        }
-        function stopPlacing(){
-            placing = false;
-            const b=document.getElementById('maAdd'); if(b){ b.classList.remove('placing'); b.textContent='＋ Добавить маркер (кликни по карте)'; }
-            if (myMap && mapClickHandler) { myMap.events.remove('click', mapClickHandler); mapClickHandler=null; }
-        }
-
-        function downloadJson(){
-            if (!unlocked) { setStatus('Сначала разблокируйте паролем.', 'ma-err'); return; }
-            const payload = JSON.stringify({ objects: mapData }, null, 2);
-            const blob = new Blob([payload], { type:'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = 'map.json';
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
-            setTimeout(()=>URL.revokeObjectURL(url), 1000);
-            setStatus('Файл map.json скачан — положите его в data/ и закоммитьте.', 'ma-ok');
-        }
-
-        async function resetDraft(){
-            localStorage.removeItem(DRAFT_KEY);
-            try {
-                const res = await fetch('data/map.json');
-                const data = res.ok ? await res.json() : { objects: [] };
-                mapData = (data.objects||[]).map(cloneObj);
-            } catch(e){ mapData = []; }
-            clearSelection(); renderMarkers('all');
-            setStatus('Черновик сброшен к опубликованному data/map.json.', 'ma-info');
-        }
-
-        function setInputsEnabled(on){
-            ['maTitle','maDesc','maType','maReview','maGalSec','maGalProj','maLat','maLng'].forEach(function(id){
-                const el=document.getElementById(id); if(el) el.disabled = !on;
-            });
-            document.getElementById('maEditor').style.display = on ? 'block' : 'none';
-        }
-        function unlock(){
-            const p=document.getElementById('maPass').value;
-            const ls=document.getElementById('maLockStatus');
-            if (p !== ADMIN_PASS) { ls.textContent='❌ Неверный пароль.'; ls.className='ma-status ma-err'; return; }
-            unlocked=true; ls.textContent='✅ Разблокировано. Можно редактировать и выгружать файл.'; ls.className='ma-status ma-ok';
-            setInputsEnabled(true); renderMarkers('all'); // перерисовать, чтобы включить перетаскивание
-        }
-        function lock(){
-            unlocked=false; stopPlacing(); setInputsEnabled(false); clearSelection();
-            document.getElementById('maLockStatus').textContent='🔒 Заблокировано. Введите пароль.';
-            document.getElementById('maLockStatus').className='ma-status ma-info';
-            document.getElementById('maPass').value='';
-            renderMarkers('all');
-        }
-
-        // Жесты открытия/закрытия панели — те же, что на read.html.
-        // Тройной клик по пустому месту шапки (не по ссылке/кнопке), чтобы не ломать навигацию.
-        (function(){
-            let clicks=0, timer=null;
-            document.addEventListener('click', function(e){
-                const header = e.target.closest('header');
-                if (!header) return;
-                if (e.target.closest('a,button,input,select,textarea')) return;
-                clicks++; clearTimeout(timer); timer=setTimeout(function(){clicks=0;},800);
-                if (clicks>=3){ clicks=0; e.preventDefault();
-                    const pa=document.getElementById('mapAdmin');
-                    if (pa.classList.contains('open')) closeAdmin(); else openAdmin();
-                }
-            });
-        })();
-
-        // Привязка кнопок админки
-        document.getElementById('maUnlock').addEventListener('click', unlock);
-        document.getElementById('maPass').addEventListener('keydown', function(e){ if(e.key==='Enter') unlock(); });
-        document.getElementById('maLock').addEventListener('click', lock);
-        document.getElementById('maAdd').addEventListener('click', function(){ if(placing) stopPlacing(); else startPlacing(); });
-        document.getElementById('maApply').addEventListener('click', applyFromForm);
-        document.getElementById('maDel').addEventListener('click', deleteSelected);
-        document.getElementById('maDownload').addEventListener('click', downloadJson);
-        document.getElementById('maReset').addEventListener('click', resetDraft);
 
         boot();
     </script>
