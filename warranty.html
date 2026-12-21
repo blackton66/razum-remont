@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Гарантийные обязательства - Разумный Ремонт</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-    <script src="js/footer-year.js" defer></script> 
+    <!-- Единая шапка сайта (css/nav.css + js/nav.js). Дроп "О нас" включён по умолчанию в nav.js v5. -->
+    <link rel="stylesheet" href="css/nav.css">
+    <script src="js/nav.js" defer></script>
+    <script src="js/footer-year.js" defer></script>
     <style>
         :root { 
             --primary-color: #4a90e2; --accent-color: #f5a623; --bg: #1a1a1a; --card-bg: #252525; 
@@ -15,34 +18,12 @@
         body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; }
         .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
-        /* --- ШАПКА (ЕДИНЫЙ СТИЛЬ) --- */
-        header { 
-            padding: 20px 0; position: fixed; width: 100%; top: 0; z-index: 1000; 
-            background: rgba(26,26,26,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #333; 
-        }
-        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
-        .logo a { text-decoration: none; cursor: pointer; display: block; }
-        .logo h1 { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s; color: #ffffff; }
-        .logo:hover h1 { opacity: 0.8; }
-        .logo span { color: var(--primary-color); }
-        
-        .nav-links { display: flex; gap: 25px; align-items: center; }
-        .nav-links a { 
-            color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 600; 
-            transition: color 0.3s ease; position: relative;
-            border-bottom: 1px dashed rgba(74, 144, 226, 0.4); 
-        }
-        .nav-links a:hover, .nav-links a.active { color: var(--primary-color); border-bottom-color: var(--accent-color); }
-
-        .service-switcher { display: flex; gap: 10px; }
-        .switch-btn { padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 600; transition: all 0.3s ease; border: 1px solid transparent; }
-        .switch-btn.flooring { background: rgba(74, 144, 226, 0.1); color: var(--primary-color); border-color: var(--primary-color); }
-        .switch-btn.flooring:hover { background: var(--primary-color); color: white; }
-        .switch-btn.electric { background: rgba(245, 166, 35, 0.1); color: var(--accent-color); border-color: var(--accent-color); }
-        .switch-btn.electric:hover { background: var(--accent-color); color: white; }
+        /* Правила шапки удалены: их полностью покрывает css/nav.css со скоупом #rr-header
+           (header, header-content, logo, nav-links, service-switcher, switch-btn). */
 
         /* --- ГАРАНТИЯ --- */
-        .page-header { margin-top: 120px; text-align: center; margin-bottom: 50px; }
+        /* Шапка теперь sticky в потоке (не fixed-оверлей), поэтому compensating-margin снят. */
+        .page-header { margin-top: 30px; text-align: center; margin-bottom: 50px; }
         .page-header h2 { font-size: 36px; margin-bottom: 15px; }
         .page-header p { color: var(--text-muted); max-width: 600px; margin: 0 auto; }
 
@@ -83,33 +64,17 @@
         footer a { color: var(--text-muted); text-decoration: none; transition: 0.3s; }
         footer a:hover { color: var(--primary-color); }
 
-        @media (max-width: 768px) {
-            .header-content { flex-direction: column; align-items: flex-start; gap: 15px; }
-            .nav-links { width: 100%; overflow-x: auto; padding-bottom: 5px; }
-            .service-switcher { width: 100%; justify-content: flex-start; }
-            .page-header { margin-top: 180px; }
-        }
+        /* Медиа 768px, содержавший только шапочные правила и margin-top:180px, удалён целиком
+           (шапку покрывает @media в css/nav.css). Сохранён только контентный inline-медиа
+           .exclusions-list выше. */
     </style>
 </head>
 <body>
 
-    <header>
-        <div class="container header-content">
-            <div class="logo"><a href="index.html"><h1>РАЗУМНЫЙ<span>РЕМОНТ</span></h1></a></div>
-            <nav class="nav-links">
-                <a href="index.html">Главная</a>
-                <a href="about.html">О мастере</a>
-                <a href="reviews.html">Отзывы</a>
-                <a href="warranty.html" class="active">Гарантии</a>
-                <a href="map.html">Карта</a>
-                <a href="contacts.html">Контакты</a>
-            </nav>
-            <div class="service-switcher">
-                <a href="flooring/index.html" class="switch-btn flooring">🔨 Полы</a>
-                <a href="electrical/index.html" class="switch-btn electric">⚡ Электрика</a>
-            </div>
-        </div>
-    </header>
+    <!-- Единая шапка инжектится из js/nav.js. data-base="" -> корневые ссылки.
+         Дроп "О нас" (О мастере / Отзывы / Гарантии / Карта) активен по умолчанию (nav.js v5);
+         на этой странице nav.js подсветит верхний "О нас" и внутренний пункт "Гарантии". -->
+    <div id="rr-header" data-base="" data-brand="РЕМОНТ"></div>
 
     <div class="container">
         <div class="page-header">
