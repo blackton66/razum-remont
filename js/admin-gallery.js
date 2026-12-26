@@ -2,28 +2,18 @@
    js/admin-gallery.js — модуль «🖼 Галерея» единой админки
    Сайт: razum-remont (чистый HTML/CSS/JS, без сборки)
 
-   ПРАВИЛО ХРАНЕНИЯ ФОТО ОБЪЕКТОВ (новое):
+   ПРАВИЛО ХРАНЕНИЯ ФОТО ОБЪЕКТОВ:
        <раздел>/gallery/<папка-объекта>/<файл>
-       flooring/gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180620_110129.jpg
-       electrical/gallery/sborka-kvartirnogo-shchita-abb/01.jpg
+   В JSON путь относительный: "gallery/<папка>/<файл>" + поле "folder".
+   У проекта есть поле "address" — адрес объекта для карты и геокодера.
 
-   В JSON (data/gallery-<раздел>.json) путь пишется ОТНОСИТЕЛЬНО страницы
-   раздела: "gallery/<папка-объекта>/<файл>", а у проекта появляется поле
-   "folder": "<папка-объекта>" (чтобы админка знала папку даже без фото).
+   Рабочий цикл: выбрал папку с фото -> «Скачать ZIP объекта» -> распаковал
+   в корень репо -> «Скачать JSON» -> заменил data/gallery-<раздел>.json.
+   Старые пути (images/ или плоский gallery/) переводятся кнопкой миграции.
 
-   Браузер не умеет записывать файлы на диск, поэтому рабочий цикл такой:
-     1) «📁 Выбрать папку» или перетаскивание ЦЕЛОЙ ПАПКИ в дропзону;
-     2) пути строятся автоматически (папка объекта = slug из названия);
-     3) «📦 Скачать ZIP объекта» -> архив с готовой структурой
-        <раздел>/gallery/<папка>/... -> распаковать в КОРЕНЬ репозитория;
-     4) «Скачать JSON» -> заменить data/gallery-<раздел>.json -> коммит.
-
-   Старые проекты (images/... или gallery/ без папки) переводятся кнопкой
-   «🚚 Разложить по папкам»: JSON переписывается в памяти, а для реального
-   переноса файлов скачивается скрипт (.bat для Windows / .sh для *nix).
-
-   Дополнительно модуль отдаёт список проектов галереи в формы «Карта» и
-   «Отзывы»: поле «Галерея: project» становится селектом с реальными id.
+   Дополнительно модуль:
+     • отдаёт список проектов в поля «Галерея: project» форм Карты и Отзывов;
+     • подставляет адрес/описание объекта в поля маркера и глушит автофилл.
    ============================================================ */
 (function () {
     'use strict';
@@ -57,6 +47,8 @@
     let migrationPlan = null;        // результат «Разложить по папкам»
     let zipStash = null;             // файлы последнего сохранённого проекта
     let mapToggleBound = false;
+    let addrTouched = false;         // адрес объекта правили руками -> автоподстановку выключаем
+    const mapTouched = new Set();    // поля маркера, которые пользователь переписал вручную
 
     const $g = id => document.getElementById(id);
     const cfg = () => GSECTIONS[section];
@@ -125,6 +117,105 @@
 
     function nextId() {
         return gdata.projects.length ? Math.max.apply(null, gdata.projects.map(p => p.id || 0)) + 1 : 1;
+    }
+
+    /* ---------- АДРЕС ОБЪЕКТА ----------
+       У проекта теперь есть своё поле address (пишется в JSON). По умолчанию
+       оно вытаскивается из названия: «Квартира 30 м².Улица Шевченко 26» ->
+       «Екатеринбург, улица Шевченко, 26». Правится руками в любой момент. */
+    const STREET_KIND = '(?:ул(?:ица)?\\.?|улица|проспект|пр-т|переулок|пер\\.|бульвар|шоссе|тракт)';
+    const PLACE_KIND = '(?:жк|кп|мкр\\.?|микрорайон|пос\\.?|посёлок|поселок|деревня|село|снт)';
+    const CITIES = [
+        { re: /екатеринбург\w*/i, name: 'Екатеринбург' },
+        { re: /верхн\w+\s+пышм\w*/i, name: 'Верхняя Пышма' },
+        { re: /бер[её]зовск\w*/i, name: 'Березовский' },
+        { re: /среднеуральск\w*/i, name: 'Среднеуральск' },
+        { re: /первоуральск\w*/i, name: 'Первоуральск' },
+        { re: /полевск\w*/i, name: 'Полевской' },
+        { re: /сысерт\w*/i, name: 'Сысерть' },
+        { re: /дегтярск\w*/i, name: 'Дегтярск' },
+        { re: /ревд\w*/i, name: 'Ревда' },
+        { re: /асбест\w*/i, name: 'Асбест' },
+        { re: /\bарти\b/i, name: 'Арти' }
+    ];
+    function detectCity(t) { for (const c of CITIES) if (c.re.test(t)) return c.name; return ''; }
+
+    function deriveAddress(title) {
+        let t = String(title || '').replace(/\s+/g, ' ').replace(/[>»]+\s*$/, '').trim();
+        t = t.replace(/\d+([.,]\d+)?\s*м²/gi, '');
+        t = t.replace(/\b(ул|пр|пер|мкр|пос)\.\s*/gi, '$1 ');   // «ул.» не должна рвать строку по точке
+        t = t.replace(/\s+\./g, '.').replace(/\.\s*/g, '.').replace(/\s+,/g, ',').trim();
+        const parts = t.split(/[.;]/).map(s => s.trim()).filter(Boolean);
+        const streetRe = new RegExp(STREET_KIND + '\\s', 'i');
+        const placeRe = new RegExp('\\b' + PLACE_KIND + '\\b', 'i');
+        let base = parts.find(s => streetRe.test(s)) || parts.find(s => placeRe.test(s)) || '';
+        if (!base) return '';
+        const isStreet = streetRe.test(base);
+        const kindRe = new RegExp(isStreet ? STREET_KIND : '\\b' + PLACE_KIND + '\\b', 'i');
+        const cut = base.search(kindRe);
+        if (cut > 0) base = base.slice(cut);
+        base = base.replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').trim();
+        if (isStreet) {
+            base = base.replace(new RegExp('^' + STREET_KIND + '\\s+(.+?)\\s+(\\d+\\s*[а-яa-z]?(?:\\s*к\\d+)?(?:\\/\\d+)?)$', 'i'),
+                (m, name, house) => 'улица ' + name.replace(/[,\s]+$/, '') + ', ' + house.replace(/\s+/g, ' '));
+            base = base.replace(/^ул\.?\s+/i, 'улица ').replace(/^Улица\s+/, 'улица ');
+            const city = detectCity(t);
+            if (city) { if (base.toLowerCase().indexOf(city.toLowerCase()) === -1) base = city + ', ' + base; }
+            else base = 'Екатеринбург, ' + base;
+        }
+        return base;
+    }
+
+    function projectAddress(p) {
+        const field = $g('gAddr');
+        const live = field ? field.value.trim() : '';
+        return live || (p && p.address) || deriveAddress(p && p.title) || '';
+    }
+
+    function injectAddressField() {
+        if ($g('gAddr')) return;
+        const tags = $g('gTags');
+        if (!tags) return;
+        const anchor = tags.closest('.form-group') || tags.parentNode;
+        const box = document.createElement('div');
+        box.className = 'form-group';
+        box.innerHTML =
+            '<label>Адрес объекта (для карты)</label>' +
+            '<div class="geo-row">' +
+            '<input type="text" id="gAddr" autocomplete="off" data-form-type="other" placeholder="Екатеринбург, улица Шевченко, 26">' +
+            '<button type="button" class="btn btn-secondary btn-sm" id="gAddrFromTitle">↻ из названия</button>' +
+            '</div>' +
+            '<div class="path-preview" id="gAddrHint">Подставляется из названия объекта, можно поправить вручную.</div>';
+        anchor.parentNode.insertBefore(box, anchor.nextSibling);
+
+        $g('gAddrFromTitle').addEventListener('click', () => {
+            addrTouched = false;
+            $g('gAddr').value = deriveAddress($g('gTitle').value);
+            syncMapFromProject();
+        });
+        $g('gAddr').addEventListener('input', () => { addrTouched = true; syncMapFromProject(); });
+    }
+
+    // браузерный автофилл любит подставлять «Ленина, 22» во все поля адреса — глушим
+    function killAutofill() {
+        document.querySelectorAll('#reviewForm, #projectForm, #articleForm, #mapForm')
+            .forEach(f => f.setAttribute('autocomplete', 'off'));
+        ['fMapAddr', 'gMapAddr', 'mAddr', 'gAddr', 'fMapLat', 'fMapLng', 'gMapLat', 'gMapLng', 'mLat', 'mLng'].forEach(id => {
+            const el = $g(id);
+            if (!el || el.dataset.noAutofill) return;
+            el.dataset.noAutofill = '1';
+            el.setAttribute('autocomplete', 'off');
+            el.setAttribute('autocorrect', 'off');
+            el.setAttribute('autocapitalize', 'off');
+            el.setAttribute('spellcheck', 'false');
+            el.setAttribute('data-form-type', 'other');
+            el.setAttribute('name', 'rr-' + id.toLowerCase());
+            if (/Addr$/.test(id)) {
+                // Chrome игнорирует autocomplete=off для адресов: readonly до первого фокуса
+                el.setAttribute('readonly', 'readonly');
+                el.addEventListener('focus', () => el.removeAttribute('readonly'), { once: true });
+            }
+        });
     }
 
     /* ---------- ПАПКА ОБЪЕКТА (slug) ---------- */
@@ -423,6 +514,7 @@
             desc: $g('gDesc').value.trim(),
             cat: cat,
             tags: tags,
+            address: $g('gAddr') ? $g('gAddr').value.trim() : '',
             folder: slug,
             images: images.slice()
         };
@@ -477,6 +569,9 @@
         $g('gDesc').value = p.desc || '';
         $g('gCat').value = p.cat || '';
         $g('gTags').value = (p.tags || []).join(', ');
+        mapTouched.clear();
+        addrTouched = !!p.address;
+        if ($g('gAddr')) $g('gAddr').value = p.address || deriveAddress(p.title) || '';
         images.forEach(dropPreview);
         images = (p.images || []).slice();
         folderTouched = true; // у существующего объекта папку не переименовываем автоматически
@@ -489,7 +584,7 @@
             cb.checked = !!marker;
             toggleGalleryMapFields(cb.checked);
             clearGalleryMapFields();
-            if (marker) fillGalleryMapFromMarker(marker);
+            if (marker) fillGalleryMapFromMarker(marker, p);
             else fillGalleryMapDefaults(p);
         }
         $g('galSaveBtn').textContent = 'Сохранить изменения';
@@ -504,7 +599,10 @@
         images.forEach(dropPreview);
         images = [];
         folderTouched = false;
+        addrTouched = false;
+        mapTouched.clear();
         if ($g('gFolder')) $g('gFolder').value = '';
+        if ($g('gAddr')) $g('gAddr').value = '';
         renderChips(); updateHints();
         const cb = $g('gMapLink'); if (cb) cb.checked = false;
         toggleGalleryMapFields(false); clearGalleryMapFields();
@@ -567,19 +665,52 @@
         const st = $g('gMapGeoStatus'); if (st) { st.textContent = ''; st.className = 'geo-status'; }
     }
 
-    function fillGalleryMapFromMarker(m) {
+    // из маркера берём только то, чего у объекта нет: координаты и тип
+    function fillGalleryMapFromMarker(m, p) {
         if (!m) return;
-        $g('gMapTitle').value = m.title || '';
-        $g('gMapDesc').value = m.desc || '';
         $g('gMapType').value = m.type || '';
-        $g('gMapAddr').value = m.address || '';
         $g('gMapLat').value = m.coords ? m.coords[0] : '';
         $g('gMapLng').value = m.coords ? m.coords[1] : '';
+        syncMapFromProject(p, m);
     }
 
-    function fillGalleryMapDefaults(p) {
-        if (!$g('gMapTitle').value.trim()) $g('gMapTitle').value = (p && p.title) || '';
-        if (!$g('gMapDesc').value.trim()) $g('gMapDesc').value = (p && p.desc) || '';
+    // заголовок/описание/адрес маркера всегда стягиваются с объекта,
+    // кроме полей, которые пользователь переписал вручную
+    function syncMapFromProject(p, marker) {
+        const cb = $g('gMapLink');
+        if (cb && !cb.checked) return;
+        const proj = p || gdata.projects.find(x => x.id === editingId) || null;
+        const title = $g('gTitle').value.trim() || (proj && proj.title) || '';
+        const desc = $g('gDesc').value.trim() || (proj && proj.desc) || '';
+        const addr = projectAddress(proj) || (marker && marker.address) || '';
+        if (!mapTouched.has('gMapTitle')) $g('gMapTitle').value = title;
+        if (!mapTouched.has('gMapDesc')) $g('gMapDesc').value = desc;
+        if (!mapTouched.has('gMapAddr')) $g('gMapAddr').value = addr;
+    }
+
+    function fillGalleryMapDefaults(p) { syncMapFromProject(p); }
+
+    async function autoGeocodeMarker() {
+        const cb = $g('gMapLink');
+        if (!cb || !cb.checked) return;
+        if ($g('gMapLat').value.trim() && $g('gMapLng').value.trim()) return;
+        const addr = $g('gMapAddr').value.trim();
+        const st = $g('gMapGeoStatus');
+        if (!addr || !window.RRGEO) return;
+        if (st) { st.textContent = 'Определяю координаты по адресу объекта…'; st.className = 'geo-status load'; }
+        try {
+            const r = await window.RRGEO.search(addr);
+            if (!r.list.length) {
+                if (st) { st.textContent = 'Адрес не нашёлся — нажми «📍 Найти» или вставь координаты из 2ГИС.'; st.className = 'geo-status err'; }
+                return;
+            }
+            const best = r.list[0];
+            $g('gMapLat').value = best.lat.toFixed(6);
+            $g('gMapLng').value = best.lng.toFixed(6);
+            if (st) { st.textContent = '✅ ' + (best.label || 'координаты подобраны') + ' — проверь точку на карте.'; st.className = 'geo-status ok'; }
+        } catch (e) {
+            if (st) { st.textContent = 'Поиск не удался — вставь координаты из 2ГИС.'; st.className = 'geo-status err'; }
+        }
     }
 
     function setupGalleryMapToggle() {
@@ -588,10 +719,7 @@
         mapToggleBound = true;
         cb.addEventListener('change', () => {
             toggleGalleryMapFields(cb.checked);
-            if (cb.checked) {
-                const p = gdata.projects.find(x => x.id === editingId) || { title: $g('gTitle').value.trim(), desc: $g('gDesc').value.trim() };
-                fillGalleryMapDefaults(p);
-            }
+            if (cb.checked) { syncMapFromProject(); autoGeocodeMarker(); }
         });
     }
 
@@ -1029,9 +1157,20 @@
         const form = $g('projectForm');
         if (form) form.addEventListener('submit', onSubmit);
 
+        injectAddressField();
+        killAutofill();
+
         const t = $g('gTitle');
         if (t) t.addEventListener('input', () => {
             if (!folderTouched) { $g('gFolder').value = slugify(t.value); remapFolder(); }
+            if (!addrTouched && $g('gAddr')) $g('gAddr').value = deriveAddress(t.value);
+            syncMapFromProject();
+        });
+        const d = $g('gDesc');
+        if (d) d.addEventListener('input', () => syncMapFromProject());
+        ['gMapTitle', 'gMapDesc', 'gMapAddr'].forEach(id => {
+            const el = $g(id);
+            if (el) el.addEventListener('input', () => mapTouched.add(id));
         });
         const f = $g('gFolder');
         if (f) f.addEventListener('input', () => { folderTouched = true; remapFolder(); });
