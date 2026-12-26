@@ -5,18 +5,17 @@
    ХРАНЕНИЕ ФОТО: <раздел>/gallery/<папка-объекта>/<файл>
    В JSON: путь относительный + "folder", "address", "area", "reviewId".
 
-   ПАПКА ОБЪЕКТА создаётся на диске в момент добавления фото или
-   сохранения объекта — НЕ на каждый символ названия (иначе Live
-   Server перезагружает страницу на каждом keystroke). Пустая
-   черновая папка при переименовании slug удаляется.
+   ПАПКА ОБЪЕКТА СОЗДАЁТСЯ ЯВНО:
+     • кнопка «📁 Создать папку» под полем folder;
+     • активна только когда заполнены ВСЕ 3 поля: название + адрес + площадь;
+     • пока папки нет — дропзона и кнопки добавления фото заблокированы;
+     • у существующих объектов папка подхватывается автоматически.
 
-   Сохранение объекта пишет сразу: JSON галереи, data/map.json и фото —
+   Сохранение пишет сразу: JSON галереи, data/map.json и фото —
    прямо в папку репозитория (Chrome/Edge) либо одним ZIP-пакетом.
    Маркер создаётся автоматически; есть массовая простановка маркеров.
 
-   ЗАНЯТОСТЬ ОТЗЫВОВ: владелец = объект галереи + его собственный маркер
-   (маркер наследует reviewId объекта). Чужим считается только отзыв,
-   привязанный к ДРУГОМУ объекту или маркеру другого объекта.
+   ЗАНЯТОСТЬ ОТЗЫВОВ: владелец = объект галереи + его собственный маркер.
    ============================================================ */
 (function () {
     'use strict';
@@ -46,7 +45,7 @@
     let images = [];
     const previews = new Map();
     const picked = new Map();
-    const writtenViaHandle = new Set();   // фото, уже лежащие на диске
+    const writtenViaHandle = new Set();
     let folderTouched = false;
     let migrationPlan = null;
     let zipStash = null;
@@ -140,10 +139,9 @@
         return mapData.find(m => m.gallery && m.gallery.section === sec && m.gallery.project === projectId) || null;
     }
 
-    /* ---------- ПАПКА ОБЪЕКТА НА ДИСКЕ ----------
-       Создаём только когда это действительно нужно (фото/сохранение):
-       создание каталога = изменение в рабочей папке = перезагрузка
-       Live Server, поэтому на каждый символ названия диск не трогаем. */
+    /* ---------- ПАПКА ОБЪЕКТА: ЯВНОЕ СОЗДАНИЕ ----------
+       Дропзона и кнопки приёма фото заблокированы, пока папка не создана.
+       Кнопка «Создать папку» активна только при заполненных трёх полях. */
     async function ensureFolderHandle(slug) {
         const hint = $g('folderStatus');
         const setHint = (text, kind) => {
@@ -153,14 +151,14 @@
         };
         if (!repoRoot || !slug || !directWrite) {
             folderHandle = null; folderSlug = null;
-            setHint(repoRoot ? '' : (directWrite ? 'Папка репозитория не выбрана — фото уйдут в ZIP-пакет.' : ''));
+            setHint(repoRoot ? '' : 'Папка репозитория не выбрана — фото уйдут в ZIP-пакет.');
             return false;
         }
         if (folderSlug === slug && folderHandle) {
             setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/', 'ok');
             return true;
         }
-        if (!(await rootPermission(false))) {
+        if (!(await rootPermission(true))) {
             folderHandle = null; folderSlug = null;
             setHint('Нет доступа к папке репозитория — нажми «📂 Выбрать папку».', 'err');
             return false;
@@ -171,7 +169,7 @@
             for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
             folderHandle = dir;
             folderSlug = slug;
-            setHint('📁 Папка создана на диске: ' + cfg().physRoot + GAL + slug + '/. Можешь кидать фото.', 'ok');
+            setHint('📁 Папка создана на диске: ' + cfg().physRoot + GAL + slug + '/. Теперь можно кидать фото.', 'ok');
             return true;
         } catch (e) {
             folderHandle = null; folderSlug = null;
@@ -180,8 +178,57 @@
         }
     }
 
-    // slug изменился: отпускаем handle и убираем пустую черновую папку
-    async function syncFolderRename(slug) {
+    async function createFolderNow() {
+        const slug = currentSlug();
+        if (!slug) { alert('Сначала введи название объекта.'); return; }
+        const btn = $g('rrCreateFolderBtn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Создаю…'; }
+        const ok = await ensureFolderHandle(slug);
+        if (btn) { btn.disabled = !ok; btn.textContent = ok ? '✔ Папка создана' : '📁 Создать папку'; }
+        updatePhotoZoneEnabled();
+        updateFolderCreateButton();
+    }
+
+    function updateFolderCreateButton() {
+        const btn = $g('rrCreateFolderBtn');
+        if (!btn) return;
+        if (folderHandle && folderSlug === currentSlug()) {
+            btn.disabled = true;
+            btn.textContent = '✔ Папка создана';
+            return;
+        }
+        const ok = formReadyForFolder();
+        btn.disabled = !ok;
+        btn.textContent = '📁 Создать папку';
+    }
+
+    function formReadyForFolder() {
+        const title = $g('gTitle') ? $g('gTitle').value.trim() : '';
+        const addr = $g('gAddr') ? $g('gAddr').value.trim() : '';
+        const areaVal = $g('gArea') ? parseArea($g('gArea').value) : null;
+        return !!title && !!addr && areaVal != null;
+    }
+
+    function updatePhotoZoneEnabled() {
+        const ready = !!(folderHandle && folderSlug === currentSlug()) || !directWrite || !repoRoot;
+        const dz = $g('dropzone');
+        if (dz) {
+            dz.classList.toggle('rr-disabled', !ready);
+            dz.style.pointerEvents = ready ? '' : 'none';
+        }
+        document.querySelectorAll('.photo-tools button').forEach(b => {
+            if (b.id === 'rrCreateFolderBtn') return;
+            b.disabled = !ready;
+        });
+        const hint = $g('dzHint');
+        if (hint) {
+            hint.textContent = ready
+                ? 'Папка готова. Перетащи фото (или целую папку) сюда — они лягут в ' + cfg().physRoot + GAL + currentSlug() + '/'
+                : 'Папка ещё не создана. Заполни название, адрес и площадь, затем нажми «📁 Создать папку» ниже.';
+        }
+    }
+
+    function syncFolderRename(slug) {
         const hint = $g('folderStatus');
         const setHint = (text, kind) => {
             if (!hint) return;
@@ -189,23 +236,36 @@
             hint.style.color = kind === 'ok' ? '#28a745' : kind === 'err' ? '#dc3545' : '';
         };
         if (folderHandle && folderSlug && folderSlug !== slug) {
+            // переименовали slug после того, как папку уже создали — отпускаем handle,
+            // пустая черновая папка убирается; новую создаст кнопка
             const old = folderSlug;
             folderHandle = null; folderSlug = null;
-            try {
-                if (repoRoot && directWrite && await rootPermission(false)) {
-                    const parts = (cfg().physRoot + GAL + old + '/').split('/').filter(Boolean);
-                    let dir = repoRoot;
-                    for (let i = 0; i < parts.length - 1; i++) dir = await dir.getDirectoryHandle(parts[i]);
-                    await dir.removeEntry(parts[parts.length - 1]); // упадёт, если папка не пуста — это ок
-                }
-            } catch (e) { /* в папке фото или она нужна — оставляем */ }
-        } else if (folderHandle && folderSlug === slug) {
-            setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/', 'ok');
-            return;
+            (async () => {
+                try {
+                    if (repoRoot && directWrite && await rootPermission(false)) {
+                        const parts = (cfg().physRoot + GAL + old + '/').split('/').filter(Boolean);
+                        let dir = repoRoot;
+                        for (let i = 0; i < parts.length - 1; i++) dir = await dir.getDirectoryHandle(parts[i]);
+                        await dir.removeEntry(parts[parts.length - 1]);
+                    }
+                } catch (e) { /* папка не пуста — оставляем */ }
+            })();
         }
-        setHint(images.length
-            ? '📁 Папка на диске: ' + cfg().physRoot + GAL + slug + '/ — новые фото дописываются сразу.'
-            : '📁 Папка ' + cfg().physRoot + GAL + slug + '/ создастся при добавлении фото или сохранении.');
+        if (folderHandle && folderSlug === slug) {
+            setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/', 'ok');
+        } else if (editingId != null) {
+            setHint('📁 Подхватываю существующую папку: ' + cfg().physRoot + GAL + slug + '/…');
+            ensureFolderHandle(slug).then(ok => {
+                if (ok) setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/', 'ok');
+                else setHint('Папка не найдена на диске — нажми «📁 Создать папку».', 'err');
+                updatePhotoZoneEnabled();
+                updateFolderCreateButton();
+            });
+        } else {
+            setHint('📁 Папка появится после нажатия «Создать папку».');
+        }
+        updatePhotoZoneEnabled();
+        updateFolderCreateButton();
     }
 
     async function writeIntoFolder(rel, file) {
@@ -222,6 +282,23 @@
             await w.close();
             return true;
         } catch (e) { return false; }
+    }
+
+    function injectFolderCreateButton() {
+        if ($g('rrCreateFolderBtn')) return;
+        const folder = $g('gFolder');
+        if (!folder) return;
+        const group = folder.closest('.form-group');
+        if (!group) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'rrCreateFolderBtn';
+        btn.className = 'btn btn-primary';
+        btn.style.marginTop = '10px';
+        btn.textContent = '📁 Создать папку';
+        btn.disabled = !formReadyForFolder();
+        btn.addEventListener('click', createFolderNow);
+        group.appendChild(btn);
     }
 
     /* ---------- ПЛОЩАДЬ ПОМЕЩЕНИЯ ---------- */
@@ -263,14 +340,12 @@
             areaTouched = false;
             const a = deriveArea($g('gTitle').value);
             $g('gArea').value = a == null ? '' : a;
+            updateFolderCreateButton();
         });
-        $g('gArea').addEventListener('input', () => { areaTouched = true; });
+        $g('gArea').addEventListener('input', () => { areaTouched = true; updateFolderCreateButton(); });
     }
 
-    /* ---------- ЗАНЯТОСТЬ ОТЗЫВОВ ----------
-       Владелец отзыва — это объект галереи ВМЕСТЕ со своим маркером:
-       маркер наследует reviewId объекта, поэтому его запись в индексе
-       не должна блокировать редактирование того же объекта. */
+    /* ---------- ЗАНЯТОСТЬ ОТЗЫВОВ ---------- */
     const usageKeyGallery = (sec, pid) => 'g:' + sec + ':' + pid;
     const usageKeyMap = id => 'm:' + id;
 
@@ -500,6 +575,7 @@
             '.rr-area-badge{background:rgba(74,144,226,.18);color:#9ecbff;}' +
             '.rr-opt-busy{color:#7a6a6c;}' +
             '.marker-report{font-size:12px;color:#999;margin-top:10px;max-height:190px;overflow-y:auto;line-height:1.7;}' +
+            '.dropzone.rr-disabled{opacity:.45;border-color:#333;background:#141414;}' +
             'select[size]{height:auto;padding:6px;}' +
             'select[size] option{padding:5px 6px;border-radius:4px;}' +
             '.rev-text::-webkit-scrollbar,.marker-report::-webkit-scrollbar,select[size]::-webkit-scrollbar{width:9px;}' +
@@ -677,9 +753,10 @@
         $g('gAddrFromTitle').addEventListener('click', () => {
             addrTouched = false;
             $g('gAddr').value = deriveAddress($g('gTitle').value);
+            updateFolderCreateButton();
             syncMapFromProject();
         });
-        $g('gAddr').addEventListener('input', () => { addrTouched = true; syncMapFromProject(); });
+        $g('gAddr').addEventListener('input', () => { addrTouched = true; updateFolderCreateButton(); syncMapFromProject(); });
     }
 
     function killAutofill() {
@@ -730,13 +807,11 @@
         images = next;
         renderChips();
         updateHints();
-        syncFolderRename(slug);   // диск не трогаем: только статус и уборка пустой черновой папки
+        syncFolderRename(slug);
     }
 
     function updateHints() {
         const c = cfg(), slug = currentSlug();
-        const hint = $g('dzHint');
-        if (hint) hint.textContent = 'Фото лягут в ' + c.physRoot + GAL + slug + '/ . Можно перетащить ЦЕЛУЮ ПАПКУ — подпапки сохранятся. Папка на диске создастся сама при добавлении фото или сохранении.';
         const path = $g('gFolderPath');
         if (path) path.textContent = c.physRoot + GAL + slug + '/';
         const cnt = $g('imgCount');
@@ -850,6 +925,12 @@
 
     async function intake(list) {
         const slug = currentSlug();
+        if (!folderHandle && folderSlug !== slug) {
+            if (directWrite && repoRoot) {
+                alert('Сначала создай папку объекта кнопкой «📁 Создать папку».');
+                return 0;
+            }
+        }
         let added = 0;
         list.sort((a, b) => natCompare(a.rel, b.rel));
         const writes = [];
@@ -866,8 +947,7 @@
             added++;
             writes.push({ path: p, rel: rel, file: file });
         });
-        // папка создаётся один раз здесь (первое фото), а не на каждый символ названия
-        if (writes.length && await ensureFolderHandle(slug)) {
+        if (writes.length && folderHandle && folderSlug === slug) {
             const results = await Promise.all(writes.map(w => writeIntoFolder(w.rel, w.file)));
             results.forEach((ok, i) => { if (ok) writtenViaHandle.add(writes[i].path); });
             const written = results.filter(Boolean).length;
@@ -1032,6 +1112,12 @@
         const busy = gdata.projects.find(p => p.id !== editingId && (p.folder || folderOf((p.images || [])[0] || '')) === slug);
         if (busy && !confirm('Папка «' + slug + '» уже занята проектом #' + busy.id + ' «' + busy.title + '». Всё равно сохранить?')) { if (saveBtn) saveBtn.disabled = false; return; }
 
+        if (!formReadyForFolder()) {
+            alert('Для сохранения объекта должны быть заполнены: название, адрес и площадь.');
+            if (saveBtn) saveBtn.disabled = false;
+            return;
+        }
+
         const tags = $g('gTags').value.split(',').map(s => s.trim()).filter(Boolean);
         const obj = {
             title: $g('gTitle').value.trim(),
@@ -1080,7 +1166,7 @@
 
         let report;
         try {
-            await ensureFolderHandle(slug);   // папка появляется один раз здесь, а не при наборе названия
+            if (!folderHandle || folderSlug !== slug) await ensureFolderHandle(slug);
             report = await persistObject(mapSynced);
         } catch (err) {
             report = '⚠️ Файлы записать не удалось: ' + (err.message || err) +
@@ -1119,7 +1205,7 @@
         folderTouched = true;
         $g('gFolder').value = p.folder || folderOf((p.images || [])[0] || '') || slugify(p.title) || ('object-' + p.id);
         renderChips(); updateHints();
-        syncFolderRename($g('gFolder').value);   // без создания каталога: он уже есть у сохранённого объекта
+        syncFolderRename($g('gFolder').value);
 
         const marker = markerFor(section, id);
         linkedReviewId = p.reviewId != null ? p.reviewId : (marker && marker.reviewId != null ? marker.reviewId : null);
@@ -1137,6 +1223,7 @@
         }
         $g('galSaveBtn').textContent = 'Сохранить изменения';
         $g('galCancelBtn').classList.remove('hidden');
+        updateFolderCreateButton();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1164,6 +1251,8 @@
         clearGalleryMapFields();
         if ($g('galSaveBtn')) $g('galSaveBtn').textContent = 'Добавить проект';
         if ($g('galCancelBtn')) $g('galCancelBtn').classList.add('hidden');
+        updateFolderCreateButton();
+        updatePhotoZoneEnabled();
     }
 
     function delProject(id) {
@@ -1894,7 +1983,7 @@
         if (msg) { el.textContent = msg; el.style.color = cls === 'err' ? '#f5a623' : ''; return; }
         if (!fsSupported()) { el.textContent = 'Браузер без прямой записи (нужен Chrome/Edge) — сохраняем одним ZIP-пакетом.'; return; }
         el.textContent = repoRoot
-            ? 'Папка репозитория: ' + repoRoot.name + (directWrite ? ' — запись включена. Папка объекта создаётся при добавлении фото или сохранении.' : ' — запись выключена, отдаём ZIP.')
+            ? 'Папка репозитория: ' + repoRoot.name + (directWrite ? ' — запись включена. Папка объекта создаётся кнопкой «📁 Создать папку».' : ' — запись выключена, отдаём ZIP.')
             : 'Папка не выбрана — после сохранения скачивается ZIP-пакет (фото + оба JSON).';
     }
 
@@ -1911,8 +2000,9 @@
             try { await idbSet(IDB_KEY, h); } catch (e) { }
             updateStoreStatus(ok ? '' : 'Папка выбрана, но доступ не подтверждён — нажми кнопку ещё раз.', ok ? '' : 'err');
             if (ok) {
-                alert('Готово. Теперь:\n• папка объекта создаётся сама при добавлении фото или сохранении;\n• фото кладутся в неё сразу при перетаскивании;\n• JSON и map.json пишутся прямо в репозиторий.\n\nВажно: Live Server перезагружает страницу при записи файлов — это нормально и происходит только в момент сохранения/добавления фото, не при наборе текста.');
-                syncFolderRename(currentSlug());
+                alert('Готово. Теперь:\n• заполни название, адрес и площадь;\n• нажми «📁 Создать папку» — она появится на диске;\n• потом кидай фото в дропзону — они лягут в папку;\n• JSON и map.json пишутся прямо в репозиторий.');
+                updateFolderCreateButton();
+                updatePhotoZoneEnabled();
             }
         } catch (e) {
             if (e && e.name === 'AbortError') return;
@@ -1936,7 +2026,7 @@
         if (repoRoot && directWrite && await rootPermission(false)) {
             let n = 0;
             for (const [p, f] of picked) {
-                if (writtenViaHandle.has(p)) continue;   // уже лежит на диске после drag&drop
+                if (writtenViaHandle.has(p)) continue;
                 const parts = (cfg().physRoot + p).split('/').filter(Boolean);
                 let dir = repoRoot;
                 try {
@@ -1991,8 +2081,8 @@
         box.innerHTML =
             '<h3>💾 Автосохранение объекта и маркера</h3>' +
             '<p>После сохранения проекта всё пишется само: JSON галереи, <code>data/map.json</code> и фото. ' +
-            'Папка объекта <code>&lt;раздел&gt;/gallery/&lt;папка&gt;/</code> создаётся на диске в момент добавления фото или сохранения — ' +
-            'при наборе названия диск не трогаем, чтобы Live Server не перезагружал страницу.</p>' +
+            'Папка объекта создаётся кнопкой «📁 Создать папку» (станет активной, когда заполнишь название, адрес и площадь). ' +
+            'После создания папки можно кидать фото — они лягут в неё сразу.</p>' +
             '<button type="button" class="btn btn-primary" id="rrPickRoot">📂 Выбрать папку репозитория</button>' +
             '<button type="button" class="btn btn-secondary" id="rrPackBtn">📦 Скачать пакет (фото + JSON + карта)</button>' +
             '<button type="button" class="btn btn-success" id="rrAllMarkersBtn">📍 Маркеры для всех объектов</button>' +
@@ -2006,7 +2096,7 @@
         $g('rrPickRoot').addEventListener('click', pickRepoRoot);
         $g('rrPackBtn').addEventListener('click', downloadGalleryPackage);
         $g('rrAllMarkersBtn').addEventListener('click', makeMarkersForAll);
-        $g('rrDirectWrite').addEventListener('change', e => { directWrite = e.target.checked; updateStoreStatus(); });
+        $g('rrDirectWrite').addEventListener('change', e => { directWrite = e.target.checked; updateStoreStatus(); updateFolderCreateButton(); updatePhotoZoneEnabled(); });
         updateStoreStatus();
     }
 
@@ -2042,17 +2132,27 @@
     function init() {
         const dz = $g('dropzone'), fp = $g('filePick'), fol = $g('folderPick');
         if (dz) {
-            dz.addEventListener('click', () => { if (fp) fp.click(); });
+            dz.addEventListener('click', () => {
+                if (!folderHandle && directWrite && repoRoot) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); return; }
+                if (fp) fp.click();
+            });
             ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
             ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
             dz.addEventListener('drop', async e => {
                 e.preventDefault();
+                if (!folderHandle && directWrite && repoRoot) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); return; }
                 try { await intakeDataTransfer(e.dataTransfer); }
                 catch (err) { alert('Не удалось прочитать папку: ' + err.message + '\nПопробуй кнопку «📁 Выбрать папку».'); }
             });
         }
-        if (fp) fp.addEventListener('change', e => { intakePlain(e.target.files); fp.value = ''; });
-        if (fol) fol.addEventListener('change', e => { intakeFolderInput(e.target.files); fol.value = ''; });
+        if (fp) fp.addEventListener('change', e => {
+            if (!folderHandle && directWrite && repoRoot) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); fp.value = ''; return; }
+            intakePlain(e.target.files); fp.value = '';
+        });
+        if (fol) fol.addEventListener('change', e => {
+            if (!folderHandle && directWrite && repoRoot) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); fol.value = ''; return; }
+            intakeFolderInput(e.target.files); fol.value = '';
+        });
 
         const form = $g('projectForm');
         if (form) form.addEventListener('submit', onSubmit);
@@ -2060,6 +2160,7 @@
         injectAreaField();
         injectAddressField();
         injectFolderStatus();
+        injectFolderCreateButton();
         injectReviewBlock();
         injectUsageFilter();
         killAutofill();
@@ -2070,6 +2171,7 @@
             if (!addrTouched && $g('gAddr')) $g('gAddr').value = deriveAddress(t.value);
             if (!areaTouched && $g('gArea')) { const a = deriveArea(t.value); $g('gArea').value = a == null ? '' : a; }
             syncMapFromProject();
+            updateFolderCreateButton();
         });
         const d = $g('gDesc');
         if (d) d.addEventListener('input', () => syncMapFromProject());
@@ -2091,6 +2193,9 @@
         loadReviewsCache();
         const cbInit = $g('gMapLink');
         if (cbInit && !editingId) { cbInit.checked = mapDefaultOn(); toggleGalleryMapFields(cbInit.checked); }
+
+        updateFolderCreateButton();
+        updatePhotoZoneEnabled();
 
         const afterInline = () => {
             upgradeMapReviewPicker();
