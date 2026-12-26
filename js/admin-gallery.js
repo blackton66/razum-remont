@@ -11,6 +11,10 @@
    Сохранение объекта пишет сразу: JSON галереи, data/map.json и фото —
    прямо в папку репозитория (Chrome/Edge) либо одним ZIP-пакетом.
    Маркер создаётся автоматически; есть массовая простановка маркеров.
+
+   ЗАНЯТОСТЬ ОТЗЫВОВ: владелец = объект галереи + его собственный маркер
+   (маркер наследует reviewId объекта). Чужим считается только отзыв,
+   привязанный к ДРУГОМУ объекту или маркеру другого объекта.
    ============================================================ */
 (function () {
     'use strict';
@@ -58,7 +62,6 @@
     const reviewUsage = new Map();
     let onlyFree = false;
     let usageTimer = null;
-    // handle папки объекта на диске — создаётся автоматически
     let folderHandle = null;
     let folderSlug = null;
 
@@ -135,9 +138,6 @@
     }
 
     /* ---------- АВТОСОЗДАНИЕ ПАПКИ НА ДИСКЕ ---------- */
-    // Пытаемся получить handle папки <раздел>/gallery/<slug>/.
-    // Если корень не выбран или доступ не выдан — молча пропускаем,
-    // фото уйдут через ZIP-пакет при сохранении.
     async function ensureFolderHandle(slug) {
         const hint = $g('folderStatus');
         const setHint = (text, kind) => {
@@ -172,7 +172,6 @@
         }
     }
 
-    // Записать файл в текущую папку объекта. Возвращает true при успехе.
     async function writeIntoFolder(rel, file) {
         if (!folderHandle || !file) return false;
         try {
@@ -232,11 +231,33 @@
         $g('gArea').addEventListener('input', () => { areaTouched = true; });
     }
 
-    /* ---------- ЗАНЯТОСТЬ ОТЗЫВОВ ---------- */
+    /* ---------- ЗАНЯТОСТЬ ОТЗЫВОВ ----------
+       Владелец отзыва — это объект галереи ВМЕСТЕ со своим маркером:
+       маркер наследует reviewId объекта, поэтому его запись в индексе
+       не должна блокировать редактирование того же объекта. */
     const usageKeyGallery = (sec, pid) => 'g:' + sec + ':' + pid;
     const usageKeyMap = id => 'm:' + id;
-    const galleryOwnerKey = () => usageKeyGallery(section, editingId != null ? editingId : 'new');
-    const mapOwnerKey = () => usageKeyMap((typeof mapEditingId !== 'undefined' && mapEditingId != null) ? mapEditingId : 'new');
+
+    function ownerKeysGallery() {
+        const keys = new Set([usageKeyGallery(section, editingId != null ? editingId : 'new')]);
+        if (editingId != null) {
+            const m = markerFor(section, editingId);
+            if (m) keys.add(usageKeyMap(m.id));
+        }
+        return keys;
+    }
+
+    function ownerKeysMap() {
+        const id = (typeof mapEditingId !== 'undefined' && mapEditingId != null) ? mapEditingId : null;
+        const keys = new Set([usageKeyMap(id != null ? id : 'new')]);
+        if (id != null && typeof mapData !== 'undefined') {
+            const m = mapData.find(x => x.id === id);
+            if (m && m.gallery && m.gallery.section && m.gallery.project != null) {
+                keys.add(usageKeyGallery(m.gallery.section, m.gallery.project));
+            }
+        }
+        return keys;
+    }
 
     function rebuildUsageIndex() {
         reviewUsage.clear();
@@ -261,8 +282,9 @@
         }
     }
     const usageOf = rid => (rid == null ? [] : (reviewUsage.get(String(rid)) || []));
-    const usedByOther = (rid, ownerKey) => usageOf(rid).some(e => e.key !== ownerKey);
-    const usageText = rid => usageOf(rid).map(e => e.label).join('; ');
+    const usedByOther = (rid, ownerKeys) => usageOf(rid).some(e => !ownerKeys.has(e.key));
+    const usageTextOther = (rid, ownerKeys) => usageOf(rid).filter(e => !ownerKeys.has(e.key)).map(e => e.label).join('; ');
+    const usageTextAll = rid => usageOf(rid).map(e => e.label).join('; ');
 
     function refreshUsage() {
         clearTimeout(usageTimer);
@@ -309,7 +331,7 @@
                     line.className = 'rr-usage-line';
                     info.appendChild(line);
                 }
-                line.textContent = busy ? 'Используется: ' + usageText(rid) : 'Нигде не используется — можно привязать к объекту или маркеру.';
+                line.textContent = busy ? 'Используется: ' + usageTextAll(rid) : 'Нигде не используется — можно привязать к объекту или маркеру.';
                 line.classList.toggle('busy', busy);
             }
             row.classList.toggle('rr-hidden-by-filter', onlyFree && busy);
@@ -358,16 +380,17 @@
             ' · ' + '★'.repeat(Math.max(1, Math.min(5, r.stars || 5))) +
             (r.date ? ' · ' + r.date : '');
     }
-    function reviewCardHTML(r, ownerKey) {
+    function reviewCardHTML(r, ownerKeys) {
         if (!r) return '<div class="rev-empty">Отзыв не выбран. Найди по имени, услуге или тексту — здесь появится полный текст, чтобы было понятно, что за отзыв.</div>';
         const cat = r.category || '';
         const use = usageOf(r.id);
-        const busy = use.some(e => e.key !== ownerKey);
-        const mine = use.filter(e => e.key === ownerKey);
-        return (busy
-                ? '<div class="rev-busy">🔒 Отзыв уже используется: ' + esc(use.map(e => e.label).join('; ')) +
+        const foreign = use.filter(e => !ownerKeys.has(e.key));
+        const mine = use.filter(e => ownerKeys.has(e.key));
+        return (foreign.length
+                ? '<div class="rev-busy">🔒 Отзыв уже используется: ' + esc(foreign.map(e => e.label).join('; ')) +
                   '. Повторно привязать нельзя — выбери свободный или сначала освободи связь.</div>'
-                : (mine.length ? '<div class="rev-mine">✔ Отзыв закреплён за этим объектом.</div>' : '')) +
+                : (mine.length ? '<div class="rev-mine">✔ Отзыв закреплён за этим объектом' +
+                    (mine.some(e => e.kind === 'map') ? ' и его маркером на карте' : '') + '.</div>' : '')) +
             '<div class="rev-head"><b>' + esc(r.name || '') + '</b>' +
             '<span class="rev-stars">' + '★'.repeat(Math.max(1, Math.min(5, r.stars || 5))) + '</span>' +
             (cat ? '<span class="rev-badge ' + esc(cat) + '">' + esc(reviewCatName(cat)) + '</span>' : '') +
@@ -376,7 +399,7 @@
             '<div class="rev-text">' + esc(r.text || '') + '</div>' +
             '<div class="rev-foot"><a href="reviews.html" target="_blank">Открыть страницу отзывов</a><span>отзыв #' + r.id + '</span></div>';
     }
-    function fillReviewSelect(sel, filter, keepValue, ownerKey) {
+    function fillReviewSelect(sel, filter, keepValue, ownerKeys) {
         if (!sel) return;
         const cur = String(keepValue == null ? sel.value : keepValue);
         const q = String(filter || '').trim().toLowerCase();
@@ -390,12 +413,14 @@
                 const o = document.createElement('option');
                 o.value = String(r.id);
                 const use = usageOf(r.id);
-                const busy = use.some(e => e.key !== ownerKey);
+                const foreign = use.filter(e => !ownerKeys.has(e.key));
+                const mine = use.filter(e => ownerKeys.has(e.key));
                 o.textContent = reviewLabel(r) + (use.length
-                    ? (busy ? ' · 🔒 занят: ' + use.map(e => e.label).join('; ') : ' · ✔ используется здесь')
+                    ? (foreign.length ? ' · 🔒 занят: ' + foreign.map(e => e.label).join('; ')
+                                      : ' · ✔ используется здесь')
                     : '');
-                o.disabled = busy;
-                if (busy) o.classList.add('rr-opt-busy');
+                o.disabled = foreign.length > 0;
+                if (foreign.length) o.classList.add('rr-opt-busy');
                 sel.appendChild(o);
             });
         if (cur && !Array.from(sel.options).some(o => o.value === cur)) {
@@ -466,31 +491,32 @@
             '<div class="rev-card" id="gRevCard"></div>';
         anchor.parentNode.insertBefore(box, anchor.nextSibling);
 
-        $g('gRevSearch').addEventListener('input', e => fillReviewSelect($g('gRevPick'), e.target.value, linkedReviewId, galleryOwnerKey()));
+        $g('gRevSearch').addEventListener('input', e => fillReviewSelect($g('gRevPick'), e.target.value, linkedReviewId, ownerKeysGallery()));
         $g('gRevPick').addEventListener('change', e => {
             const val = e.target.value ? parseInt(e.target.value, 10) : null;
-            if (val != null && usedByOther(val, galleryOwnerKey())) {
-                alert('Отзыв #' + val + ' уже используется: ' + usageText(val) + '.\nПовторно привязать нельзя.');
+            if (val != null && usedByOther(val, ownerKeysGallery())) {
+                alert('Отзыв #' + val + ' уже используется: ' + usageTextOther(val, ownerKeysGallery()) + '.\nПовторно привязать нельзя.');
                 e.target.value = linkedReviewId != null ? String(linkedReviewId) : '';
                 return;
             }
             linkedReviewId = val;
-            $g('gRevCard').innerHTML = reviewCardHTML(reviewById(linkedReviewId), galleryOwnerKey());
+            $g('gRevCard').innerHTML = reviewCardHTML(reviewById(linkedReviewId), ownerKeysGallery());
         });
         $g('gRevClear').addEventListener('click', () => {
             linkedReviewId = null;
             $g('gRevPick').value = '';
-            $g('gRevCard').innerHTML = reviewCardHTML(null, galleryOwnerKey());
+            $g('gRevCard').innerHTML = reviewCardHTML(null, ownerKeysGallery());
             refreshUsage();
         });
         refreshReviewUI();
     }
 
     function refreshReviewUI() {
+        const keys = ownerKeysGallery();
         const pick = $g('gRevPick');
         if (pick) {
-            fillReviewSelect(pick, $g('gRevSearch') ? $g('gRevSearch').value : '', linkedReviewId, galleryOwnerKey());
-            $g('gRevCard').innerHTML = reviewCardHTML(reviewById(linkedReviewId), galleryOwnerKey());
+            fillReviewSelect(pick, $g('gRevSearch') ? $g('gRevSearch').value : '', linkedReviewId, keys);
+            $g('gRevCard').innerHTML = reviewCardHTML(reviewById(linkedReviewId), keys);
         }
         const mSel = $g('mReview');
         if (mSel && mSel.dataset.revEnhanced && typeof window.populateReviewSelect === 'function') window.populateReviewSelect();
@@ -517,17 +543,17 @@
         group.appendChild(card);
 
         const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
-        const render = () => { card.innerHTML = reviewCardHTML(reviewById(desc.get.call(sel)), mapOwnerKey()); };
+        const render = () => { card.innerHTML = reviewCardHTML(reviewById(desc.get.call(sel)), ownerKeysMap()); };
         Object.defineProperty(sel, 'value', {
             configurable: true,
             get() { return desc.get.call(sel); },
             set(v) { desc.set.call(sel, String(v == null ? '' : v)); render(); }
         });
-        search.addEventListener('input', () => { fillReviewSelect(sel, search.value, desc.get.call(sel), mapOwnerKey()); render(); });
+        search.addEventListener('input', () => { fillReviewSelect(sel, search.value, desc.get.call(sel), ownerKeysMap()); render(); });
         sel.addEventListener('change', render);
 
         window.populateReviewSelect = function () {
-            fillReviewSelect(sel, search.value, desc.get.call(sel), mapOwnerKey());
+            fillReviewSelect(sel, search.value, desc.get.call(sel), ownerKeysMap());
             render();
         };
         window.populateReviewSelect();
@@ -536,10 +562,10 @@
         const mf = $g('mapForm');
         if (mf) mf.addEventListener('submit', e => {
             const val = desc.get.call(sel);
-            if (val && usedByOther(val, mapOwnerKey())) {
+            if (val && usedByOther(val, ownerKeysMap())) {
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                alert('Отзыв #' + val + ' уже используется: ' + usageText(val) + '.\nВыбери свободный отзыв или сними привязку.');
+                alert('Отзыв #' + val + ' уже используется: ' + usageTextOther(val, ownerKeysMap()) + '.\nВыбери свободный отзыв или сними привязку.');
                 return;
             }
             refreshUsage();
@@ -788,7 +814,7 @@
 
     function intake(list) {
         const slug = currentSlug();
-        let added = 0, written = 0;
+        let added = 0;
         list.sort((a, b) => natCompare(a.rel, b.rel));
         const writes = [];
         list.forEach(item => {
@@ -804,11 +830,10 @@
             added++;
             writes.push({ rel: rel, file: file });
         });
-        // если папка уже создана на диске — пишем сразу, не дожидаясь «Сохранить»
         if (writes.length && folderHandle && folderSlug === slug) {
             Promise.all(writes.map(w => writeIntoFolder(w.rel, w.file)))
                 .then(results => {
-                    written = results.filter(Boolean).length;
+                    const written = results.filter(Boolean).length;
                     const st = $g('folderStatus');
                     if (st && written > 0) {
                         st.textContent = '✅ Записано ' + written + ' из ' + writes.length + ' фото прямо в папку на диске.';
@@ -959,8 +984,9 @@
         const saveBtn = $g('galSaveBtn');
         if (saveBtn) { if (saveBtn.disabled) return; saveBtn.disabled = true; }
 
-        if (linkedReviewId != null && usedByOther(linkedReviewId, galleryOwnerKey())) {
-            alert('Отзыв #' + linkedReviewId + ' уже используется: ' + usageText(linkedReviewId) +
+        const keys = ownerKeysGallery();
+        if (linkedReviewId != null && usedByOther(linkedReviewId, keys)) {
+            alert('Отзыв #' + linkedReviewId + ' уже используется: ' + usageTextOther(linkedReviewId, keys) +
                 '.\nПовторно привязать нельзя — выбери свободный отзыв или освободи связь.');
             if (saveBtn) saveBtn.disabled = false;
             return;
@@ -1056,8 +1082,6 @@
         folderTouched = true;
         $g('gFolder').value = p.folder || folderOf((p.images || [])[0] || '') || slugify(p.title) || ('object-' + p.id);
         renderChips(); updateHints();
-
-        // при редактировании существующего — папка уже есть, но на всякий случай убеждаемся
         ensureFolderHandle($g('gFolder').value);
 
         const marker = markerFor(section, id);
@@ -1850,7 +1874,6 @@
             updateStoreStatus(ok ? '' : 'Папка выбрана, но доступ не подтверждён — нажми кнопку ещё раз.', ok ? '' : 'err');
             if (ok) {
                 alert('Готово. Теперь:\n• папка объекта создаётся на диске автоматически при открытии формы;\n• фото кладутся в неё сразу при перетаскивании;\n• JSON и map.json пишутся прямо в репозиторий.');
-                // если сейчас открыта форма нового объекта — сразу создаём папку
                 const slug = $g('gFolder') ? $g('gFolder').value.trim() : '';
                 if (slug) ensureFolderHandle(slug);
             }
@@ -1875,7 +1898,6 @@
         const pins = mapSnapshot ? mapSnapshot.length : 0;
         if (repoRoot && directWrite && await rootPermission(false)) {
             let n = 0;
-            // если фото ещё не записаны через folderHandle — дописываем сейчас
             for (const [p, f] of picked) {
                 const parts = (cfg().physRoot + p).split('/').filter(Boolean);
                 let dir = repoRoot;
@@ -1967,7 +1989,6 @@
         window.delMapMarker = wrapped;
     }
 
-    // Инжектим статус-строку под «Папкой объекта», чтобы видеть состояние на диске
     function injectFolderStatus() {
         if ($g('folderStatus')) return;
         const folderGroup = $g('gFolder');

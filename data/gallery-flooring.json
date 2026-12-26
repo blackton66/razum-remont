@@ -23,7 +23,7 @@
         "Фанера",
         "Ламинат"
       ],
-      "address": "Шейкмана 108",
+      "address": "Екатеринбург. улица Шейкмана 108",
       "reviewId": null,
       "folder": "kvartira-sheykmana-108-53mkv",
       "images": [
@@ -34,7 +34,7 @@
     },
     {
       "id": 1,
-      "title": "Частный дом в КП Алые Паруса 75 м²",
+      "title": "Частный дом в КП Алые Паруса",
       "desc": "Укладка ламината Tarkett бесшовным способом. Монтаж фальш стены у лестницы.",
       "cat": "laminate",
       "tags": [
@@ -49,11 +49,13 @@
         "gallery/chastnyy-dom-v-kp-alye-parusa-75-m2/20180208_134855.jpg"
       ],
       "folder": "chastnyy-dom-v-kp-alye-parusa-75-m2",
-      "address": "КП Алые Паруса"
+      "address": "пос. Растущий, КП Алые Паруса",
+      "area": 75,
+      "reviewId": null
     },
     {
       "id": 2,
-      "title": "Офисное помещение 25 м². Улица Тургеньева 22",
+      "title": "Офисное помещение",
       "desc": "Укладка недорогого ламината и монтаж пластикового плинтуса.",
       "cat": "laminate",
       "tags": [
@@ -64,7 +66,9 @@
         "gallery/ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22/20180417_183032.jpg"
       ],
       "folder": "ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22",
-      "address": "Екатеринбург, улица Тургеньева, 22"
+      "address": "Екатеринбург, улица Тургеньева, 22",
+      "area": 25,
+      "reviewId": null
     },
     {
       "id": 3,
