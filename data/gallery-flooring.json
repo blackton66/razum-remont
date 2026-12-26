@@ -16,20 +16,21 @@
   "projects": [
     {
       "id": 13,
-      "title": "Квартира. Шейкмана 108. 53мкв",
+      "title": "Квартира",
       "desc": "По все квартире укладка фанеры 12мм, протяжка. Укладка ламината.",
       "cat": "laminate",
       "tags": [
         "Фанера",
         "Ламинат"
       ],
-      "address": "",
-      "reviewId": 84,
+      "address": "Шейкмана 108",
+      "reviewId": null,
       "folder": "kvartira-sheykmana-108-53mkv",
       "images": [
         "gallery/kvartira-sheykmana-108-53mkv/20181205_144612.jpg",
         "gallery/kvartira-sheykmana-108-53mkv/20181206_175445.jpg"
-      ]
+      ],
+      "area": 53
     },
     {
       "id": 1,
