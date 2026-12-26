@@ -5,8 +5,10 @@
    ХРАНЕНИЕ ФОТО: <раздел>/gallery/<папка-объекта>/<файл>
    В JSON: путь относительный + "folder", "address", "area", "reviewId".
 
-   ПАПКА АВТОСОЗДАЁТСЯ на диске сразу при открытии формы нового объекта
-   (и при смене slug): перетащил файлы — они легли в правильную папку.
+   ПАПКА ОБЪЕКТА создаётся на диске в момент добавления фото или
+   сохранения объекта — НЕ на каждый символ названия (иначе Live
+   Server перезагружает страницу на каждом keystroke). Пустая
+   черновая папка при переименовании slug удаляется.
 
    Сохранение объекта пишет сразу: JSON галереи, data/map.json и фото —
    прямо в папку репозитория (Chrome/Edge) либо одним ZIP-пакетом.
@@ -44,6 +46,7 @@
     let images = [];
     const previews = new Map();
     const picked = new Map();
+    const writtenViaHandle = new Set();   // фото, уже лежащие на диске
     let folderTouched = false;
     let migrationPlan = null;
     let zipStash = null;
@@ -137,7 +140,10 @@
         return mapData.find(m => m.gallery && m.gallery.section === sec && m.gallery.project === projectId) || null;
     }
 
-    /* ---------- АВТОСОЗДАНИЕ ПАПКИ НА ДИСКЕ ---------- */
+    /* ---------- ПАПКА ОБЪЕКТА НА ДИСКЕ ----------
+       Создаём только когда это действительно нужно (фото/сохранение):
+       создание каталога = изменение в рабочей папке = перезагрузка
+       Live Server, поэтому на каждый символ названия диск не трогаем. */
     async function ensureFolderHandle(slug) {
         const hint = $g('folderStatus');
         const setHint = (text, kind) => {
@@ -147,17 +153,17 @@
         };
         if (!repoRoot || !slug || !directWrite) {
             folderHandle = null; folderSlug = null;
-            setHint(repoRoot ? '' : (directWrite ? 'Папка репозитория не выбрана — папка объекта не создана.' : ''));
-            return;
+            setHint(repoRoot ? '' : (directWrite ? 'Папка репозитория не выбрана — фото уйдут в ZIP-пакет.' : ''));
+            return false;
         }
         if (folderSlug === slug && folderHandle) {
             setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/', 'ok');
-            return;
+            return true;
         }
         if (!(await rootPermission(false))) {
             folderHandle = null; folderSlug = null;
             setHint('Нет доступа к папке репозитория — нажми «📂 Выбрать папку».', 'err');
-            return;
+            return false;
         }
         try {
             const parts = (cfg().physRoot + GAL + slug + '/').split('/').filter(Boolean);
@@ -165,11 +171,41 @@
             for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
             folderHandle = dir;
             folderSlug = slug;
-            setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/. Можешь сразу кидать фото.', 'ok');
+            setHint('📁 Папка создана на диске: ' + cfg().physRoot + GAL + slug + '/. Можешь кидать фото.', 'ok');
+            return true;
         } catch (e) {
             folderHandle = null; folderSlug = null;
             setHint('Не удалось создать папку: ' + (e.message || e), 'err');
+            return false;
         }
+    }
+
+    // slug изменился: отпускаем handle и убираем пустую черновую папку
+    async function syncFolderRename(slug) {
+        const hint = $g('folderStatus');
+        const setHint = (text, kind) => {
+            if (!hint) return;
+            hint.textContent = text || '';
+            hint.style.color = kind === 'ok' ? '#28a745' : kind === 'err' ? '#dc3545' : '';
+        };
+        if (folderHandle && folderSlug && folderSlug !== slug) {
+            const old = folderSlug;
+            folderHandle = null; folderSlug = null;
+            try {
+                if (repoRoot && directWrite && await rootPermission(false)) {
+                    const parts = (cfg().physRoot + GAL + old + '/').split('/').filter(Boolean);
+                    let dir = repoRoot;
+                    for (let i = 0; i < parts.length - 1; i++) dir = await dir.getDirectoryHandle(parts[i]);
+                    await dir.removeEntry(parts[parts.length - 1]); // упадёт, если папка не пуста — это ок
+                }
+            } catch (e) { /* в папке фото или она нужна — оставляем */ }
+        } else if (folderHandle && folderSlug === slug) {
+            setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/', 'ok');
+            return;
+        }
+        setHint(images.length
+            ? '📁 Папка на диске: ' + cfg().physRoot + GAL + slug + '/ — новые фото дописываются сразу.'
+            : '📁 Папка ' + cfg().physRoot + GAL + slug + '/ создастся при добавлении фото или сохранении.');
     }
 
     async function writeIntoFolder(rel, file) {
@@ -694,13 +730,13 @@
         images = next;
         renderChips();
         updateHints();
-        ensureFolderHandle(slug);
+        syncFolderRename(slug);   // диск не трогаем: только статус и уборка пустой черновой папки
     }
 
     function updateHints() {
         const c = cfg(), slug = currentSlug();
         const hint = $g('dzHint');
-        if (hint) hint.textContent = 'Фото лягут в ' + c.physRoot + GAL + slug + '/ . Можно перетащить ЦЕЛУЮ ПАПКУ — подпапки сохранятся. При подключённой папке репозитория папка объекта создаётся автоматически, иначе уйдут в ZIP-пакет.';
+        if (hint) hint.textContent = 'Фото лягут в ' + c.physRoot + GAL + slug + '/ . Можно перетащить ЦЕЛУЮ ПАПКУ — подпапки сохранятся. Папка на диске создастся сама при добавлении фото или сохранении.';
         const path = $g('gFolderPath');
         if (path) path.textContent = c.physRoot + GAL + slug + '/';
         const cnt = $g('imgCount');
@@ -812,7 +848,7 @@
     /* ---------- ПРИЁМ ФОТО ---------- */
     const isImage = f => (f.type && f.type.indexOf('image/') === 0) || IMG_EXT.test(f.name || '');
 
-    function intake(list) {
+    async function intake(list) {
         const slug = currentSlug();
         let added = 0;
         list.sort((a, b) => natCompare(a.rel, b.rel));
@@ -828,18 +864,18 @@
             previews.set(p, URL.createObjectURL(file));
             picked.set(p, file);
             added++;
-            writes.push({ rel: rel, file: file });
+            writes.push({ path: p, rel: rel, file: file });
         });
-        if (writes.length && folderHandle && folderSlug === slug) {
-            Promise.all(writes.map(w => writeIntoFolder(w.rel, w.file)))
-                .then(results => {
-                    const written = results.filter(Boolean).length;
-                    const st = $g('folderStatus');
-                    if (st && written > 0) {
-                        st.textContent = '✅ Записано ' + written + ' из ' + writes.length + ' фото прямо в папку на диске.';
-                        st.style.color = '#28a745';
-                    }
-                });
+        // папка создаётся один раз здесь (первое фото), а не на каждый символ названия
+        if (writes.length && await ensureFolderHandle(slug)) {
+            const results = await Promise.all(writes.map(w => writeIntoFolder(w.rel, w.file)));
+            results.forEach((ok, i) => { if (ok) writtenViaHandle.add(writes[i].path); });
+            const written = results.filter(Boolean).length;
+            const st = $g('folderStatus');
+            if (st && written > 0) {
+                st.textContent = '✅ Записано ' + written + ' из ' + writes.length + ' фото прямо в папку на диске.';
+                st.style.color = '#28a745';
+            }
         }
         renderChips();
         updateHints();
@@ -852,7 +888,7 @@
 
     function intakeFolderInput(files) {
         const arr = Array.prototype.slice.call(files);
-        if (!arr.length) return 0;
+        if (!arr.length) return Promise.resolve(0);
         const first = arr[0].webkitRelativePath || '';
         const rootName = first.split('/')[0];
         if (!folderTouched && rootName && !$g('gTitle').value.trim()) {
@@ -1044,6 +1080,7 @@
 
         let report;
         try {
+            await ensureFolderHandle(slug);   // папка появляется один раз здесь, а не при наборе названия
             report = await persistObject(mapSynced);
         } catch (err) {
             report = '⚠️ Файлы записать не удалось: ' + (err.message || err) +
@@ -1082,7 +1119,7 @@
         folderTouched = true;
         $g('gFolder').value = p.folder || folderOf((p.images || [])[0] || '') || slugify(p.title) || ('object-' + p.id);
         renderChips(); updateHints();
-        ensureFolderHandle($g('gFolder').value);
+        syncFolderRename($g('gFolder').value);   // без создания каталога: он уже есть у сохранённого объекта
 
         const marker = markerFor(section, id);
         linkedReviewId = p.reviewId != null ? p.reviewId : (marker && marker.reviewId != null ? marker.reviewId : null);
@@ -1436,7 +1473,8 @@
     async function downloadObjectZip() {
         let entries = null, sec = section, slug = currentSlug(), root = cfg().physRoot;
         if (picked.size) {
-            entries = Array.from(picked.entries()).map(pair => ({ name: root + pair[0], file: pair[1] }));
+            entries = Array.from(picked.entries()).filter(pair => !writtenViaHandle.has(pair[0]))
+                .map(pair => ({ name: root + pair[0], file: pair[1] }));
         } else if (zipStash) {
             entries = zipStash.entries; sec = zipStash.section; slug = zipStash.slug; root = zipStash.root;
         }
@@ -1833,7 +1871,7 @@
 
     function packageEntries(withPhotos) {
         const list = [];
-        if (withPhotos) picked.forEach((f, p) => list.push({ name: cfg().physRoot + p, file: f }));
+        if (withPhotos) picked.forEach((f, p) => { if (!writtenViaHandle.has(p)) list.push({ name: cfg().physRoot + p, file: f }); });
         list.push({ name: cfg().json, file: new File([JSON.stringify(gdata, null, 2)], 'gallery.json', { type: 'application/json' }) });
         list.push({ name: 'data/map.json', file: new File([mapJsonText()], 'map.json', { type: 'application/json' }) });
         list.push({
@@ -1856,7 +1894,7 @@
         if (msg) { el.textContent = msg; el.style.color = cls === 'err' ? '#f5a623' : ''; return; }
         if (!fsSupported()) { el.textContent = 'Браузер без прямой записи (нужен Chrome/Edge) — сохраняем одним ZIP-пакетом.'; return; }
         el.textContent = repoRoot
-            ? 'Папка репозитория: ' + repoRoot.name + (directWrite ? ' — запись включена. Папка объекта создаётся автоматически при открытии формы.' : ' — запись выключена, отдаём ZIP.')
+            ? 'Папка репозитория: ' + repoRoot.name + (directWrite ? ' — запись включена. Папка объекта создаётся при добавлении фото или сохранении.' : ' — запись выключена, отдаём ZIP.')
             : 'Папка не выбрана — после сохранения скачивается ZIP-пакет (фото + оба JSON).';
     }
 
@@ -1873,9 +1911,8 @@
             try { await idbSet(IDB_KEY, h); } catch (e) { }
             updateStoreStatus(ok ? '' : 'Папка выбрана, но доступ не подтверждён — нажми кнопку ещё раз.', ok ? '' : 'err');
             if (ok) {
-                alert('Готово. Теперь:\n• папка объекта создаётся на диске автоматически при открытии формы;\n• фото кладутся в неё сразу при перетаскивании;\n• JSON и map.json пишутся прямо в репозиторий.');
-                const slug = $g('gFolder') ? $g('gFolder').value.trim() : '';
-                if (slug) ensureFolderHandle(slug);
+                alert('Готово. Теперь:\n• папка объекта создаётся сама при добавлении фото или сохранении;\n• фото кладутся в неё сразу при перетаскивании;\n• JSON и map.json пишутся прямо в репозиторий.\n\nВажно: Live Server перезагружает страницу при записи файлов — это нормально и происходит только в момент сохранения/добавления фото, не при наборе текста.');
+                syncFolderRename(currentSlug());
             }
         } catch (e) {
             if (e && e.name === 'AbortError') return;
@@ -1899,6 +1936,7 @@
         if (repoRoot && directWrite && await rootPermission(false)) {
             let n = 0;
             for (const [p, f] of picked) {
+                if (writtenViaHandle.has(p)) continue;   // уже лежит на диске после drag&drop
                 const parts = (cfg().physRoot + p).split('/').filter(Boolean);
                 let dir = repoRoot;
                 try {
@@ -1908,7 +1946,7 @@
                     await w.write(f);
                     await w.close();
                     n++;
-                } catch (e) { /* уже могли быть записаны при drag&drop */ }
+                } catch (e) { /* пропускаем: файл мог быть занят */ }
             }
             await writeRepoFile(cfg().json, JSON.stringify(gdata, null, 2));
             await writeRepoFile('data/map.json', mapJsonText());
@@ -1953,8 +1991,8 @@
         box.innerHTML =
             '<h3>💾 Автосохранение объекта и маркера</h3>' +
             '<p>После сохранения проекта всё пишется само: JSON галереи, <code>data/map.json</code> и фото. ' +
-            'Папка объекта <code>&lt;раздел&gt;/gallery/&lt;папка&gt;/</code> создаётся автоматически на диске при открытии формы нового объекта. ' +
-            'Перетащил фото — они легли в папку.</p>' +
+            'Папка объекта <code>&lt;раздел&gt;/gallery/&lt;папка&gt;/</code> создаётся на диске в момент добавления фото или сохранения — ' +
+            'при наборе названия диск не трогаем, чтобы Live Server не перезагружал страницу.</p>' +
             '<button type="button" class="btn btn-primary" id="rrPickRoot">📂 Выбрать папку репозитория</button>' +
             '<button type="button" class="btn btn-secondary" id="rrPackBtn">📦 Скачать пакет (фото + JSON + карта)</button>' +
             '<button type="button" class="btn btn-success" id="rrAllMarkersBtn">📍 Маркеры для всех объектов</button>' +
