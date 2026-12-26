@@ -385,6 +385,7 @@
     <script src="js/admin-gallery.js"></script>
     <script src="js/admin-geocode.js"></script>
     <script src="js/admin-autosave.js" defer></script>
+    <script src="js/admin-stayput.js" defer></script>
     <script>
         const $ = id => document.getElementById(id);
         let entity = 'reviews';
@@ -854,6 +855,7 @@
         setupGalleryMapToggle();
         // кнопки «📍 Найти» привязывает js/admin-geocode.js (автопоиск .geo-status)
         // перезапись JSON на диск — js/admin-autosave.js (пилюля справа внизу)
+        // «остаться на своей вкладке» после сохранения — js/admin-stayput.js
     </script>
 </body>
 </html>
