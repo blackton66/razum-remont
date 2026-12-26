@@ -15,6 +15,23 @@
   ],
   "projects": [
     {
+      "id": 13,
+      "title": "Квартира. Шейкмана 108. 53мкв",
+      "desc": "По все квартире укладка фанеры 12мм, протяжка. Укладка ламината.",
+      "cat": "laminate",
+      "tags": [
+        "Фанера",
+        "Ламинат"
+      ],
+      "address": "",
+      "reviewId": 84,
+      "folder": "kvartira-sheykmana-108-53mkv",
+      "images": [
+        "gallery/kvartira-sheykmana-108-53mkv/20181205_144612.jpg",
+        "gallery/kvartira-sheykmana-108-53mkv/20181206_175445.jpg"
+      ]
+    },
+    {
       "id": 1,
       "title": "Частный дом в КП Алые Паруса 75 м²",
       "desc": "Укладка ламината Tarkett бесшовным способом. Монтаж фальш стены у лестницы.",
