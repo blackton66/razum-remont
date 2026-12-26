@@ -8,7 +8,8 @@
      2) адрес     — project.address, иначе выводится из названия;
      3) площадь   — project.area, иначе выводится из названия
                     («75 м²», «53мкв», «7,5 м2» -> единый вид «75 м²»).
-   Выводится строкой чипов: 📍 адрес · 📐 площадь.
+   Плашки адреса и площади ВСЕГДА в две строки: адрес сверху, площадь ниже
+   (контейнер .gr-meta / #grSub — колонка), чтобы сетка выглядела одинаково.
 
    Откуда берётся отзыв:
      1) project.reviewId из data/gallery-<раздел>.json;
@@ -146,14 +147,17 @@
             '#projectModal .slider-container{flex:1 1 auto;min-height:0;overflow:hidden;}' +
             '#projectModal .slider-img{max-height:100%;max-width:100%;width:auto;height:auto;object-fit:contain;}' +
             '#projectModal .gr-review{flex:0 0 auto;}' +
-            /* --- единая шапка: чипы адреса и площади --- */
-            '.gr-meta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;}' +
-            '#grSub{flex:1 0 100%;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}' +
-            '.gr-chip{font-size:11px;font-weight:600;padding:4px 11px;border-radius:20px;' +
-            'border:1px solid #3a3a3a;background:rgba(255,255,255,.04);color:#bbb;line-height:1.4;}' +
+            /* --- единая шапка: плашки адреса и площади ВСЕГДА в две строки --- */
+            '.gr-meta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0 0 10px;}' +
+            '#grSub{flex:1 0 100%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px;}' +
+            '.gr-chip{display:inline-flex;align-items:center;max-width:100%;font-size:11px;font-weight:600;' +
+            'padding:4px 11px;border-radius:20px;border:1px solid #3a3a3a;background:rgba(255,255,255,.04);' +
+            'color:#bbb;line-height:1.4;}' +
             '.gr-chip.addr{color:#9aa7b4;}' +
             '.gr-chip.area{color:var(--primary-color);border-color:transparent;background:rgba(127,127,127,.14);}' +
             '.project-card .gr-chip.area{background:color-mix(in srgb, var(--primary-color) 14%, transparent);}' +
+            /* длинные адреса переносятся внутри плашки, а не растягивают карточку */
+            '.gr-chip{white-space:normal;word-break:break-word;}' +
             /* --- блок отзыва --- */
             '.gr-review{border-top:1px solid #333;background:#1b1b1b;padding:16px 30px 18px;' +
             'max-height:38vh;overflow-y:auto;overscroll-behavior:contain;}' +
@@ -178,7 +182,7 @@
             '.gr-review{padding:12px 18px 14px;max-height:42vh;}' +
             '.gr-date{margin-left:0;}' +
             '.gr-text{font-size:13px;}' +
-            '.gr-meta,#grSub{gap:6px;}' +
+            '.gr-meta,#grSub{gap:5px;}' +
             '}';
         document.head.appendChild(st);
     }

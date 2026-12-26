@@ -51,7 +51,7 @@
       "folder": "chastnyy-dom-v-kp-alye-parusa-75-m2",
       "address": "пос. Растущий, КП Алые Паруса",
       "area": 75,
-      "reviewId": null
+      "reviewId": 85
     },
     {
       "id": 2,
@@ -90,9 +90,9 @@
     },
     {
       "id": 4,
-      "title": "Лоджия 7 м². Улица Косарева 1Б",
+      "title": "Лоджия",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината, монтаж плинтуса ПВХ",
-      "cat": "laminate",
+      "cat": "complex",
       "tags": [
         "Ламинат",
         "Черновой пол",
@@ -104,7 +104,9 @@
         "gallery/lodzhiya-7-m2-ulitsa-kosareva-1b/20180508_164854.jpg"
       ],
       "folder": "lodzhiya-7-m2-ulitsa-kosareva-1b",
-      "address": "Екатеринбург, улица Косарева, 1Б"
+      "address": "Екатеринбург, улица Косарева, 1Б",
+      "area": 7,
+      "reviewId": 78
     },
     {
       "id": 5,
