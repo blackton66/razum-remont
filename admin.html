@@ -124,7 +124,7 @@
                     <div class="form-group">
                         <label class="map-toggle-label"><input type="checkbox" id="fMapLink"> 📍 Создать/обновить маркер на карте из этого отзыва</label>
                         <div id="mapLinkFields" class="hidden">
-                            <p class="hint">Координаты обязательны. Тип по умолчанию берётся из категории отзыва. Адрес можно вписать и нажать «Найти» — координаты подставятся через Яндекс.Карты (если сервис недоступен — введите широту/долготу вручную).</p>
+                            <p class="hint">Координаты обязательны. Тип по умолчанию берётся из категории отзыва. Можно вписать адрес и нажать «Найти» — поиск идёт через OpenStreetMap (Photon + Nominatim) со списком вариантов. Ещё быстрее: вставь координаты из 2ГИС вида <code>56.778761, 60.958381</code> прямо в поле адреса — они подставятся сразу, без сети.</p>
                             <div class="form-row">
                                 <div class="form-group"><label>Заголовок маркера</label><input type="text" id="fMapTitle" placeholder="пусто = услуга/имя клиента"></div>
                                 <div class="form-group"><label>Тип маркера</label>
@@ -138,8 +138,8 @@
                             </div>
                             <div class="form-group"><label>Описание маркера</label><textarea id="fMapDesc" placeholder="пусто = первые 140 символов отзыва"></textarea></div>
                             <div class="form-group">
-                                <label>Адрес объекта (для автокоординат)</label>
-                                <div class="geo-row"><input type="text" id="fMapAddr" placeholder="Екатеринбург, ул. Мира, 10"><button type="button" class="btn btn-secondary btn-sm" id="fMapGeoBtn">📍 Найти</button></div>
+                                <label>Адрес объекта (или координаты из 2ГИС)</label>
+                                <div class="geo-row"><input type="text" id="fMapAddr" placeholder="ул. Мира, 10 — или 56.778761, 60.958381"><button type="button" class="btn btn-secondary btn-sm" id="fMapGeoBtn">📍 Найти</button></div>
                                 <p class="geo-status" id="fMapGeoStatus"></p>
                             </div>
                             <div class="form-row">
@@ -218,7 +218,7 @@
                     <div class="form-group">
                         <label class="map-toggle-label"><input type="checkbox" id="gMapLink"> 📍 Создать/обновить маркер на карте из этого проекта</label>
                         <div id="gMapLinkFields" class="hidden">
-                            <p class="hint">Координаты обязательны. Заголовок/описание по умолчанию берутся из проекта, тип — из раздела галереи. Галерея‑проект подставится автоматически (этот проект). Адрес можно геокодировать кнопкой «Найти».</p>
+                            <p class="hint">Координаты обязательны. Заголовок/описание по умолчанию берутся из проекта, тип — из раздела галереи. Галерея‑проект подставится автоматически (этот проект). Адрес ищется через OpenStreetMap кнопкой «Найти», а координаты из 2ГИС (<code>56.778761, 60.958381</code>) можно просто вставить в поле адреса.</p>
                             <div class="form-row">
                                 <div class="form-group"><label>Заголовок маркера</label><input type="text" id="gMapTitle" placeholder="пусто = название проекта"></div>
                                 <div class="form-group"><label>Тип маркера</label>
@@ -232,8 +232,8 @@
                             </div>
                             <div class="form-group"><label>Описание маркера</label><textarea id="gMapDesc" placeholder="пусто = описание проекта"></textarea></div>
                             <div class="form-group">
-                                <label>Адрес объекта (для автокоординат)</label>
-                                <div class="geo-row"><input type="text" id="gMapAddr" placeholder="Екатеринбург, ул. Мира, 10"><button type="button" class="btn btn-secondary btn-sm" id="gMapGeoBtn">📍 Найти</button></div>
+                                <label>Адрес объекта (или координаты из 2ГИС)</label>
+                                <div class="geo-row"><input type="text" id="gMapAddr" placeholder="ул. Мира, 10 — или 56.778761, 60.958381"><button type="button" class="btn btn-secondary btn-sm" id="gMapGeoBtn">📍 Найти</button></div>
                                 <p class="geo-status" id="gMapGeoStatus"></p>
                             </div>
                             <div class="form-row">
@@ -345,8 +345,8 @@
                         <div class="form-group"><label>Привязанный отзыв</label><select id="mReview"></select></div>
                     </div>
                     <div class="form-group">
-                        <label>Адрес объекта (для автокоординат)</label>
-                        <div class="geo-row"><input type="text" id="mAddr" placeholder="Екатеринбург, ул. Мира, 10"><button type="button" class="btn btn-secondary btn-sm" id="mGeoBtn">📍 Найти</button></div>
+                        <label>Адрес объекта (или координаты из 2ГИС)</label>
+                        <div class="geo-row"><input type="text" id="mAddr" placeholder="ул. Мира, 10 — или 56.778761, 60.958381"><button type="button" class="btn btn-secondary btn-sm" id="mGeoBtn">📍 Найти</button></div>
                         <p class="geo-status" id="mGeoStatus"></p>
                     </div>
                     <div class="form-row">
@@ -383,6 +383,7 @@
     <footer><div class="container"><p>&copy; 2026 Разумный Ремонт | Единая админ-панель</p></div></footer>
 
     <script src="js/admin-gallery.js"></script>
+    <script src="js/admin-geocode.js"></script>
     <script>
         const $ = id => document.getElementById(id);
         let entity = 'reviews';
@@ -393,64 +394,12 @@
             return (cfg && cfg.physRoot ? cfg.physRoot : '') + p;
         }
 
-        /* ---------- ЯНДЕКС.ГЕОКОДЕР (ленивая загрузка, только по требованию) ----------
-           Скрипт карт вставляется в head при первом нажатии "Найти", чтобы админка не
-           тормозила и не требовала сети, если геокодер не используют. При недоступности
-           сервиса (сеть/ключ/таймаут) показывается статус и остаются ручные поля координат. */
-        const YMAPS_APIKEY = '6dd610ce-9342-408e-b099-decdf126b45c';
-        let ymapsPromise = null;
-        function ensureYmaps(){
-            if (window.ymaps && window.ymaps.geocode) return Promise.resolve(window.ymaps);
-            if (ymapsPromise) return ymapsPromise;
-            ymapsPromise = new Promise(function(resolve, reject){
-                var done = false;
-                var timer = setTimeout(function(){ if(!done){ done=true; reject(new Error('timeout')); } }, 15000);
-                var s = document.createElement('script');
-                s.src = 'https://api-maps.yandex.ru/2.1/?apikey=' + YMAPS_APIKEY + '&lang=ru_RU';
-                s.async = true;
-                s.onload = function(){
-                    if (window.ymaps && window.ymaps.ready) {
-                        window.ymaps.ready(function(){ if(!done){ done=true; clearTimeout(timer); resolve(window.ymaps); } });
-                    } else if (!done) { done=true; clearTimeout(timer); reject(new Error('noymaps')); }
-                };
-                s.onerror = function(){ if(!done){ done=true; clearTimeout(timer); reject(new Error('network')); } };
-                document.head.appendChild(s);
-            });
-            return ymapsPromise;
-        }
-        async function geocodeAddress(addr){
-            addr = (addr||'').trim();
-            if(!addr) throw new Error('empty');
-            var ym = await ensureYmaps();
-            var res = await ym.geocode(addr, { results: 1 });
-            var first = res.geoObjects.get(0);
-            if(!first) throw new Error('notfound');
-            var c = first.geometry.getCenter();
-            return { lat: c[0], lng: c[1] };
-        }
-        async function runGeocode(addrEl, latEl, lngEl, statusEl, btnEl){
-            function set(msg, cls){ if(statusEl){ statusEl.textContent = msg; statusEl.className = 'geo-status ' + (cls||''); } }
-            var addr = (addrEl.value||'').trim();
-            if(!addr){ set('Введите адрес.', 'err'); return; }
-            var old = btnEl.textContent;
-            btnEl.disabled = true; btnEl.textContent = 'Ищу…'; set('Определяю координаты…', 'load');
-            try {
-                var r = await geocodeAddress(addr);
-                latEl.value = r.lat; lngEl.value = r.lng;
-                set('✅ Координаты подставлены.', 'ok');
-            } catch(e){
-                var m = e.message==='timeout' ? 'Сервер карт не ответил (таймаут).'
-                      : e.message==='network' ? 'Не удалось загрузить Яндекс.Карты (сеть/блокировка).'
-                      : e.message==='notfound' ? 'Адрес не найден.'
-                      : e.message==='empty' ? 'Пустой адрес.'
-                      : 'Ошибка геокодера.';
-                set(m + ' Введите широту/долготу вручную.', 'err');
-            } finally { btnEl.disabled = false; btnEl.textContent = old; }
-        }
-        function bindGeocode(btnId, addrId, latId, lngId, statusId){
-            var btn = $(btnId); if(!btn) return;
-            btn.addEventListener('click', function(){ runGeocode($(addrId), $(latId), $(lngId), $(statusId), btn); });
-        }
+        /* ---------- ГЕОКОДЕР ----------
+           Полностью вынесен в js/admin-geocode.js: поиск адреса через OSM
+           (Photon + Nominatim) и приём координат из 2ГИС вставкой.
+           Модуль сам находит блоки .geo-status на DOMContentLoaded и вешает
+           обработчики на кнопки «Найти», поэтому здесь ничего не привязываем.
+           Старый Яндекс.Геокодер удалён: ключ отдавал 403 "Invalid api key". */
 
         /* ---------- ОТЗЫВЫ ---------- */
         let reviews = []; let revEditingId = null;
@@ -902,9 +851,7 @@
         loadMap();
         setupMapLinkToggle();
         setupGalleryMapToggle();
-        bindGeocode('fMapGeoBtn','fMapAddr','fMapLat','fMapLng','fMapGeoStatus');
-        bindGeocode('gMapGeoBtn','gMapAddr','gMapLat','gMapLng','gMapGeoStatus');
-        bindGeocode('mGeoBtn','mAddr','mLat','mLng','mGeoStatus');
+        // кнопки «📍 Найти» привязывает js/admin-geocode.js (автопоиск .geo-status)
     </script>
 </body>
 </html>
