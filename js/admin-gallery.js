@@ -21,6 +21,9 @@
    Старые проекты (images/... или gallery/ без папки) переводятся кнопкой
    «🚚 Разложить по папкам»: JSON переписывается в памяти, а для реального
    переноса файлов скачивается скрипт (.bat для Windows / .sh для *nix).
+
+   Дополнительно модуль отдаёт список проектов галереи в формы «Карта» и
+   «Отзывы»: поле «Галерея: project» становится селектом с реальными id.
    ============================================================ */
 (function () {
     'use strict';
@@ -124,7 +127,7 @@
         return gdata.projects.length ? Math.max.apply(null, gdata.projects.map(p => p.id || 0)) + 1 : 1;
     }
 
-    /* ---------- ПАПКА ОБъекТА (slug) ---------- */
+    /* ---------- ПАПКА ОБЪЕКТА (slug) ---------- */
     function currentSlug() {
         const inp = $g('gFolder');
         const v = inp ? slugify(inp.value) : '';
@@ -186,6 +189,7 @@
         renderList();
         renderAudit();
         updateHints();
+        rebuildAllPickers();
     }
 
     function buildCatSelect() {
@@ -458,9 +462,10 @@
         cancelEdit();
         renderList();
         renderAudit();
+        rebuildAllPickers();
         alert('Проект сохранён в памяти админки.\n\n' +
             (hasZip ? '1) «📦 Скачать ZIP объекта» → распакуй архив в КОРЕНЬ репозитория: фото лягут в ' + cfg().physRoot + GAL + slug + '/\n' : 'Фото должны лежать в ' + cfg().physRoot + GAL + slug + '/\n') +
-            '2) «Скачать JSON» → замени ' + cfg().json + ' → коммить.' +
+            '2) «Скачать JSON» → замени ' + cfg().json + ' → коммит.' +
             (mapSynced ? '\n3) Маркер создан/обновлён — скачай ещё и map.json.' : ''));
     }
 
@@ -510,7 +515,7 @@
     function delProject(id) {
         if (!confirm('Удалить проект из JSON?\nФайлы на диске останутся — папку объекта удали вручную, если она больше не нужна.')) return;
         gdata.projects = gdata.projects.filter(p => p.id !== id);
-        renderList(); renderAudit();
+        renderList(); renderAudit(); rebuildAllPickers();
     }
 
     function addCategory() {
@@ -542,7 +547,7 @@
                 const p = JSON.parse(e.target.result);
                 gdata = { categories: p.categories || [], projects: p.projects || [] };
                 migrationPlan = null;
-                buildCatSelect(); renderList(); renderAudit();
+                buildCatSelect(); renderList(); renderAudit(); rebuildAllPickers();
                 alert('Импортировано проектов: ' + gdata.projects.length);
             } catch (err) { alert('Неверный JSON'); }
         };
@@ -768,7 +773,7 @@
         if (!confirm('Переписать пути ' + legacyCount + ' проект(ов) в gallery/<папка объекта>/ ?\n\nJSON изменится только в памяти админки. Файлы на диске перенесёт скрипт (кнопки .bat / .sh).')) return;
         cancelEdit();
         migrationPlan = buildMigrationPlan();
-        renderList(); renderAudit();
+        renderList(); renderAudit(); rebuildAllPickers();
         const rep = $g('migrateReport');
         if (rep) {
             const lines = migrationPlan.changes.map(ch => '#' + ch.id + ' · ' + ch.count + ' фото → ' + migrationPlan.physRoot + GAL + ch.folder + '/');
@@ -823,6 +828,188 @@
         alert(name + ' скачан.\n\nПоложи его в КОРЕНЬ репозитория (рядом с admin.html) и запусти.\nСкрипт создаёт папки объектов и переносит фото; существующие файлы не перезаписывает.');
     }
 
+    /* ---------- ВЫБОР ПРОЕКТА ГАЛЕРЕИ В ФОРМАХ «КАРТА» и «ОТЗЫВЫ» ----------
+       Поля «Галерея: project» в admin.html были <input type="number"> — номер
+       приходилось помнить. Здесь они на лету превращаются в <select> со списком
+       реальных проектов из data/gallery-<раздел>.json (id + название + кол-во фото).
+       id сохраняются те же, поэтому код admin.html (.value / parseInt) не меняется. */
+    const pickerCache = { flooring: null, electrical: null };
+    const pickers = [];
+    let pickerStylesDone = false;
+    const selValueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+
+    function projectsOf(sec) {
+        if (sec === section && gdata.projects && gdata.projects.length) return gdata.projects;
+        return pickerCache[sec] || [];
+    }
+
+    function findProjectAny(id) {
+        const want = String(id);
+        for (const sec of ['flooring', 'electrical']) {
+            const p = projectsOf(sec).find(x => String(x.id) === want);
+            if (p) return { sec: sec, proj: p };
+        }
+        return null;
+    }
+
+    function optionLabel(p) {
+        const t = String(p.title || 'без названия');
+        const short = t.length > 58 ? t.slice(0, 58) + '…' : t;
+        return '#' + p.id + ' · ' + short + ' (' + (p.images || []).length + ' фото)';
+    }
+
+    function pickerStyles() {
+        if (pickerStylesDone) return;
+        pickerStylesDone = true;
+        const st = document.createElement('style');
+        st.textContent =
+            '.gal-proj-meta{font-size:12px;color:#888;margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}' +
+            '.gal-proj-meta a{color:var(--primary-color);text-decoration:none;}' +
+            '.gal-proj-meta a:hover{text-decoration:underline;}' +
+            '.gal-proj-meta .warn{color:#f5a623;}' +
+            '.gal-proj-meta button{background:none;border:1px solid #3a3a3a;color:#aaa;border-radius:5px;cursor:pointer;font-size:11px;padding:2px 7px;font-family:inherit;}' +
+            '.gal-proj-meta button:hover{border-color:var(--primary-color);color:#fff;}';
+        document.head.appendChild(st);
+    }
+
+    async function fetchProjects(sec) {
+        try {
+            const r = await fetch(GSECTIONS[sec].json, { cache: 'no-store' });
+            const j = r.ok ? await r.json() : { projects: [] };
+            pickerCache[sec] = j.projects || [];
+        } catch (e) {
+            pickerCache[sec] = pickerCache[sec] || [];
+        }
+        return pickerCache[sec];
+    }
+
+    function ensureOption(pk, v) {
+        const val = String(v == null ? '' : v);
+        if (!val) return;
+        if (Array.from(pk.projSel.options).some(o => o.value === val)) return;
+        const found = findProjectAny(val);
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = found ? optionLabel(found.proj) : '#' + val + ' — проекта нет в JSON';
+        if (!found) o.dataset.missing = '1';
+        pk.projSel.appendChild(o);
+        if (found && !pk.secSel.value) pk.secSel.value = found.sec;
+    }
+
+    function updatePickerMeta(pk) {
+        if (!pk.meta) return;
+        const val = selValueDesc.get.call(pk.projSel);
+        const sec = pk.secSel.value;
+        if (!val) {
+            pk.meta.innerHTML = '<span>Проект не выбран — кнопки «🖼 Фото» в балуне карты не будет.</span>' +
+                '<button type="button" data-refresh="1">🔄 обновить список</button>';
+            return;
+        }
+        const found = findProjectAny(val);
+        if (!found || (sec && found.sec !== sec)) {
+            pk.meta.innerHTML = '<span class="warn">⚠️ проекта #' + esc(val) + ' нет в ' +
+                (sec ? GSECTIONS[sec].json : 'JSON галереи') + ' — ссылка с карты будет битой.</span>' +
+                '<button type="button" data-refresh="1">🔄 обновить</button>';
+            return;
+        }
+        const p = found.proj;
+        const folder = p.folder || folderOf((p.images || [])[0] || '') || '—';
+        pk.meta.innerHTML =
+            '<a href="' + GSECTIONS[found.sec].page + '?project=' + encodeURIComponent(p.id) + '" target="_blank">🔗 открыть проект #' + p.id + '</a>' +
+            '<span>' + (p.images || []).length + ' фото · ' + esc(GSECTIONS[found.sec].physRoot + GAL + folder + '/') + '</span>' +
+            '<button type="button" data-refresh="1">🔄</button>';
+    }
+
+    function rebuildPicker(pk) {
+        const cur = selValueDesc.get.call(pk.projSel);
+        const sec = pk.secSel.value;
+        pk.projSel.innerHTML = '';
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = '— не выбран —';
+        pk.projSel.appendChild(empty);
+
+        const addGroup = (label, secKey) => {
+            const list = projectsOf(secKey).slice().sort((a, b) => (a.id || 0) - (b.id || 0));
+            if (!list.length) return;
+            const box = label ? document.createElement('optgroup') : pk.projSel;
+            if (label) { box.label = label; pk.projSel.appendChild(box); }
+            list.forEach(p => {
+                const o = document.createElement('option');
+                o.value = String(p.id);
+                o.textContent = optionLabel(p);
+                box.appendChild(o);
+            });
+        };
+
+        if (sec) addGroup('', sec);
+        else { addGroup('🔨 Полы', 'flooring'); addGroup('⚡ Электрика', 'electrical'); }
+
+        pk.projSel.value = cur;      // через сеттер: если проекта нет — добавится помеченный пункт
+        updatePickerMeta(pk);
+    }
+
+    function rebuildAllPickers() { pickers.forEach(rebuildPicker); }
+
+    async function refreshGalleryProjectPickers() {
+        await Promise.all([fetchProjects('flooring'), fetchProjects('electrical')]);
+        rebuildAllPickers();
+    }
+
+    function buildPicker(secSelId, projSelId) {
+        const secSel = $g(secSelId);
+        let projEl = $g(projSelId);
+        if (!secSel || !projEl) return;
+        pickerStyles();
+
+        if (projEl.tagName !== 'SELECT') {
+            const sel = document.createElement('select');
+            sel.id = projEl.id;
+            sel.title = 'Проект галереи: id из data/gallery-<раздел>.json';
+            projEl.parentNode.replaceChild(sel, projEl);
+            projEl = sel;
+        }
+        const meta = document.createElement('div');
+        meta.className = 'gal-proj-meta';
+        projEl.parentNode.appendChild(meta);
+
+        const pk = { secSel: secSel, projSel: projEl, meta: meta };
+        pickers.push(pk);
+
+        // перехват .value: admin.html присваивает число — если такого проекта нет,
+        // добавляем помеченный пункт, чтобы значение не терялось молча
+        Object.defineProperty(projEl, 'value', {
+            configurable: true,
+            get() { return selValueDesc.get.call(projEl); },
+            set(v) { ensureOption(pk, v); selValueDesc.set.call(projEl, String(v == null ? '' : v)); updatePickerMeta(pk); }
+        });
+
+        secSel.addEventListener('change', () => rebuildPicker(pk));
+        projEl.addEventListener('change', () => {
+            const v = selValueDesc.get.call(projEl);
+            const found = v ? findProjectAny(v) : null;
+            if (found && !secSel.value) secSel.value = found.sec;
+            updatePickerMeta(pk);
+        });
+        meta.addEventListener('click', e => {
+            if (e.target && e.target.dataset && e.target.dataset.refresh) refreshGalleryProjectPickers();
+        });
+
+        rebuildPicker(pk);
+    }
+
+    function initProjectPickers() {
+        buildPicker('fMapGalSec', 'fMapGalProj');   // форма отзыва
+        buildPicker('mGalSec', 'mGalProj');         // форма маркера карты
+        refreshGalleryProjectPickers();
+        document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+            if (t.dataset.entity === 'map' || t.dataset.entity === 'reviews') {
+                rebuildAllPickers();
+                if (!pickerCache.flooring || !pickerCache.electrical) refreshGalleryProjectPickers();
+            }
+        }));
+    }
+
     /* ---------- ИНИЦИАЛИЗАЦИЯ ---------- */
     function init() {
         const dz = $g('dropzone'), fp = $g('filePick'), fol = $g('folderPick');
@@ -851,6 +1038,7 @@
 
         setupGalleryMapToggle();
         updateHints();
+        initProjectPickers();
     }
 
     /* ---------- ЭКСПОРТ В GLOBAL (их зовёт admin.html) ---------- */
@@ -875,6 +1063,7 @@
     window.setupGalleryMapToggle = setupGalleryMapToggle;
     window.pickFolder = () => { const el = $g('folderPick'); if (el) el.click(); };
     window.pickFiles = () => { const el = $g('filePick'); if (el) el.click(); };
+    window.refreshGalleryProjectPickers = refreshGalleryProjectPickers;
 
     init();
 })();
