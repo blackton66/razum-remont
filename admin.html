@@ -62,6 +62,8 @@
         .chip .cx:hover { color:#dc3545; }
         .manual-add { display:flex; gap:8px; margin-top:10px; }
         .manual-add input { flex:1; }
+        .path-preview { font-family:Consolas,monospace; font-size:12px; color:var(--accent-color); margin-top:6px; overflow-wrap:anywhere; }
+        .photo-tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
         .notice { background:rgba(245,166,35,.08); border:1px solid var(--accent-color); color:#ffd9a0; padding:14px 18px; border-radius:8px; font-size:13px; margin-bottom:18px; }
         .export-section { background:var(--card-bg); padding:25px; border-radius:12px; border:1px solid #333; margin-top:28px; }
         .export-section h3 { margin-bottom:10px; color:var(--accent-color); }
@@ -180,7 +182,7 @@
                 <select id="sectionSel" onchange="loadGallery()"><option value="flooring">🔨 Полы</option><option value="electrical">⚡ Электрика</option></select>
                 <a href="flooring/gallery.html" class="btn btn-secondary btn-sm" id="viewLink">← Смотреть страницу</a>
             </div>
-            <p class="hint">После изменений: «Скачать JSON» → замени файл в <code>data/</code> → коммит. Если создавал маркер из проекта — скачай ещё и <code>map.json</code>.</p>
+            <p class="hint">Фото объектов лежат в <code>&lt;раздел&gt;/gallery/&lt;папка-объекта&gt;/</code>. Порядок: выбрал папку с фото → «📦 Скачать ZIP объекта» → распаковал архив в корень репозитория → «Скачать JSON» → заменил файл в <code>data/</code> → коммит. Если создавал маркер из проекта — скачай ещё и <code>map.json</code>.</p>
             <div class="notice hidden" id="sectionNotice"></div>
             <div class="form-card">
                 <h3 style="margin-bottom:15px;color:var(--primary-color);">Новый / редактируемый проект</h3>
@@ -192,11 +194,25 @@
                     <div class="form-group"><label>Описание *</label><textarea id="gDesc" required placeholder="Что сделано..."></textarea></div>
                     <div class="form-group"><label>Теги (через запятую)</label><input type="text" id="gTags" placeholder="Ламинат, 33 класс"></div>
                     <div class="form-group">
-                        <label>Фото проекта</label>
-                        <div class="dropzone" id="dropzone">📥 Перетащи сюда файлы фото (или кликни, чтобы выбрать)<small id="dzHint">Пути составятся автоматически. Сам файл в папку браузер не запишет — положи его туда.</small></div>
+                        <label>Папка объекта (латиница) *</label>
+                        <div class="geo-row"><input type="text" id="gFolder" placeholder="kvartira-40-m2-ul-mira"><button type="button" class="btn btn-secondary btn-sm" onclick="applyFolderFromTitle()">↻ из названия</button></div>
+                        <div class="path-preview" id="gFolderPath">flooring/gallery/…/</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Фото проекта (<span id="imgCount">0</span>)</label>
+                        <div class="dropzone" id="dropzone">📥 Перетащи сюда фото или ЦЕЛУЮ ПАПКУ объекта (или кликни, чтобы выбрать файлы)<small id="dzHint">Пути составятся автоматически.</small></div>
                         <input type="file" id="filePick" accept="image/*" multiple style="display:none">
+                        <input type="file" id="folderPick" webkitdirectory directory multiple style="display:none">
+                        <div class="photo-tools">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="pickFolder()">📁 Выбрать папку</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="pickFiles()">🖼 Выбрать файлы</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="sortImagesByName()">↕ Сортировать по имени</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="clearImages()">🧹 Очистить</button>
+                            <button type="button" class="btn btn-success btn-sm" id="zipBtn" onclick="downloadObjectZip()">📦 Скачать ZIP объекта</button>
+                        </div>
                         <div class="chips" id="imgChips"></div>
-                        <div class="manual-add"><input type="text" id="manualPath" placeholder="…или путь вручную, напр. images/photo.png"><button type="button" class="btn btn-secondary btn-sm" onclick="addManualPath()">Добавить</button></div>
+                        <div class="manual-add"><input type="text" id="manualPath" placeholder="…или путь вручную: gallery/папка-объекта/photo.jpg"><button type="button" class="btn btn-secondary btn-sm" onclick="addManualPath()">Добавить</button></div>
+                        <p class="hint" style="margin:10px 0 0;">★ — сделать фото обложкой (первым в списке). Подпапки внутри выбранной папки сохраняются в пути.</p>
                     </div>
 
                     <div class="form-group">
@@ -239,6 +255,14 @@
                 <button class="btn btn-success" onclick="exportGallery()">Скачать JSON</button>
                 <button class="btn btn-secondary" onclick="document.getElementById('galImport').click()">Импортировать JSON</button>
                 <input type="file" id="galImport" accept=".json" style="display:none" onchange="importGallery(event)">
+            </div>
+            <div class="export-section">
+                <h3>🚚 Перевод старых фото в папки объектов</h3>
+                <p>Для проектов со старой раскладкой (<code>images/…</code> или <code>gallery/</code> без папки объекта): пути переписываются в памяти админки, а файлы на диске переносит скрипт. Сначала «Разложить по папкам», потом скачай скрипт, положи его в корень репозитория и запусти, затем скачай JSON и замени его в <code>data/</code>.</p>
+                <button class="btn btn-primary" onclick="migrateGalleryFolders()">🚚 Разложить по папкам</button>
+                <button class="btn btn-secondary" onclick="downloadMigrationScript('bat')">⬇ Скрипт .bat (Windows)</button>
+                <button class="btn btn-secondary" onclick="downloadMigrationScript('sh')">⬇ Скрипт .sh (Linux/macOS)</button>
+                <p class="hint" id="migrateReport" style="margin:12px 0 0;"></p>
             </div>
         </section>
 
@@ -358,6 +382,7 @@
 
     <footer><div class="container"><p>&copy; 2026 Разумный Ремонт | Единая админ-панель</p></div></footer>
 
+    <script src="js/admin-gallery.js"></script>
     <script>
         const $ = id => document.getElementById(id);
         let entity = 'reviews';
@@ -588,138 +613,6 @@
                 syncMarkerReview(marker, review.id);
             }
             review.mapId = marker.id;
-        }
-
-        /* ---------- ГАЛЕРЕЯ ---------- */
-        let section='flooring';
-        const GSECTIONS={ flooring:{json:'data/gallery-flooring.json',page:'flooring/gallery.html',live:true,physRoot:'flooring/',jsonPrefix:'gallery/'}, electrical:{json:'data/gallery-electrical.json',page:'electrical/gallery.html',live:true,physRoot:'electrical/',jsonPrefix:'images/'} };
-        let gdata={categories:[],projects:[]}; let galEditingId=null; let currentImages=[]; const previewCache={};
-        async function loadGallery(){ section=$('sectionSel').value; cancelGalleryEdit(); const cfg=GSECTIONS[section]; if(!cfg.live){$('sectionNotice').classList.remove('hidden');$('sectionNotice').innerHTML='⚠️ Страница галереи этого раздела пока на старом хардкоде и не читает этот JSON.';}else $('sectionNotice').classList.add('hidden'); $('viewLink').href=cfg.page; $('dzHint').textContent=`Файлы должны лежать в папке ${cfg.physRoot}${cfg.jsonPrefix}. Пути составятся автоматически; сам файл в папку браузер не запишет — положи его туда.`; try{const r=await fetch(cfg.json); gdata=r.ok?await r.json():{categories:[],projects:[]};}catch{gdata={categories:[],projects:[]};} if(!gdata.categories)gdata.categories=[]; if(!gdata.projects)gdata.projects=[]; buildCatSelect(); renderGallery(); }
-        function buildCatSelect(){ const sel=$('gCat'); sel.innerHTML=''; gdata.categories.forEach(c=>{const o=document.createElement('option');o.value=c.key;o.textContent=c.label;sel.appendChild(o);}); if(!gdata.categories.length){const o=document.createElement('option');o.value='';o.textContent='— нет категорий —';sel.appendChild(o);} }
-        function renderGallery(){ const list=$('projectsList'); $('galCount').textContent=gdata.projects.length; list.innerHTML=''; if(!gdata.projects.length){list.innerHTML='<p style="color:#666">Проектов нет</p>';return;} const cfg=GSECTIONS[section]; gdata.projects.forEach(p=>{ const catLabel=(gdata.categories.find(c=>c.key===p.cat)||{}).label||p.cat||'—'; const cover=resolveImg(cfg,(p.images&&p.images[0])||''); const div=document.createElement('div'); div.className='row-item'; div.innerHTML=`${cover?`<img class="row-thumb" src="${cover}" alt="" loading="lazy" onerror="this.style.opacity=.25">`:`<div class="row-thumb"></div>`}<div class="row-info"><h4>${p.title} <span class="badge">${catLabel}</span></h4><div class="meta">${(p.images||[]).length} фото · ${catLabel}</div><p>${p.desc||''}</p></div><div class="row-actions"><button class="btn btn-secondary btn-sm" onclick="startGalleryEdit(${p.id})">✏️</button><button class="btn btn-danger btn-sm" onclick="delProject(${p.id})">🗑</button></div>`; list.appendChild(div); }); }
-        const dz=$('dropzone'), fp=$('filePick');
-        dz.addEventListener('click',()=>fp.click());
-        ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
-        ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
-        dz.addEventListener('drop',e=>handleFiles(e.dataTransfer.files));
-        fp.addEventListener('change',e=>{handleFiles(e.target.files);fp.value='';});
-        function handleFiles(files){ const cfg=GSECTIONS[section]; [...files].forEach(file=>{ if(!file.type.startsWith('image/'))return; const path=cfg.jsonPrefix+file.name; if(!currentImages.includes(path))currentImages.push(path); previewCache[path]=URL.createObjectURL(file); }); renderChips(); }
-        function addManualPath(){ const v=$('manualPath').value.trim(); if(!v)return; if(!currentImages.includes(v))currentImages.push(v); $('manualPath').value=''; renderChips(); }
-        function removeImg(i){ const p=currentImages[i]; if(previewCache[p]){URL.revokeObjectURL(previewCache[p]);delete previewCache[p];} currentImages.splice(i,1); renderChips(); }
-        function renderChips(){ const box=$('imgChips'); box.innerHTML=''; const cfg=GSECTIONS[section]; currentImages.forEach((p,i)=>{ const src=previewCache[p]||resolveImg(cfg,p); const chip=document.createElement('div'); chip.className='chip'; chip.innerHTML=`<img src="${src}" alt="" onerror="this.style.opacity=.3"><span class="cname" title="${p}">${p.split('/').pop()}</span><button type="button" class="cx" onclick="removeImg(${i})">×</button>`; box.appendChild(chip); }); }
-        $('projectForm').addEventListener('submit',e=>{
-            e.preventDefault();
-            const cat=$('gCat').value;
-            if(!cat){alert('Сначала создай категорию (кнопка «+ кат.»)');return;}
-            if(!currentImages.length){alert('Добавь хотя бы одно фото');return;}
-            const tags=$('gTags').value.split(',').map(s=>s.trim()).filter(Boolean);
-            const obj={title:$('gTitle').value.trim(),desc:$('gDesc').value.trim(),cat,tags,images:[...currentImages]};
-
-            const projectId = galEditingId || (gdata.projects.length ? Math.max(...gdata.projects.map(p=>p.id))+1 : 1);
-
-            if(galEditingId){ const i=gdata.projects.findIndex(p=>p.id===galEditingId); if(i!==-1) gdata.projects[i]={...gdata.projects[i],...obj}; }
-            else { gdata.projects.unshift({id:projectId,...obj}); }
-
-            let mapSynced=false;
-            const gcb=$('gMapLink');
-            if (gcb && gcb.checked) {
-                const lat=parseFloat($('gMapLat').value);
-                const lng=parseFloat($('gMapLng').value);
-                if (Number.isFinite(lat) && Number.isFinite(lng)) {
-                    upsertMarkerFromProject(section, projectId, obj, lat, lng);
-                    mapSynced=true;
-                } else {
-                    alert('Для маркера из проекта нужны координаты (вручную или через «Найти»). Проект сохранён, но маркер НЕ создан.');
-                }
-            }
-
-            cancelGalleryEdit();
-            renderGallery();
-            if (mapSynced) { renderMap(); alert('Маркер создан/обновлён из проекта. Не забудьте скачать gallery-JSON и map.json.'); }
-        });
-        function startGalleryEdit(id){
-            const p=gdata.projects.find(x=>x.id===id);
-            if(!p)return;
-            galEditingId=id;
-            $('gTitle').value=p.title||'';
-            $('gDesc').value=p.desc||'';
-            $('gCat').value=p.cat||'';
-            $('gTags').value=(p.tags||[]).join(', ');
-            currentImages=[...(p.images||[])];
-            renderChips();
-
-            const marker = mapData.find(m=>m.gallery && m.gallery.section===section && m.gallery.project===id);
-            const cb=$('gMapLink');
-            if(cb){
-                cb.checked=!!marker;
-                toggleGalleryMapFields(cb.checked);
-                clearGalleryMapFields();
-                if(marker) fillGalleryMapFromMarker(marker);
-                else fillGalleryMapDefaults(p);
-            }
-
-            $('galSaveBtn').textContent='Сохранить изменения';
-            $('galCancelBtn').classList.remove('hidden');
-            window.scrollTo({top:0,behavior:'smooth'});
-        }
-        function cancelGalleryEdit(){
-            galEditingId=null;
-            $('projectForm').reset();
-            currentImages=[]; renderChips();
-            const cb=$('gMapLink'); if(cb) cb.checked=false;
-            toggleGalleryMapFields(false); clearGalleryMapFields();
-            $('galSaveBtn').textContent='Добавить проект';
-            $('galCancelBtn').classList.add('hidden');
-        }
-        function delProject(id){ if(confirm('Удалить проект?')){ gdata.projects=gdata.projects.filter(p=>p.id!==id); renderGallery(); } }
-        function addCategory(){ const key=prompt('Ключ категории (латиница, без пробелов), напр. shield:'); if(!key)return; const k=key.trim(); if(gdata.categories.some(c=>c.key===k)){alert('Такой ключ уже есть');return;} const label=prompt('Название для фильтра (напр. Щиты):')||k; gdata.categories.push({key:k,label:label.trim()}); buildCatSelect(); $('gCat').value=k; alert('Категория добавлена. Не забудь «Скачать JSON».'); }
-        function exportGallery(){ const b=new Blob([JSON.stringify(gdata,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=GSECTIONS[section].json.split('/').pop(); a.click(); alert('Файл '+a.download+' скачан. Замени в data/ и коммить.'); }
-        function importGallery(ev){ const f=ev.target.files[0]; if(!f)return; const rd=new FileReader(); rd.onload=e=>{ try{ const p=JSON.parse(e.target.result); gdata={categories:p.categories||[],projects:p.projects||[]}; buildCatSelect(); renderGallery(); alert('Импортировано проектов: '+gdata.projects.length);}catch{alert('Неверный JSON');} }; rd.readAsText(f); ev.target.value=''; }
-
-        // Блок "маркер из проекта" (зеркало блока отзыва)
-        function toggleGalleryMapFields(show){ const f=$('gMapLinkFields'); if(f) f.classList.toggle('hidden', !show); }
-        function clearGalleryMapFields(){
-            ['gMapTitle','gMapDesc','gMapAddr','gMapLat','gMapLng'].forEach(id=>{ const el=$(id); if(el) el.value=''; });
-            const t=$('gMapType'); if(t) t.value='';
-            const st=$('gMapGeoStatus'); if(st){ st.textContent=''; st.className='geo-status'; }
-        }
-        function fillGalleryMapFromMarker(m){
-            if(!m) return;
-            $('gMapTitle').value=m.title||'';
-            $('gMapDesc').value=m.desc||'';
-            $('gMapType').value=m.type||'';
-            $('gMapAddr').value=m.address||'';
-            $('gMapLat').value=m.coords ? m.coords[0] : '';
-            $('gMapLng').value=m.coords ? m.coords[1] : '';
-        }
-        function fillGalleryMapDefaults(p){
-            if(!$('gMapTitle').value.trim()) $('gMapTitle').value = (p&&p.title)||'';
-            if(!$('gMapDesc').value.trim()) $('gMapDesc').value = (p&&p.desc)||'';
-        }
-        function setupGalleryMapToggle(){
-            const cb=$('gMapLink'); if(!cb) return;
-            cb.addEventListener('change', ()=>{
-                toggleGalleryMapFields(cb.checked);
-                if(cb.checked){
-                    const p = gdata.projects.find(x=>x.id===galEditingId) || { title:$('gTitle').value.trim(), desc:$('gDesc').value.trim() };
-                    fillGalleryMapDefaults(p);
-                }
-            });
-        }
-        function upsertMarkerFromProject(galSection, projectId, projectObj, lat, lng){
-            const type = $('gMapType').value || (galSection==='electrical' ? 'electric' : 'flooring');
-            const title = $('gMapTitle').value.trim() || projectObj.title || 'Объект';
-            const desc = $('gMapDesc').value.trim() || projectObj.desc || '';
-            const addr = $('gMapAddr').value.trim();
-            const gallery = { section: galSection, project: projectId };
-            let marker = mapData.find(m=>m.gallery && m.gallery.section===galSection && m.gallery.project===projectId);
-            if(marker){
-                marker.title=title; marker.desc=desc; marker.type=type; marker.coords=[lat,lng]; marker.gallery=gallery; marker.address=addr;
-            } else {
-                marker={id:nextMapId(),type,coords:[lat,lng],title,desc,reviewId:null,gallery,address:addr};
-                mapData.push(marker);
-            }
-            return marker;
         }
 
         /* ---------- СТАТЬИ ---------- */

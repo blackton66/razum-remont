@@ -1,7 +1,13 @@
 {
   "categories": [
-    { "key": "laminate", "label": "Ламинат" },
-    { "key": "quartz", "label": "Кварцвинил" }
+    {
+      "key": "laminate",
+      "label": "Ламинат"
+    },
+    {
+      "key": "quartz",
+      "label": "Кварцвинил"
+    }
   ],
   "projects": [
     {
@@ -9,161 +15,211 @@
       "title": "Частный дом в КП Алые Паруса 75 м²",
       "desc": "Укладка ламината Tarkett бесшовным способом. Монтаж фальш стены у лестницы.",
       "cat": "laminate",
-      "tags": ["Ламинат", "33 класс", "Без швов"],
+      "tags": [
+        "Ламинат",
+        "33 класс",
+        "Без швов"
+      ],
       "images": [
-        "gallery/20180208_134601.jpg",
-        "gallery/20180208_134655.jpg",
-        "gallery/20180208_134748.jpg",
-        "gallery/20180208_134855.jpg"
-      ]
+        "gallery/chastnyy-dom-v-kp-alye-parusa-75-m2/20180208_134601.jpg",
+        "gallery/chastnyy-dom-v-kp-alye-parusa-75-m2/20180208_134655.jpg",
+        "gallery/chastnyy-dom-v-kp-alye-parusa-75-m2/20180208_134748.jpg",
+        "gallery/chastnyy-dom-v-kp-alye-parusa-75-m2/20180208_134855.jpg"
+      ],
+      "folder": "chastnyy-dom-v-kp-alye-parusa-75-m2"
     },
     {
       "id": 2,
       "title": "Офисное помещение 25 м². Улица Тургеньева 22",
       "desc": "Укладка недорогого ламината и монтаж пластикового плинтуса.",
       "cat": "laminate",
-      "tags": ["Ламинат"],
+      "tags": [
+        "Ламинат"
+      ],
       "images": [
-        "gallery/20180417_182709.jpg",
-        "gallery/20180417_183032.jpg"
-      ]
+        "gallery/ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22/20180417_182709.jpg",
+        "gallery/ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22/20180417_183032.jpg"
+      ],
+      "folder": "ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22"
     },
     {
       "id": 3,
       "title": "Балкон. ЖК Ольховский парк. Улица Колмогорова 73 к4 >",
       "desc": "Небольшой но уютный балкон с панорамой на город",
       "cat": "laminate",
-      "tags": ["Ламинат", "Плинтус ПВХ"],
+      "tags": [
+        "Ламинат",
+        "Плинтус ПВХ"
+      ],
       "images": [
-        "gallery/20180424_112800.jpg",
-        "gallery/20180424_112809.jpg"
-      ]
+        "gallery/balkon-zhk-olkhovskiy-park-ulitsa-kolmogorova-73/20180424_112800.jpg",
+        "gallery/balkon-zhk-olkhovskiy-park-ulitsa-kolmogorova-73/20180424_112809.jpg"
+      ],
+      "folder": "balkon-zhk-olkhovskiy-park-ulitsa-kolmogorova-73"
     },
     {
       "id": 4,
       "title": "Лоджия 7 м². Улица Косарева 1Б ",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината, монтаж плинтуса ПВХ",
       "cat": "laminate",
-      "tags": ["Ламинат", "Черновой пол", "Плинтус ПВХ"],
+      "tags": [
+        "Ламинат",
+        "Черновой пол",
+        "Плинтус ПВХ"
+      ],
       "images": [
-        "gallery/20180507_105705.jpg",
-        "gallery/20180508_164842.jpg",
-        "gallery/20180508_164854.jpg"
-      ]
+        "gallery/lodzhiya-7-m2-ulitsa-kosareva-1b/20180507_105705.jpg",
+        "gallery/lodzhiya-7-m2-ulitsa-kosareva-1b/20180508_164842.jpg",
+        "gallery/lodzhiya-7-m2-ulitsa-kosareva-1b/20180508_164854.jpg"
+      ],
+      "folder": "lodzhiya-7-m2-ulitsa-kosareva-1b"
     },
     {
       "id": 5,
       "title": "Квартира 30 м².Улица Шевченко 26 ",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
       "cat": "laminate",
-      "tags": ["Ламинат", "Черновой пол"],
+      "tags": [
+        "Ламинат",
+        "Черновой пол"
+      ],
       "images": [
-        "gallery/20180620_110129.jpg",
-        "gallery/20180621_152840.jpg",
-        "gallery/20180621_152852.jpg",
-        "gallery/20180621_152902.jpg",
-        "gallery/20180622_190100.jpg",
-        "gallery/20180622_203650.jpg",
-        "gallery/20180622_203702.jpg",
-        "gallery/20180622_203717.jpg"
-      ]
+        "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180620_110129.jpg",
+        "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180621_152840.jpg",
+        "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180621_152852.jpg",
+        "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180621_152902.jpg",
+        "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180622_190100.jpg",
+        "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180622_203650.jpg",
+        "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180622_203702.jpg",
+        "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180622_203717.jpg"
+      ],
+      "folder": "kvartira-30-m2-ulitsa-shevchenko-26"
     },
     {
       "id": 6,
       "title": "Комната 10 м². Улица Стачек 59 ",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, кварцвинила",
       "cat": "quartz",
-      "tags": ["Кварцвинил", "Черновой пол"],
+      "tags": [
+        "Кварцвинил",
+        "Черновой пол"
+      ],
       "images": [
-        "gallery/20180709_102225.jpg",
-        "gallery/20180710_152639.jpg",
-        "gallery/20180710_182315.jpg",
-        "gallery/20180717_133636.jpg",
-        "gallery/20180717_133652.jpg"
-      ]
+        "gallery/komnata-10-m2-ulitsa-stachek-59/20180709_102225.jpg",
+        "gallery/komnata-10-m2-ulitsa-stachek-59/20180710_152639.jpg",
+        "gallery/komnata-10-m2-ulitsa-stachek-59/20180710_182315.jpg",
+        "gallery/komnata-10-m2-ulitsa-stachek-59/20180717_133636.jpg",
+        "gallery/komnata-10-m2-ulitsa-stachek-59/20180717_133652.jpg"
+      ],
+      "folder": "komnata-10-m2-ulitsa-stachek-59"
     },
     {
       "id": 7,
       "title": "Комната в общежитии, 1 этаж. Улица Студенческая 54 ",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, кварцвинила, монтаж плинтуса ПВХ",
       "cat": "quartz",
-      "tags": ["Замковый кварцвинил", "Черновой пол", "Плинтус ПВХ"],
+      "tags": [
+        "Замковый кварцвинил",
+        "Черновой пол",
+        "Плинтус ПВХ"
+      ],
       "images": [
-        "gallery/20180625_114101.jpg",
-        "gallery/20180626_175110.jpg",
-        "gallery/20180627_123553.jpg",
-        "gallery/20180702_182241.jpg",
-        "gallery/20180702_182304.jpg"
-      ]
+        "gallery/komnata-v-obshchezhitii-1-etazh-ulitsa-studenche/20180625_114101.jpg",
+        "gallery/komnata-v-obshchezhitii-1-etazh-ulitsa-studenche/20180626_175110.jpg",
+        "gallery/komnata-v-obshchezhitii-1-etazh-ulitsa-studenche/20180627_123553.jpg",
+        "gallery/komnata-v-obshchezhitii-1-etazh-ulitsa-studenche/20180702_182241.jpg",
+        "gallery/komnata-v-obshchezhitii-1-etazh-ulitsa-studenche/20180702_182304.jpg"
+      ],
+      "folder": "komnata-v-obshchezhitii-1-etazh-ulitsa-studenche"
     },
     {
       "id": 8,
       "title": "Детская. Улица Татищева 77",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры",
       "cat": "laminate",
-      "tags": ["Замковый кварцвинил", "Черновой пол", "Плинтус ПВХ"],
+      "tags": [
+        "Замковый кварцвинил",
+        "Черновой пол",
+        "Плинтус ПВХ"
+      ],
       "images": [
-        "gallery/20180730_172216.jpg",
-        "gallery/20180731_173931.jpg"
-      ]
+        "gallery/detskaya-ulitsa-tatishcheva-77/20180730_172216.jpg",
+        "gallery/detskaya-ulitsa-tatishcheva-77/20180731_173931.jpg"
+      ],
+      "folder": "detskaya-ulitsa-tatishcheva-77"
     },
     {
       "id": 9,
       "title": "Большая комната в квартире. Улица Новгородцевой 31",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
       "cat": "laminate",
-      "tags": ["Черновой пол", "Ламинат"],
+      "tags": [
+        "Черновой пол",
+        "Ламинат"
+      ],
       "images": [
-        "gallery/20180723_100243.jpg",
-        "gallery/20180724_115418.jpg",
-        "gallery/20180724_115431.jpg",
-        "gallery/20180724_155436.jpg",
-        "gallery/20180724_155447.jpg",
-        "gallery/20180725_131007.jpg",
-        "gallery/20180725_131015.jpg"
-      ]
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180723_100243.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_115418.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_115431.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_155436.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_155447.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180725_131007.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180725_131015.jpg"
+      ],
+      "folder": "bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo"
     },
     {
       "id": 10,
       "title": "Большая комната в квартире. Улица Новгородцевой 31",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
       "cat": "laminate",
-      "tags": ["Черновой пол", "Ламинат"],
+      "tags": [
+        "Черновой пол",
+        "Ламинат"
+      ],
       "images": [
-        "gallery/20180723_100243.jpg",
-        "gallery/20180724_115418.jpg",
-        "gallery/20180724_115431.jpg",
-        "gallery/20180724_155436.jpg",
-        "gallery/20180724_155447.jpg",
-        "gallery/20180725_131007.jpg",
-        "gallery/20180725_131015.jpg"
-      ]
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180723_100243.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_115418.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_115431.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_155436.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_155447.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180725_131007.jpg",
+        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180725_131015.jpg"
+      ],
+      "folder": "bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo"
     },
     {
       "id": 11,
       "title": "Сложный коридор. Улица Фучика 13",
       "desc": "Был произведен демонтаж ламинта от застройщика и уложен новый",
       "cat": "laminate",
-      "tags": ["Ламинат"],
+      "tags": [
+        "Ламинат"
+      ],
       "images": [
-        "gallery/20180817_165626.jpg",
-        "gallery/20180817_165633.jpg",
-        "gallery/20180817_165644.jpg",
-        "gallery/20180817_165712.jpg"
-      ]
+        "gallery/slozhnyy-koridor-ulitsa-fuchika-13/20180817_165626.jpg",
+        "gallery/slozhnyy-koridor-ulitsa-fuchika-13/20180817_165633.jpg",
+        "gallery/slozhnyy-koridor-ulitsa-fuchika-13/20180817_165644.jpg",
+        "gallery/slozhnyy-koridor-ulitsa-fuchika-13/20180817_165712.jpg"
+      ],
+      "folder": "slozhnyy-koridor-ulitsa-fuchika-13"
     },
     {
       "id": 12,
       "title": "Комната неправильной формы. Улица Советская 46",
       "desc": "Комната имеет 6 углов и ниодного под 90 градусов",
       "cat": "laminate",
-      "tags": ["Ламинат", "Плинтус ПВХ"],
+      "tags": [
+        "Ламинат",
+        "Плинтус ПВХ"
+      ],
       "images": [
-        "gallery/20180822_113429.jpg",
-        "gallery/20180822_113442.jpg",
-        "gallery/20180822_113456.jpg",
-        "gallery/20180822_113556.jpg"
-      ]
+        "gallery/komnata-nepravilnoy-formy-ulitsa-sovetskaya-46/20180822_113429.jpg",
+        "gallery/komnata-nepravilnoy-formy-ulitsa-sovetskaya-46/20180822_113442.jpg",
+        "gallery/komnata-nepravilnoy-formy-ulitsa-sovetskaya-46/20180822_113456.jpg",
+        "gallery/komnata-nepravilnoy-formy-ulitsa-sovetskaya-46/20180822_113556.jpg"
+      ],
+      "folder": "komnata-nepravilnoy-formy-ulitsa-sovetskaya-46"
     }
   ]
 }
