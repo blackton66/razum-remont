@@ -7,6 +7,10 @@
     {
       "key": "quartz",
       "label": "Кварцвинил"
+    },
+    {
+      "key": "complex",
+      "label": "Комплекс"
     }
   ],
   "projects": [
@@ -26,7 +30,8 @@
         "gallery/chastnyy-dom-v-kp-alye-parusa-75-m2/20180208_134748.jpg",
         "gallery/chastnyy-dom-v-kp-alye-parusa-75-m2/20180208_134855.jpg"
       ],
-      "folder": "chastnyy-dom-v-kp-alye-parusa-75-m2"
+      "folder": "chastnyy-dom-v-kp-alye-parusa-75-m2",
+      "address": "КП Алые Паруса"
     },
     {
       "id": 2,
@@ -40,7 +45,8 @@
         "gallery/ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22/20180417_182709.jpg",
         "gallery/ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22/20180417_183032.jpg"
       ],
-      "folder": "ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22"
+      "folder": "ofisnoe-pomeshchenie-25-m2-ulitsa-turgeneva-22",
+      "address": "Екатеринбург, улица Тургеньева, 22"
     },
     {
       "id": 3,
@@ -55,11 +61,12 @@
         "gallery/balkon-zhk-olkhovskiy-park-ulitsa-kolmogorova-73/20180424_112800.jpg",
         "gallery/balkon-zhk-olkhovskiy-park-ulitsa-kolmogorova-73/20180424_112809.jpg"
       ],
-      "folder": "balkon-zhk-olkhovskiy-park-ulitsa-kolmogorova-73"
+      "folder": "balkon-zhk-olkhovskiy-park-ulitsa-kolmogorova-73",
+      "address": "Екатеринбург, улица Колмогорова, 73 к4"
     },
     {
       "id": 4,
-      "title": "Лоджия 7 м². Улица Косарева 1Б ",
+      "title": "Лоджия 7 м². Улица Косарева 1Б",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината, монтаж плинтуса ПВХ",
       "cat": "laminate",
       "tags": [
@@ -72,13 +79,14 @@
         "gallery/lodzhiya-7-m2-ulitsa-kosareva-1b/20180508_164842.jpg",
         "gallery/lodzhiya-7-m2-ulitsa-kosareva-1b/20180508_164854.jpg"
       ],
-      "folder": "lodzhiya-7-m2-ulitsa-kosareva-1b"
+      "folder": "lodzhiya-7-m2-ulitsa-kosareva-1b",
+      "address": "Екатеринбург, улица Косарева, 1Б"
     },
     {
       "id": 5,
-      "title": "Квартира 30 м².Улица Шевченко 26 ",
+      "title": "Квартира 30 м².Улица Шевченко 26",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
-      "cat": "laminate",
+      "cat": "complex",
       "tags": [
         "Ламинат",
         "Черновой пол"
@@ -93,11 +101,12 @@
         "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180622_203702.jpg",
         "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180622_203717.jpg"
       ],
-      "folder": "kvartira-30-m2-ulitsa-shevchenko-26"
+      "folder": "kvartira-30-m2-ulitsa-shevchenko-26",
+      "address": "Екатеринбург, улица Шевченко, 26"
     },
     {
       "id": 6,
-      "title": "Комната 10 м². Улица Стачек 59 ",
+      "title": "Комната 10 м². Улица Стачек 59",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, кварцвинила",
       "cat": "quartz",
       "tags": [
@@ -106,16 +115,16 @@
       ],
       "images": [
         "gallery/komnata-10-m2-ulitsa-stachek-59/20180709_102225.jpg",
-        "gallery/komnata-10-m2-ulitsa-stachek-59/20180710_152639.jpg",
         "gallery/komnata-10-m2-ulitsa-stachek-59/20180710_182315.jpg",
         "gallery/komnata-10-m2-ulitsa-stachek-59/20180717_133636.jpg",
         "gallery/komnata-10-m2-ulitsa-stachek-59/20180717_133652.jpg"
       ],
-      "folder": "komnata-10-m2-ulitsa-stachek-59"
+      "folder": "komnata-10-m2-ulitsa-stachek-59",
+      "address": "Екатеринбург, улица Стачек, 59"
     },
     {
       "id": 7,
-      "title": "Комната в общежитии, 1 этаж. Улица Студенческая 54 ",
+      "title": "Комната в общежитии, 1 этаж. Улица Студенческая 54",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, кварцвинила, монтаж плинтуса ПВХ",
       "cat": "quartz",
       "tags": [
@@ -130,7 +139,8 @@
         "gallery/komnata-v-obshchezhitii-1-etazh-ulitsa-studenche/20180702_182241.jpg",
         "gallery/komnata-v-obshchezhitii-1-etazh-ulitsa-studenche/20180702_182304.jpg"
       ],
-      "folder": "komnata-v-obshchezhitii-1-etazh-ulitsa-studenche"
+      "folder": "komnata-v-obshchezhitii-1-etazh-ulitsa-studenche",
+      "address": "Екатеринбург, улица Студенческая, 54"
     },
     {
       "id": 8,
@@ -146,13 +156,14 @@
         "gallery/detskaya-ulitsa-tatishcheva-77/20180730_172216.jpg",
         "gallery/detskaya-ulitsa-tatishcheva-77/20180731_173931.jpg"
       ],
-      "folder": "detskaya-ulitsa-tatishcheva-77"
+      "folder": "detskaya-ulitsa-tatishcheva-77",
+      "address": "Екатеринбург, улица Татищева, 77"
     },
     {
       "id": 9,
       "title": "Большая комната в квартире. Улица Новгородцевой 31",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
-      "cat": "laminate",
+      "cat": "complex",
       "tags": [
         "Черновой пол",
         "Ламинат"
@@ -166,27 +177,8 @@
         "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180725_131007.jpg",
         "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180725_131015.jpg"
       ],
-      "folder": "bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo"
-    },
-    {
-      "id": 10,
-      "title": "Большая комната в квартире. Улица Новгородцевой 31",
-      "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
-      "cat": "laminate",
-      "tags": [
-        "Черновой пол",
-        "Ламинат"
-      ],
-      "images": [
-        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180723_100243.jpg",
-        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_115418.jpg",
-        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_115431.jpg",
-        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_155436.jpg",
-        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180724_155447.jpg",
-        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180725_131007.jpg",
-        "gallery/bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo/20180725_131015.jpg"
-      ],
-      "folder": "bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo"
+      "folder": "bolshaya-komnata-v-kvartire-ulitsa-novgorodtsevo",
+      "address": "Екатеринбург, улица Новгородцевой, 31"
     },
     {
       "id": 11,
@@ -202,7 +194,8 @@
         "gallery/slozhnyy-koridor-ulitsa-fuchika-13/20180817_165644.jpg",
         "gallery/slozhnyy-koridor-ulitsa-fuchika-13/20180817_165712.jpg"
       ],
-      "folder": "slozhnyy-koridor-ulitsa-fuchika-13"
+      "folder": "slozhnyy-koridor-ulitsa-fuchika-13",
+      "address": "Екатеринбург, улица Фучика, 13"
     },
     {
       "id": 12,
@@ -219,7 +212,8 @@
         "gallery/komnata-nepravilnoy-formy-ulitsa-sovetskaya-46/20180822_113456.jpg",
         "gallery/komnata-nepravilnoy-formy-ulitsa-sovetskaya-46/20180822_113556.jpg"
       ],
-      "folder": "komnata-nepravilnoy-formy-ulitsa-sovetskaya-46"
+      "folder": "komnata-nepravilnoy-formy-ulitsa-sovetskaya-46",
+      "address": "Екатеринбург, улица Советская, 46"
     }
   ]
 }
