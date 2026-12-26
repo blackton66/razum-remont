@@ -104,7 +104,7 @@
         <!-- ОТЗЫВЫ -->
         <section class="admin-section" id="paneReviews">
             <h2 class="section-title">Управление отзывами</h2>
-            <p class="hint">Порядок — от новых к старым. После изменений: «Скачать reviews.json» → замени файл в <code>data/</code> → коммит. Если создавал маркер из отзыва — скачай ещё и <code>map.json</code>.</p>
+            <p class="hint">Порядок — от новых к старым. При подключённой папке репозитория JSON перезаписывается сам после сохранения; иначе — «Скачать reviews.json» → замени файл в <code>data/</code> → коммит.</p>
             <div class="form-card">
                 <h3 style="margin-bottom:15px;color:var(--primary-color);">Новый / редактируемый отзыв</h3>
                 <form id="reviewForm">
@@ -384,6 +384,7 @@
 
     <script src="js/admin-gallery.js"></script>
     <script src="js/admin-geocode.js"></script>
+    <script src="js/admin-autosave.js" defer></script>
     <script>
         const $ = id => document.getElementById(id);
         let entity = 'reviews';
@@ -458,7 +459,7 @@
             sortReviews(reviews);
             renderReviews();
             populateReviewSelect();
-            if (mapSynced) { renderMap(); alert('Маркер синхронизирован с отзывом. Не забудьте скачать reviews.json и map.json.'); }
+            if (mapSynced) { renderMap(); }
         });
 
         function startReviewEdit(id){
@@ -852,6 +853,7 @@
         setupMapLinkToggle();
         setupGalleryMapToggle();
         // кнопки «📍 Найти» привязывает js/admin-geocode.js (автопоиск .geo-status)
+        // перезапись JSON на диск — js/admin-autosave.js (пилюля справа внизу)
     </script>
 </body>
 </html>
