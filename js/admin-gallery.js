@@ -2,18 +2,13 @@
    js/admin-gallery.js — модуль «🖼 Галерея» единой админки
    Сайт: razum-remont (чистый HTML/CSS/JS, без сборки)
 
-   ПРАВИЛО ХРАНЕНИЯ ФОТО ОБЪЕКТОВ:
-       <раздел>/gallery/<папка-объекта>/<файл>
-   В JSON путь относительный: "gallery/<папка>/<файл>" + поле "folder".
-   У проекта есть "address" (адрес для карты) и "reviewId" (отзыв клиента).
+   ХРАНЕНИЕ ФОТО: <раздел>/gallery/<папка-объекта>/<файл>
+   В JSON путь относительный + поля "folder", "address", "reviewId".
 
-   Сохранение объекта пишет всё сразу: JSON галереи, data/map.json и фото —
-   либо прямо в папку репозитория (Chrome/Edge), либо одним ZIP-пакетом.
-
-   Дополнительно модуль:
-     • наглядная привязка отзывов в галерее и в форме маркера карты;
-     • список проектов в полях «Галерея: project» форм Карты и Отзывов;
-     • адрес/описание объекта в поля маркера, глушение автофилла.
+   Сохранение объекта пишет сразу: JSON галереи, data/map.json и фото —
+   прямо в папку репозитория (Chrome/Edge) либо одним ZIP-пакетом.
+   Маркер создаётся автоматически; есть массовая простановка маркеров
+   по всем объектам раздела и защита от потери маркеров при записи.
    ============================================================ */
 (function () {
     'use strict';
@@ -36,7 +31,7 @@
     const GAL = 'gallery/';
     const IMG_EXT = /\.(jpe?g|png|webp|avif|gif|bmp|svg)$/i;
 
-    /* ---------- СОСТОЯНИЕ МОДУЛЯ ---------- */
+    /* ---------- СОСТОЯНИЕ ---------- */
     let section = 'flooring';
     let gdata = { categories: [], projects: [] };
     let editingId = null;
@@ -52,8 +47,10 @@
     let repoRoot = null;
     let directWrite = true;
     let mapDirty = false;
-    let reviewsCache = [];           // копия data/reviews.json на случай, если admin.html ещё не загрузил
-    let linkedReviewId = null;       // отзыв, привязанный к редактируемому проекту
+    let mapSnapshot = null;               // снимок map.json для записи (память + диск)
+    const deletedMarkerIds = new Set();   // что пользователь удалил в этой сессии
+    let reviewsCache = [];
+    let linkedReviewId = null;
     let revStylesDone = false;
 
     const $g = id => document.getElementById(id);
@@ -123,9 +120,12 @@
         return gdata.projects.length ? Math.max.apply(null, gdata.projects.map(p => p.id || 0)) + 1 : 1;
     }
 
-    /* ---------- ОТЗЫВЫ: НАГЛЯДНЫЙ ВЫБОР ----------
-       Голое «#59 Александр» ничего не говорит. Здесь у выбора есть поиск,
-       строка с рейтингом/услугой/датой и карточка с полным текстом отзыва. */
+    function markerFor(sec, projectId) {
+        if (typeof mapData === 'undefined') return null;
+        return mapData.find(m => m.gallery && m.gallery.section === sec && m.gallery.project === projectId) || null;
+    }
+
+    /* ---------- ОТЗЫВЫ: НАГЛЯДНЫЙ ВЫБОР ---------- */
     function allReviews() {
         return (typeof reviews !== 'undefined' && reviews && reviews.length) ? reviews : reviewsCache;
     }
@@ -202,12 +202,13 @@
             '.rev-foot a{color:var(--primary-color);text-decoration:none;}' +
             '.rev-foot a:hover{text-decoration:underline;}' +
             '.rev-empty{color:#777;font-size:12px;}' +
+            '.marker-report{font-size:12px;color:#999;margin-top:10px;max-height:190px;overflow-y:auto;line-height:1.7;}' +
             'select[size]{height:auto;padding:6px;}' +
             'select[size] option{padding:5px 6px;border-radius:4px;}' +
-            '.rev-text::-webkit-scrollbar,select[size]::-webkit-scrollbar{width:9px;}' +
-            '.rev-text::-webkit-scrollbar-track,select[size]::-webkit-scrollbar-track{background:#111;border-radius:6px;}' +
-            '.rev-text::-webkit-scrollbar-thumb,select[size]::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:6px;border:2px solid #111;}' +
-            '.rev-text::-webkit-scrollbar-thumb:hover,select[size]::-webkit-scrollbar-thumb:hover{background:var(--primary-color);}';
+            '.rev-text::-webkit-scrollbar,.marker-report::-webkit-scrollbar,select[size]::-webkit-scrollbar{width:9px;}' +
+            '.rev-text::-webkit-scrollbar-track,.marker-report::-webkit-scrollbar-track,select[size]::-webkit-scrollbar-track{background:#111;border-radius:6px;}' +
+            '.rev-text::-webkit-scrollbar-thumb,.marker-report::-webkit-scrollbar-thumb,select[size]::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:6px;border:2px solid #111;}' +
+            '.rev-text::-webkit-scrollbar-thumb:hover,.marker-report::-webkit-scrollbar-thumb:hover,select[size]::-webkit-scrollbar-thumb:hover{background:var(--primary-color);}';
         document.head.appendChild(st);
     }
 
@@ -252,7 +253,6 @@
         if (mSel && mSel.dataset.revEnhanced && typeof window.populateReviewSelect === 'function') window.populateReviewSelect();
     }
 
-    // форма маркера на вкладке «Карта»: тот же поиск и карточка отзыва
     function upgradeMapReviewPicker() {
         const sel = $g('mReview');
         if (!sel || sel.dataset.revEnhanced) return;
@@ -482,12 +482,15 @@
                 ? ' <span class="badge complex" title="' + esc(rev ? reviewLabel(rev) : 'отзыв не найден') + '">⭐ ' +
                   esc(rev ? rev.name : ('#' + p.reviewId)) + '</span>'
                 : '';
+            const pinBadge = markerFor(section, p.id)
+                ? ' <span class="badge">📍 на карте</span>'
+                : ' <span class="badge electric">нет маркера</span>';
             const div = document.createElement('div');
             div.className = 'row-item';
             div.innerHTML =
                 (cover ? '<img class="row-thumb" src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.style.opacity=.25">' : '<div class="row-thumb"></div>') +
                 '<div class="row-info">' +
-                    '<h4>' + esc(p.title) + ' <span class="badge">' + esc(catLabel) + '</span>' + revBadge +
+                    '<h4>' + esc(p.title) + ' <span class="badge">' + esc(catLabel) + '</span>' + pinBadge + revBadge +
                     (legacy ? ' <span class="badge electric">старые пути</span>' : '') + '</h4>' +
                     '<div class="meta">' + imgs.length + ' фото · ' + esc(cfg().physRoot + GAL + folder + '/') + '</div>' +
                     '<p>' + esc(p.desc || '') + '</p>' +
@@ -505,12 +508,14 @@
         const n = $g('sectionNotice');
         if (!n) return;
         const legacy = gdata.projects.filter(p => (p.images || []).some(x => !isModern(x)));
+        const noPin = gdata.projects.filter(p => !markerFor(section, p.id));
         const seen = {}, dup = [];
         gdata.projects.forEach(p => { seen[p.id] = (seen[p.id] || 0) + 1; });
         Object.keys(seen).forEach(k => { if (seen[k] > 1) dup.push(k); });
         const msgs = [];
-        if (legacy.length) msgs.push('⚠️ Старая раскладка у ' + legacy.length + ' проект(ов): фото в images/ или в gallery/ без папки объекта. Нажми «🚚 Разложить по папкам» ниже, скачай скрипт переноса и новый JSON.');
-        if (dup.length) msgs.push('⚠️ Дубли id: ' + dup.join(', ') + '. ID должен быть уникальным — поправь (карта ссылается на id проекта).');
+        if (noPin.length) msgs.push('📍 Без маркера на карте: ' + noPin.length + ' объект(ов). Нажми «📍 Маркеры для всех объектов» ниже — координаты возьмутся из адресов.');
+        if (legacy.length) msgs.push('⚠️ Старая раскладка у ' + legacy.length + ' проект(ов): фото в images/ или в gallery/ без папки объекта. Нажми «🚚 Разложить по папкам» ниже.');
+        if (dup.length) msgs.push('⚠️ Дубли id: ' + dup.join(', ') + '. ID должен быть уникальным — карта ссылается на id проекта.');
         if (msgs.length) { n.classList.remove('hidden'); n.innerHTML = msgs.map(esc).join('<br>'); }
         else n.classList.add('hidden');
     }
@@ -717,11 +722,11 @@
             if (isFinite(lat) && isFinite(lng)) {
                 upsertMarkerFromProject(section, projectId, obj, lat, lng);
                 mapSynced = true; mapDirty = true;
-                renderMap();
+                if (typeof renderMap === 'function') renderMap();
                 if (typeof renderReviews === 'function') renderReviews();
                 if (typeof populateReviewSelect === 'function') populateReviewSelect();
             } else {
-                mapWarn = '\n\n⚠️ Маркер НЕ создан: нет координат. Вставь их из 2ГИС в поле адреса или нажми «📍 Найти», затем сохрани объект ещё раз.';
+                mapWarn = '\n\n⚠️ Маркер НЕ создан: нет координат. Вставь координаты из 2ГИС в поле адреса или нажми «📍 Найти», затем сохрани объект ещё раз.';
             }
         }
 
@@ -759,18 +764,20 @@
         $g('gFolder').value = p.folder || folderOf((p.images || [])[0] || '') || slugify(p.title) || ('object-' + p.id);
         renderChips(); updateHints();
 
-        const marker = (typeof mapData !== 'undefined' ? mapData : []).find(m => m.gallery && m.gallery.section === section && m.gallery.project === id);
+        const marker = markerFor(section, id);
         linkedReviewId = p.reviewId != null ? p.reviewId : (marker && marker.reviewId != null ? marker.reviewId : null);
         if ($g('gRevSearch')) $g('gRevSearch').value = '';
         refreshReviewUI();
 
         const cb = $g('gMapLink');
         if (cb) {
-            cb.checked = !!marker;
+            // РАНЬШЕ: cb.checked = !!marker — у объекта без маркера блок был скрыт,
+            // и сохранение молча не создавало маркер. Теперь по умолчанию включено.
+            cb.checked = marker ? true : mapDefaultOn();
             toggleGalleryMapFields(cb.checked);
             clearGalleryMapFields();
             if (marker) fillGalleryMapFromMarker(marker, p);
-            else fillGalleryMapDefaults(p);
+            else { fillGalleryMapDefaults(p); autoGeocodeMarker(); }
         }
         $g('galSaveBtn').textContent = 'Сохранить изменения';
         $g('galCancelBtn').classList.remove('hidden');
@@ -822,10 +829,12 @@
     async function exportGallery() {
         const payload = JSON.stringify(gdata, null, 2);
         if (repoRoot && directWrite && await rootPermission(false)) {
+            await prepareMapSnapshot();
             await writeRepoFile(cfg().json, payload);
-            if (mapDirty) { await writeRepoFile('data/map.json', mapJsonText()); mapDirty = false; }
+            await writeRepoFile('data/map.json', mapJsonText());
+            mapDirty = false;
             updateStoreStatus();
-            alert('Записано в папку «' + repoRoot.name + '»: ' + cfg().json + '. Осталось закоммитить.');
+            alert('Записано в папку «' + repoRoot.name + '»: ' + cfg().json + ' и data/map.json. Осталось закоммитить.');
             return;
         }
         download(new Blob([payload], { type: 'application/json' }), cfg().json.split('/').pop());
@@ -890,6 +899,13 @@
         const addr = $g('gMapAddr').value.trim();
         const st = $g('gMapGeoStatus');
         if (!addr || !window.RRGEO) return;
+        const parsed = window.RRGEO.parseCoords ? window.RRGEO.parseCoords(addr) : null;
+        if (parsed) {
+            $g('gMapLat').value = parsed.lat.toFixed(6);
+            $g('gMapLng').value = parsed.lng.toFixed(6);
+            if (st) { st.textContent = '✅ Координаты из адреса: ' + parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6); st.className = 'geo-status ok'; }
+            return;
+        }
         if (st) { st.textContent = 'Определяю координаты по адресу объекта…'; st.className = 'geo-status load'; }
         try {
             const r = await window.RRGEO.search(addr);
@@ -924,7 +940,7 @@
         const addr = $g('gMapAddr').value.trim();
         const gallery = { section: galSection, project: projectId };
         const revId = projectObj.reviewId != null ? projectObj.reviewId : null;
-        let marker = mapData.find(m => m.gallery && m.gallery.section === galSection && m.gallery.project === projectId);
+        let marker = markerFor(galSection, projectId);
         if (marker) {
             marker.title = title; marker.desc = desc; marker.type = type;
             marker.coords = [lat, lng]; marker.gallery = gallery; marker.address = addr;
@@ -932,10 +948,84 @@
             marker = { id: nextMapId(), type: type, coords: [lat, lng], title: title, desc: desc, reviewId: revId, gallery: gallery, address: addr };
             mapData.push(marker);
         }
-        // отзыв наследуется от объекта; связь review.mapId держит функция admin.html
         if (typeof syncMarkerReview === 'function') syncMarkerReview(marker, revId);
         else marker.reviewId = revId;
         return marker;
+    }
+
+    /* ---------- МАССОВАЯ ПРОСТАНОВКА МАРКЕРОВ ---------- */
+    async function makeMarkersForAll() {
+        if (typeof mapData === 'undefined') { alert('Данные карты не загружены. Открой вкладку «Карта» и повтори.'); return; }
+        const list = gdata.projects.slice();
+        if (!list.length) { alert('В этом разделе нет объектов.'); return; }
+        if (!confirm('Создать/обновить маркеры для ' + list.length + ' объектов раздела «' + cfg().label + '»?\n\nКоординаты берутся из существующего маркера, из координат в адресе или ищутся по адресу (OSM). Объекты без адреса будут пропущены.')) return;
+
+        const btn = $g('rrAllMarkersBtn');
+        const old = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Проставляю…'; }
+        revStyles();
+        const rep = $g('rrMarkersReport');
+        const lines = [];
+        let created = 0, updated = 0, skipped = 0;
+
+        for (const p of list) {
+            const addr = String(p.address || deriveAddress(p.title) || '').trim();
+            const existing = markerFor(section, p.id);
+            let coords = null;
+            if (existing && Array.isArray(existing.coords) && isFinite(existing.coords[0]) && isFinite(existing.coords[1])) {
+                coords = [existing.coords[0], existing.coords[1]];
+            }
+            if (!coords && addr && window.RRGEO && window.RRGEO.parseCoords) {
+                const c = window.RRGEO.parseCoords(addr);
+                if (c) coords = [c.lat, c.lng];
+            }
+            if (!coords && addr && window.RRGEO) {
+                if (rep) rep.innerHTML = 'Ищу координаты: ' + esc(p.title) + '…<br>' + lines.map(esc).join('<br>');
+                try {
+                    const r = await window.RRGEO.search(addr);
+                    if (r.list.length) coords = [r.list[0].lat, r.list[0].lng];
+                } catch (e) { /* пропускаем, отчёт ниже */ }
+            }
+            if (!coords) {
+                skipped++;
+                lines.push('⚠️ #' + p.id + ' ' + p.title + ' — ' + (addr ? 'адрес не нашёлся: ' + addr : 'нет адреса'));
+                continue;
+            }
+            const type = section === 'electrical' ? 'electric' : 'flooring';
+            if (existing) {
+                existing.title = p.title;
+                existing.desc = p.desc || '';
+                existing.type = type;
+                existing.coords = coords;
+                existing.address = addr;
+                if (p.reviewId != null) existing.reviewId = p.reviewId;
+                updated++;
+                lines.push('✏️ #' + p.id + ' → маркер #' + existing.id + ' (' + coords[0].toFixed(5) + ', ' + coords[1].toFixed(5) + ')');
+            } else {
+                const m = {
+                    id: nextMapId(), type: type, coords: coords, title: p.title, desc: p.desc || '',
+                    reviewId: p.reviewId != null ? p.reviewId : null,
+                    gallery: { section: section, project: p.id }, address: addr
+                };
+                mapData.push(m);
+                created++;
+                lines.push('✅ #' + p.id + ' → новый маркер #' + m.id + ' (' + coords[0].toFixed(5) + ', ' + coords[1].toFixed(5) + ')');
+            }
+            if (!p.address && addr) p.address = addr;
+        }
+
+        mapDirty = true;
+        if (typeof renderMap === 'function') renderMap();
+        renderList(); renderAudit();
+
+        let saved = '';
+        try { saved = await persistObject(true); }
+        catch (err) { saved = '⚠️ Записать файлы не удалось: ' + (err.message || err) + '\nЖми «📦 Скачать пакет».'; }
+
+        if (rep) rep.innerHTML = lines.map(esc).join('<br>');
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+        alert('Маркеры: создано ' + created + ', обновлено ' + updated + ', пропущено ' + skipped + '.\n\n' + saved +
+            (skipped ? '\n\nПропущенным объектам впиши адрес или координаты из 2ГИС и повтори.' : ''));
     }
 
     /* ---------- ZIP БЕЗ БИБЛИОТЕК (store) ---------- */
@@ -1108,7 +1198,7 @@
                 '<br>1) Скачай скрипт (.bat для Windows) и положи его в КОРЕНЬ репозитория, запусти. 2) «Скачать JSON» → замени ' + cfg().json + '. 3) Коммить.' +
                 '<br><span style="color:#888">' + lines.map(esc).join('<br>') + '</span>';
         }
-        alert('Пути переписаны.\n\n1) Скачай скрипт переноса (.bat / .sh), положи в корень репозитория и запусти — он создаст папки и перенесёт фото.\n2) «Скачать JSON» → замени ' + cfg().json + '.\n3) Коммить.');
+        alert('Пути переписаны.\n\n1) Скачай скрипт переноса (.bat / .sh), положи в корень репозитория и запусти.\n2) «Скачать JSON» → замени ' + cfg().json + '.\n3) Коммить.');
     }
 
     const winPath = p => p.replace(/\//g, '\\');
@@ -1327,6 +1417,7 @@
                 rebuildAllPickers();
                 if (!pickerCache.flooring || !pickerCache.electrical) refreshGalleryProjectPickers();
             }
+            if (t.dataset.entity === 'gallery') { renderList(); renderAudit(); }
         }));
     }
 
@@ -1380,8 +1471,30 @@
         await w.close();
     }
 
+    async function diskMapObjects() {
+        try {
+            const r = await fetch('data/map.json', { cache: 'no-store' });
+            if (!r.ok) return [];
+            const j = await r.json();
+            return Array.isArray(j) ? j : (j.objects || []);
+        } catch (e) { return []; }
+    }
+
+    // память админки + то, что уже лежит на диске (кроме удалённых в этой сессии):
+    // раньше map.json писался только из памяти и мог молча терять чужие маркеры
+    async function prepareMapSnapshot() {
+        const mem = (typeof normalizeMapData === 'function' && typeof mapData !== 'undefined') ? normalizeMapData(mapData) : [];
+        const disk = await diskMapObjects();
+        const byId = new Map();
+        disk.forEach(d => { if (!deletedMarkerIds.has(d.id)) byId.set(d.id, d); });
+        mem.forEach(m => byId.set(m.id, m));
+        deletedMarkerIds.forEach(id => byId.delete(id));
+        mapSnapshot = Array.from(byId.values()).sort((a, b) => (a.id || 0) - (b.id || 0));
+        return mapSnapshot;
+    }
+
     function mapJsonText() {
-        const arr = (typeof normalizeMapData === 'function' && typeof mapData !== 'undefined') ? normalizeMapData(mapData) : [];
+        const arr = mapSnapshot || ((typeof normalizeMapData === 'function' && typeof mapData !== 'undefined') ? normalizeMapData(mapData) : []);
         return JSON.stringify({ objects: arr }, null, 2);
     }
 
@@ -1443,24 +1556,26 @@
     }
 
     async function persistObject(mapSynced) {
+        await prepareMapSnapshot();
         const photos = picked.size;
-        const needMap = mapSynced || mapDirty;
+        const pins = mapSnapshot ? mapSnapshot.length : 0;
         if (repoRoot && directWrite && await rootPermission(false)) {
             let n = 0;
             for (const [p, f] of picked) { await writeRepoFile(cfg().physRoot + p, f); n++; }
             await writeRepoFile(cfg().json, JSON.stringify(gdata, null, 2));
-            if (needMap) await writeRepoFile('data/map.json', mapJsonText());
+            await writeRepoFile('data/map.json', mapJsonText());
             mapDirty = false;
-            updateStoreStatus('Записано в «' + repoRoot.name + '»: ' + cfg().json + (needMap ? ', data/map.json' : '') + (n ? ', фото ' + n + ' шт.' : ''));
+            updateStoreStatus('Записано в «' + repoRoot.name + '»: ' + cfg().json + ', data/map.json (' + pins + ' маркеров)' + (n ? ', фото ' + n + ' шт.' : ''));
             return 'Записано прямо в папку «' + repoRoot.name + '»:\n• ' + cfg().json +
-                (needMap ? '\n• data/map.json' : '') + (n ? '\n• фото: ' + n + ' шт. в ' + cfg().physRoot + GAL + currentSlug() + '/' : '') +
+                '\n• data/map.json — маркеров: ' + pins +
+                (n ? '\n• фото: ' + n + ' шт. в ' + cfg().physRoot + GAL + currentSlug() + '/' : '') +
                 '\n\nОсталось закоммитить.';
         }
         const blob = await buildZip(packageEntries(true));
         download(blob, section + '-object-' + currentSlug() + '.zip');
-        return 'Скачан ZIP-пакет: фото (' + photos + '), ' + cfg().json + (needMap ? ', data/map.json' : '') +
-            '.\nРаспакуй его в КОРЕНЬ репозитория с заменой — папки создадутся сами, дальше коммит.' +
-            (fsSupported() ? '\n\nЧтобы вообще ничего не распаковывать: «📂 Выбрать папку репозитория».' : '');
+        return 'Скачан ZIP-пакет: фото (' + photos + '), ' + cfg().json + ', data/map.json (маркеров: ' + pins + ').' +
+            '\nРаспакуй его в КОРЕНЬ репозитория с заменой — папки создадутся сами, дальше коммит.' +
+            (fsSupported() ? '\n\nЧтобы ничего не распаковывать: «📂 Выбрать папку репозитория».' : '');
     }
 
     async function downloadGalleryPackage() {
@@ -1468,6 +1583,7 @@
         const old = btn ? btn.textContent : '';
         if (btn) { btn.disabled = true; btn.textContent = 'Собираю…'; }
         try {
+            await prepareMapSnapshot();
             const blob = await buildZip(packageEntries(true));
             download(blob, section + '-package.zip');
             alert('Пакет скачан: фото + ' + cfg().json + ' + data/map.json.\nРаспакуй в корень репозитория с заменой и коммить.');
@@ -1482,29 +1598,49 @@
         if ($g('rrStoreBlock')) return;
         const pane = $g('paneGallery');
         if (!pane) return;
+        revStyles();
         const box = document.createElement('div');
         box.className = 'export-section';
         box.id = 'rrStoreBlock';
         box.innerHTML =
             '<h3>💾 Автосохранение объекта и маркера</h3>' +
-            '<p>После сохранения проекта галереи всё пишется само: JSON галереи, <code>data/map.json</code> и фото. ' +
-            'В Chrome/Edge можно писать прямо в папку репозитория; в остальных браузерах скачивается один ZIP-пакет — ' +
-            'распаковал в корень и коммит. Повторять выгрузку на вкладке «Карта» не нужно.</p>' +
+            '<p>После сохранения проекта всё пишется само: JSON галереи, <code>data/map.json</code> и фото. ' +
+            'В Chrome/Edge — прямо в папку репозитория; в остальных браузерах — один ZIP-пакет. ' +
+            'Маркеры, уже лежащие в <code>data/map.json</code>, сохраняются: файл пишется слиянием, теряются только удалённые тобой.</p>' +
             '<button type="button" class="btn btn-primary" id="rrPickRoot">📂 Выбрать папку репозитория</button>' +
             '<button type="button" class="btn btn-secondary" id="rrPackBtn">📦 Скачать пакет (фото + JSON + карта)</button>' +
+            '<button type="button" class="btn btn-success" id="rrAllMarkersBtn">📍 Маркеры для всех объектов</button>' +
             '<label class="map-toggle-label" style="margin-top:10px;"><input type="checkbox" id="rrDirectWrite" checked> Писать на диск сразу после сохранения</label>' +
-            '<div class="path-preview" id="rrStoreStatus"></div>';
+            '<div class="path-preview" id="rrStoreStatus"></div>' +
+            '<div class="marker-report" id="rrMarkersReport"></div>';
         const migration = $g('migrateReport');
         const anchor = migration ? migration.closest('.export-section') : null;
         if (anchor) pane.insertBefore(box, anchor); else pane.appendChild(box);
 
         $g('rrPickRoot').addEventListener('click', pickRepoRoot);
         $g('rrPackBtn').addEventListener('click', downloadGalleryPackage);
+        $g('rrAllMarkersBtn').addEventListener('click', makeMarkersForAll);
         $g('rrDirectWrite').addEventListener('change', e => { directWrite = e.target.checked; updateStoreStatus(); });
         updateStoreStatus();
     }
 
     function mapDefaultOn() { try { return localStorage.getItem('rr_gmap_default') !== '0'; } catch (e) { return true; } }
+
+    // помечаем удалённые маркеры, чтобы слияние с диском их не воскрешало
+    function hookMapDeletions() {
+        const orig = window.delMapMarker;
+        if (typeof orig !== 'function' || orig.__rrHooked) return;
+        const wrapped = function (id) {
+            const before = (typeof mapData !== 'undefined') ? mapData.length : 0;
+            orig.apply(this, arguments);
+            const after = (typeof mapData !== 'undefined') ? mapData.length : 0;
+            if (after < before) deletedMarkerIds.add(parseInt(id, 10));
+            mapDirty = true;
+            renderList(); renderAudit();
+        };
+        wrapped.__rrHooked = true;
+        window.delMapMarker = wrapped;
+    }
 
     /* ---------- ИНИЦИАЛИЗАЦИЯ ---------- */
     function init() {
@@ -1553,9 +1689,9 @@
         const cbInit = $g('gMapLink');
         if (cbInit && !editingId) { cbInit.checked = mapDefaultOn(); toggleGalleryMapFields(cbInit.checked); }
 
-        // карту улучшаем после inline-скрипта admin.html, чтобы перекрыть populateReviewSelect
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upgradeMapReviewPicker);
-        else upgradeMapReviewPicker();
+        const afterInline = () => { upgradeMapReviewPicker(); hookMapDeletions(); renderList(); renderAudit(); };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterInline);
+        else afterInline();
     }
 
     /* ---------- ЭКСПОРТ В GLOBAL ---------- */
@@ -1584,6 +1720,7 @@
     window.downloadGalleryPackage = downloadGalleryPackage;
     window.pickRepoRoot = pickRepoRoot;
     window.refreshReviewPickers = refreshReviewUI;
+    window.makeMarkersForAll = makeMarkersForAll;
 
     init();
 })();
