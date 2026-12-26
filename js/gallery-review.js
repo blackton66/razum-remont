@@ -1,12 +1,19 @@
 /* ============================================================
-   js/gallery-review.js — отзыв клиента в модалке галереи
+   js/gallery-review.js — публичная галерея: единая шапка объекта
+   и отзыв клиента в модалке.
    Подключается на flooring/gallery.html и electrical/gallery.html.
+
+   ШАПКА ОБЪЕКТА = 3 поля, единообразно на карточке и в модалке:
+     1) название  — штатный <h3> / заголовок модалки;
+     2) адрес     — project.address, иначе выводится из названия;
+     3) площадь   — project.area, иначе выводится из названия
+                    («75 м²», «53мкв», «7,5 м2» -> единый вид «75 м²»).
+   Выводится строкой чипов: 📍 адрес · 📐 площадь.
 
    Откуда берётся отзыв:
      1) project.reviewId из data/gallery-<раздел>.json;
      2) если поля нет — маркер из data/map.json с парой
-        gallery.section + gallery.project (связь, проставленная
-        на карте, видна и в галерее).
+        gallery.section + gallery.project.
    Сам отзыв — из data/reviews.json.
 
    Модуль также правит раскладку модалки: фото ужато в доступную
@@ -49,6 +56,62 @@
         return state.ready;
     }
 
+    /* ---------- ЕДИНЫЙ ФОРМАТ ПЛОЩАДИ И АДРЕСА ---------- */
+    function parseArea(v) {
+        const n = parseFloat(String(v == null ? '' : v).replace(',', '.').replace(/[^\d.]/g, ''));
+        return (isFinite(n) && n > 0) ? Math.round(n * 10) / 10 : null;
+    }
+    function fmtArea(v) {
+        const n = parseArea(v);
+        if (n == null) return '';
+        return (Number.isInteger(n) ? String(n) : String(n).replace('.', ',')) + ' м²';
+    }
+    function deriveArea(title) {
+        const m = String(title || '').match(/(\d+(?:[.,]\d+)?)\s*(?:м²|м2|мкв|кв\.?\s*м|м\.?\s*кв)/i);
+        return m ? parseArea(m[1]) : null;
+    }
+
+    const STREET_RE = /(ул(?:ица)?\.?|улица|проспект|пр-т|переулок|пер\.|бульвар|шоссе|тракт)\s/i;
+    const PLACE_RE = /\b(жк|кп|мкр\.?|микрорайон|пос\.?|посёлок|поселок|деревня|село|снт)\b/i;
+    const STREET_KIND_SRC = 'ул(?:ица)?\\.?|улица|проспект|пр-т|переулок|пер\\.|бульвар|шоссе|тракт';
+
+    function deriveAddress(title) {
+        let t = String(title || '').replace(/\s+/g, ' ').replace(/[>»]+\s*$/, '').trim();
+        t = t.replace(/\d+(?:[.,]\d+)?\s*(?:м²|м2|мкв)/gi, '');
+        t = t.replace(/\b(ул|пр|пер|мкр|пос)\.\s*/gi, '$1 ');
+        t = t.replace(/\s+\./g, '.').replace(/\.\s*/g, '.').replace(/\s+,/g, ',').trim();
+        const parts = t.split(/[.;]/).map(s => s.trim()).filter(Boolean);
+        let base = parts.find(s => STREET_RE.test(s)) || parts.find(s => PLACE_RE.test(s)) || '';
+        if (!base) return '';
+        const isStreet = STREET_RE.test(base);
+        const cut = base.search(isStreet ? STREET_RE : PLACE_RE);
+        if (cut > 0) base = base.slice(cut);
+        base = base.replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').trim();
+        if (isStreet) {
+            base = base.replace(new RegExp('^(?:' + STREET_KIND_SRC + ')\\s+(.+?)\\s+(\\d+\\s*[а-яa-z]?(?:\\s*к\\d+)?(?:\\/\\d+)?)$', 'i'),
+                (m, name, house) => 'улица ' + name.replace(/[,\s]+$/, '') + ', ' + house.replace(/\s+/g, ' '));
+            base = base.replace(/^ул\.?\s+/i, 'улица ').replace(/^Улица\s+/, 'улица ');
+            if (!/екатеринбург|бер[её]зовск|верхн\w*\s+пышм|среднеуральск|первоуральск/i.test(t)) base = 'Екатеринбург, ' + base;
+        }
+        return base;
+    }
+
+    function metaOf(p) {
+        if (!p) return { address: '', area: '' };
+        return {
+            address: (p.address || '').trim() || deriveAddress(p.title),
+            area: fmtArea(p.area != null ? p.area : deriveArea(p.title))
+        };
+    }
+
+    function metaChips(m) {
+        let html = '';
+        if (m.address) html += '<span class="gr-chip addr" title="Адрес объекта">📍 ' + esc(m.address) + '</span>';
+        if (m.area) html += '<span class="gr-chip area" title="Площадь помещения">📐 ' + esc(m.area) + '</span>';
+        return html;
+    }
+
+    /* ---------- ОТЗЫВ ---------- */
     function reviewIdFor(projectId) {
         const p = state.projects.find(x => x.id === projectId);
         if (p && p.reviewId != null && p.reviewId !== '') return p.reviewId;
@@ -71,6 +134,7 @@
         return '★'.repeat(v) + '☆'.repeat(5 - v);
     }
 
+    /* ---------- СТИЛИ ---------- */
     function styles() {
         if (styled) return;
         styled = true;
@@ -78,11 +142,19 @@
         st.textContent =
             /* --- раскладка модалки: фото занимает всё доступное место, отзыв не налезает --- */
             '#projectModal .modal-content{max-height:92vh;overflow:hidden;}' +
-            '#projectModal .modal-header{flex:0 0 auto;}' +
+            '#projectModal .modal-header{flex:0 0 auto;flex-wrap:wrap;align-items:flex-start;}' +
             '#projectModal .slider-container{flex:1 1 auto;min-height:0;overflow:hidden;}' +
             '#projectModal .slider-img{max-height:100%;max-width:100%;width:auto;height:auto;object-fit:contain;}' +
             '#projectModal .gr-review{flex:0 0 auto;}' +
-            /* --- сам блок отзыва --- */
+            /* --- единая шапка: чипы адреса и площади --- */
+            '.gr-meta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;}' +
+            '#grSub{flex:1 0 100%;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}' +
+            '.gr-chip{font-size:11px;font-weight:600;padding:4px 11px;border-radius:20px;' +
+            'border:1px solid #3a3a3a;background:rgba(255,255,255,.04);color:#bbb;line-height:1.4;}' +
+            '.gr-chip.addr{color:#9aa7b4;}' +
+            '.gr-chip.area{color:var(--primary-color);border-color:transparent;background:rgba(127,127,127,.14);}' +
+            '.project-card .gr-chip.area{background:color-mix(in srgb, var(--primary-color) 14%, transparent);}' +
+            /* --- блок отзыва --- */
             '.gr-review{border-top:1px solid #333;background:#1b1b1b;padding:16px 30px 18px;' +
             'max-height:38vh;overflow-y:auto;overscroll-behavior:contain;}' +
             '.gr-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}' +
@@ -106,10 +178,27 @@
             '.gr-review{padding:12px 18px 14px;max-height:42vh;}' +
             '.gr-date{margin-left:0;}' +
             '.gr-text{font-size:13px;}' +
+            '.gr-meta,#grSub{gap:6px;}' +
             '}';
         document.head.appendChild(st);
     }
 
+    /* ---------- ШАПКА МОДАЛКИ ---------- */
+    function renderHeader(p) {
+        const header = document.querySelector('#projectModal .modal-header');
+        if (!header) return;
+        let sub = header.querySelector('#grSub');
+        if (!sub) {
+            sub = document.createElement('div');
+            sub.id = 'grSub';
+            header.appendChild(sub);
+        }
+        const chips = metaChips(metaOf(p));
+        sub.innerHTML = chips;
+        sub.style.display = chips ? '' : 'none';
+    }
+
+    /* ---------- БЛОК ОТЗЫВА ---------- */
     function ensureBox() {
         if (box && box.isConnected) return box;
         const content = document.querySelector('#projectModal .modal-content');
@@ -166,21 +255,39 @@
     async function onOpen() {
         await loadAll();
         const p = currentProject();
-        if (p) renderReview(p); else dropBox();
+        if (p) { renderHeader(p); renderReview(p); }
+        else { dropBox(); }
     }
 
+    /* ---------- КАРТОЧКИ В СЕТКЕ: шапка + бейдж отзыва ---------- */
     async function decorateCards() {
         await loadAll();
         styles();
         document.querySelectorAll('.project-card').forEach(card => {
             const pid = parseInt(card.dataset.projectId, 10);
-            if (!isFinite(pid) || reviewIdFor(pid) == null) return;
-            const tags = card.querySelector('.project-tags');
-            if (!tags || tags.querySelector('.gr-card-badge')) return;
-            const b = document.createElement('span');
-            b.className = 'gr-card-badge';
-            b.textContent = '⭐ есть отзыв';
-            tags.appendChild(b);
+            if (!isFinite(pid)) return;
+            const p = state.projects.find(x => x.id === pid);
+            const info = card.querySelector('.project-info');
+            if (info && p) {
+                let meta = info.querySelector('.gr-meta');
+                if (!meta) {
+                    meta = document.createElement('div');
+                    meta.className = 'gr-meta';
+                    const h3 = info.querySelector('h3');
+                    if (h3) h3.insertAdjacentElement('afterend', meta);
+                    else info.prepend(meta);
+                }
+                meta.innerHTML = metaChips(metaOf(p));
+            }
+            if (p && reviewIdFor(pid) != null) {
+                const tags = card.querySelector('.project-tags');
+                if (tags && !tags.querySelector('.gr-card-badge')) {
+                    const b = document.createElement('span');
+                    b.className = 'gr-card-badge';
+                    b.textContent = '⭐ есть отзыв';
+                    tags.appendChild(b);
+                }
+            }
         });
     }
 
@@ -189,7 +296,7 @@
         const grid = document.getElementById('galleryGrid');
         if (!modal || !grid) return;
 
-        styles(); // раскладку правим сразу, даже если у объекта нет отзыва
+        styles(); // раскладку и чипы правим сразу, даже если у объекта нет отзыва/адреса
 
         grid.addEventListener('click', e => {
             const card = e.target.closest ? e.target.closest('.project-card') : null;

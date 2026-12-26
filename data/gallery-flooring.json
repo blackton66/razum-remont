@@ -103,7 +103,7 @@
     },
     {
       "id": 5,
-      "title": "Квартира 30 м².Улица Шевченко 26",
+      "title": "Квартира 30 м².Улица Шевченко 25",
       "desc": "Демонтаж старого досчатого пола, устройство чернового пола по лагам, укладка фанеры, ламината",
       "cat": "complex",
       "tags": [
@@ -121,7 +121,9 @@
         "gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180622_203717.jpg"
       ],
       "folder": "kvartira-30-m2-ulitsa-shevchenko-26",
-      "address": "Екатеринбург, улица Шевченко, 26"
+      "address": "Екатеринбург, улица Шевченко, 26",
+      "area": 30,
+      "reviewId": null
     },
     {
       "id": 6,
@@ -159,7 +161,9 @@
         "gallery/komnata-v-obshchezhitii-1-etazh-ulitsa-studenche/20180702_182304.jpg"
       ],
       "folder": "komnata-v-obshchezhitii-1-etazh-ulitsa-studenche",
-      "address": "Екатеринбург, улица Студенческая, 54"
+      "address": "Екатеринбург, улица Студенческая, 54",
+      "area": 14,
+      "reviewId": 79
     },
     {
       "id": 8,
