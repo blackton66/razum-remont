@@ -1,0 +1,880 @@
+/* ============================================================
+   js/admin-gallery.js — модуль «🖼 Галерея» единой админки
+   Сайт: razum-remont (чистый HTML/CSS/JS, без сборки)
+
+   ПРАВИЛО ХРАНЕНИЯ ФОТО ОБЪЕКТОВ (новое):
+       <раздел>/gallery/<папка-объекта>/<файл>
+       flooring/gallery/kvartira-30-m2-ulitsa-shevchenko-26/20180620_110129.jpg
+       electrical/gallery/sborka-kvartirnogo-shchita-abb/01.jpg
+
+   В JSON (data/gallery-<раздел>.json) путь пишется ОТНОСИТЕЛЬНО страницы
+   раздела: "gallery/<папка-объекта>/<файл>", а у проекта появляется поле
+   "folder": "<папка-объекта>" (чтобы админка знала папку даже без фото).
+
+   Браузер не умеет записывать файлы на диск, поэтому рабочий цикл такой:
+     1) «📁 Выбрать папку» или перетаскивание ЦЕЛОЙ ПАПКИ в дропзону;
+     2) пути строятся автоматически (папка объекта = slug из названия);
+     3) «📦 Скачать ZIP объекта» -> архив с готовой структурой
+        <раздел>/gallery/<папка>/... -> распаковать в КОРЕНЬ репозитория;
+     4) «Скачать JSON» -> заменить data/gallery-<раздел>.json -> коммит.
+
+   Старые проекты (images/... или gallery/ без папки) переводятся кнопкой
+   «🚚 Разложить по папкам»: JSON переписывается в памяти, а для реального
+   переноса файлов скачивается скрипт (.bat для Windows / .sh для *nix).
+   ============================================================ */
+(function () {
+    'use strict';
+
+    /* ---------- КОНФИГ РАЗДЕЛОВ ---------- */
+    const GSECTIONS = {
+        flooring: {
+            json: 'data/gallery-flooring.json',
+            page: 'flooring/gallery.html',
+            physRoot: 'flooring/',
+            label: 'Полы'
+        },
+        electrical: {
+            json: 'data/gallery-electrical.json',
+            page: 'electrical/gallery.html',
+            physRoot: 'electrical/',
+            label: 'Электрика'
+        }
+    };
+    const GAL = 'gallery/';                                  // единый префикс фото галереи
+    const IMG_EXT = /\.(jpe?g|png|webp|avif|gif|bmp|svg)$/i; // что считаем фотографией
+
+    /* ---------- СОСТОЯНИЕ МОДУЛЯ ---------- */
+    let section = 'flooring';
+    let gdata = { categories: [], projects: [] };
+    let editingId = null;
+    let images = [];                 // пути вида gallery/<slug>/<файл>
+    const previews = new Map();      // путь -> objectURL (превью выбранных файлов)
+    const picked = new Map();        // путь -> File (нужен для ZIP)
+    let folderTouched = false;       // slug правили руками -> автогенерацию выключаем
+    let migrationPlan = null;        // результат «Разложить по папкам»
+    let zipStash = null;             // файлы последнего сохранённого проекта
+    let mapToggleBound = false;
+
+    const $g = id => document.getElementById(id);
+    const cfg = () => GSECTIONS[section];
+
+    /* ---------- УТИЛИТЫ ---------- */
+    const TRANSLIT = {
+        'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i',
+        'й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t',
+        'у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y',
+        'ь':'','э':'e','ю':'yu','я':'ya','і':'i','ї':'yi','є':'ye','ґ':'g'
+    };
+
+    function slugify(s) {
+        return String(s == null ? '' : s).toLowerCase()
+            .replace(/²/g, '2').replace(/³/g, '3').replace(/№/g, 'no')
+            .replace(/[а-яёіїєґ]/g, ch => (TRANSLIT[ch] !== undefined ? TRANSLIT[ch] : ch))
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 48)
+            .replace(/-+$/g, '');
+    }
+
+    function natCompare(a, b) {
+        return String(a).localeCompare(String(b), 'ru', { numeric: true, sensitivity: 'base' });
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    const isExternal = p => /^(https?:|data:|blob:|\/\/)/i.test(String(p || ''));
+    // «новый» путь = gallery/<папка>/<файл> (внешние ссылки не трогаем)
+    const isModern = p => isExternal(p) || /^gallery\/[^/]+\/[^/]/.test(String(p || ''));
+    const folderOf = p => (/^gallery\/([^/]+)\//.exec(String(p || '')) || [])[1] || '';
+
+    function normSrc(p) {
+        let s = String(p || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+        const root = cfg().physRoot;
+        if (s.indexOf(root) === 0) s = s.slice(root.length);
+        return s;
+    }
+
+    // внутренний путь файла внутри папки объекта (подпапки сохраняем)
+    function innerPath(p) {
+        const parts = normSrc(p).split('/');
+        if (parts[0] === 'gallery' && parts.length > 2) return parts.slice(2).join('/');
+        return parts[parts.length - 1];
+    }
+
+    function resolveSrc(p) {
+        if (!p) return '';
+        if (isExternal(p) || /^(file:|\/|[A-Za-z]:)/.test(p)) return p;
+        return cfg().physRoot + p;
+    }
+
+    function download(blob, name) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    }
+
+    function nextId() {
+        return gdata.projects.length ? Math.max.apply(null, gdata.projects.map(p => p.id || 0)) + 1 : 1;
+    }
+
+    /* ---------- ПАПКА ОБъекТА (slug) ---------- */
+    function currentSlug() {
+        const inp = $g('gFolder');
+        const v = inp ? slugify(inp.value) : '';
+        if (v) return v;
+        return slugify($g('gTitle') ? $g('gTitle').value : '') || ('object-' + (editingId || nextId()));
+    }
+
+    function applyFolderFromTitle() {
+        folderTouched = false;
+        const inp = $g('gFolder');
+        if (inp) inp.value = slugify($g('gTitle').value) || ('object-' + (editingId || nextId()));
+        remapFolder();
+    }
+
+    // сменили slug -> переписываем префикс у всех уже набранных путей
+    function remapFolder() {
+        const slug = currentSlug();
+        const next = [];
+        images.forEach(old => {
+            const p = GAL + slug + '/' + innerPath(old);
+            if (next.indexOf(p) !== -1) return;
+            next.push(p);
+            if (previews.has(old)) { const u = previews.get(old); previews.delete(old); previews.set(p, u); }
+            if (picked.has(old)) { const f = picked.get(old); picked.delete(old); picked.set(p, f); }
+        });
+        images = next;
+        renderChips();
+        updateHints();
+    }
+
+    function updateHints() {
+        const c = cfg(), slug = currentSlug();
+        const hint = $g('dzHint');
+        if (hint) hint.textContent = 'Фото лягут в ' + c.physRoot + GAL + slug + '/ . Можно перетащить ЦЕЛУЮ ПАПКУ — подпапки сохранятся. Браузер не пишет файлы на диск: жми «📦 Скачать ZIP объекта» и распакуй архив в корень репозитория.';
+        const path = $g('gFolderPath');
+        if (path) path.textContent = c.physRoot + GAL + slug + '/';
+        const cnt = $g('imgCount');
+        if (cnt) cnt.textContent = images.length;
+    }
+
+    /* ---------- ЗАГРУЗКА / СПИСОК ---------- */
+    async function loadGallery() {
+        section = $g('sectionSel').value;
+        cancelEdit();
+        migrationPlan = null;
+        zipStash = null;
+        const c = cfg();
+        $g('viewLink').href = c.page;
+        const rep = $g('migrateReport'); if (rep) rep.textContent = '';
+        try {
+            const r = await fetch(c.json, { cache: 'no-store' });
+            gdata = r.ok ? await r.json() : { categories: [], projects: [] };
+        } catch (e) {
+            gdata = { categories: [], projects: [] };
+        }
+        if (!gdata.categories) gdata.categories = [];
+        if (!gdata.projects) gdata.projects = [];
+        buildCatSelect();
+        renderList();
+        renderAudit();
+        updateHints();
+    }
+
+    function buildCatSelect() {
+        const sel = $g('gCat');
+        sel.innerHTML = '';
+        gdata.categories.forEach(c => {
+            const o = document.createElement('option');
+            o.value = c.key; o.textContent = c.label;
+            sel.appendChild(o);
+        });
+        if (!gdata.categories.length) {
+            const o = document.createElement('option');
+            o.value = ''; o.textContent = '— нет категорий —';
+            sel.appendChild(o);
+        }
+    }
+
+    function renderList() {
+        const list = $g('projectsList');
+        $g('galCount').textContent = gdata.projects.length;
+        list.innerHTML = '';
+        if (!gdata.projects.length) {
+            list.innerHTML = '<p style="color:#666">Проектов нет</p>';
+            return;
+        }
+        gdata.projects.forEach(p => {
+            const catLabel = (gdata.categories.find(c => c.key === p.cat) || {}).label || p.cat || '—';
+            const imgs = p.images || [];
+            const cover = resolveSrc(imgs[0] || '');
+            const folder = p.folder || folderOf(imgs[0] || '') || '—';
+            const legacy = imgs.some(x => !isModern(x));
+            const div = document.createElement('div');
+            div.className = 'row-item';
+            div.innerHTML =
+                (cover ? '<img class="row-thumb" src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.style.opacity=.25">' : '<div class="row-thumb"></div>') +
+                '<div class="row-info">' +
+                    '<h4>' + esc(p.title) + ' <span class="badge">' + esc(catLabel) + '</span>' +
+                    (legacy ? ' <span class="badge electric">старые пути</span>' : '') + '</h4>' +
+                    '<div class="meta">' + imgs.length + ' фото · ' + esc(cfg().physRoot + GAL + folder + '/') + '</div>' +
+                    '<p>' + esc(p.desc || '') + '</p>' +
+                '</div>' +
+                '<div class="row-actions">' +
+                    '<button class="btn btn-secondary btn-sm" title="Скопировать путь папки объекта" onclick="copyProjectFolder(' + p.id + ')">📋</button>' +
+                    '<button class="btn btn-secondary btn-sm" title="Редактировать" onclick="startGalleryEdit(' + p.id + ')">✏️</button>' +
+                    '<button class="btn btn-danger btn-sm" title="Удалить" onclick="delProject(' + p.id + ')">🗑</button>' +
+                '</div>';
+            list.appendChild(div);
+        });
+    }
+
+    function renderAudit() {
+        const n = $g('sectionNotice');
+        if (!n) return;
+        const legacy = gdata.projects.filter(p => (p.images || []).some(x => !isModern(x)));
+        const seen = {}, dup = [];
+        gdata.projects.forEach(p => { seen[p.id] = (seen[p.id] || 0) + 1; });
+        Object.keys(seen).forEach(k => { if (seen[k] > 1) dup.push(k); });
+        const msgs = [];
+        if (legacy.length) msgs.push('⚠️ Старая раскладка у ' + legacy.length + ' проект(ов): фото в images/ или в gallery/ без папки объекта. Нажми «🚚 Разложить по папкам» ниже, скачай скрипт переноса и новый JSON.');
+        if (dup.length) msgs.push('⚠️ Дубли id: ' + dup.join(', ') + '. ID должен быть уникальным — поправь (карта ссылается на id проекта).');
+        if (msgs.length) { n.classList.remove('hidden'); n.innerHTML = msgs.map(esc).join('<br>'); }
+        else n.classList.add('hidden');
+    }
+
+    /* ---------- ПРИЁМ ФОТО: файлы, папка, drag&drop ---------- */
+    const isImage = f => (f.type && f.type.indexOf('image/') === 0) || IMG_EXT.test(f.name || '');
+
+    function intake(list) {
+        const slug = currentSlug();
+        let added = 0;
+        list.sort((a, b) => natCompare(a.rel, b.rel));
+        list.forEach(item => {
+            const file = item.file;
+            if (!isImage(file)) return;
+            const rel = String(item.rel || file.name).replace(/\\/g, '/').replace(/^\/+/, '');
+            const p = GAL + slug + '/' + rel;
+            if (images.indexOf(p) !== -1) return;
+            images.push(p);
+            if (previews.has(p)) URL.revokeObjectURL(previews.get(p));
+            previews.set(p, URL.createObjectURL(file));
+            picked.set(p, file);
+            added++;
+        });
+        renderChips();
+        updateHints();
+        return added;
+    }
+
+    function intakePlain(files) {
+        return intake(Array.prototype.map.call(files, f => ({ file: f, rel: f.name })));
+    }
+
+    function intakeFolderInput(files) {
+        const arr = Array.prototype.slice.call(files);
+        if (!arr.length) return 0;
+        const first = arr[0].webkitRelativePath || '';
+        const rootName = first.split('/')[0];
+        if (!folderTouched && rootName && !$g('gTitle').value.trim()) {
+            $g('gFolder').value = slugify(rootName);
+        }
+        return intake(arr.map(f => {
+            const rp = (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+            const parts = rp.split('/');
+            return { file: f, rel: parts.length > 1 ? parts.slice(1).join('/') : f.name };
+        }));
+    }
+
+    function readEntry(entry, prefix, out) {
+        return new Promise((resolve, reject) => {
+            if (entry.isFile) {
+                entry.file(f => { out.push({ file: f, rel: prefix + f.name }); resolve(); }, reject);
+            } else if (entry.isDirectory) {
+                const reader = entry.createReader();
+                const readBatch = () => reader.readEntries(async batch => {
+                    if (!batch.length) return resolve();
+                    for (const en of batch) await readEntry(en, prefix + entry.name + '/', out);
+                    readBatch(); // Chrome отдаёт максимум 100 записей за раз
+                }, reject);
+                readBatch();
+            } else resolve();
+        });
+    }
+
+    async function intakeDataTransfer(dt) {
+        const entries = [];
+        if (dt.items && dt.items.length) {
+            for (const it of Array.prototype.slice.call(dt.items)) {
+                if (it.kind === 'file' && typeof it.webkitGetAsEntry === 'function') {
+                    const en = it.webkitGetAsEntry();
+                    if (en) entries.push(en);
+                }
+            }
+        }
+        if (!entries.length) return intakePlain(dt.files || []);
+        const out = [];
+        for (const en of entries) await readEntry(en, '', out);
+        let list = out;
+        if (entries.length === 1 && entries[0].isDirectory) {
+            if (!folderTouched && !$g('gTitle').value.trim()) $g('gFolder').value = slugify(entries[0].name);
+            list = out.map(o => {
+                const parts = o.rel.split('/');
+                return { file: o.file, rel: parts.length > 1 ? parts.slice(1).join('/') : o.file.name };
+            });
+        }
+        return intake(list);
+    }
+
+    /* ---------- ЧИПЫ (набранные фото) ---------- */
+    function renderChips() {
+        const box = $g('imgChips');
+        if (!box) return;
+        box.innerHTML = '';
+        images.forEach((p, i) => {
+            const src = previews.get(p) || resolveSrc(p);
+            const chip = document.createElement('div');
+            chip.className = 'chip';
+            chip.innerHTML =
+                '<img src="' + esc(src) + '" alt="" onerror="this.style.opacity=.3">' +
+                '<span class="cname" title="' + esc(p) + '">' + esc(innerPath(p)) + '</span>' +
+                '<button type="button" class="cx" title="Сделать обложкой (первым фото)" onclick="makeCover(' + i + ')">★</button>' +
+                '<button type="button" class="cx" title="Убрать из проекта" onclick="removeImg(' + i + ')">×</button>';
+            box.appendChild(chip);
+        });
+        const cnt = $g('imgCount');
+        if (cnt) cnt.textContent = images.length;
+    }
+
+    function dropPreview(p) {
+        if (previews.has(p)) { URL.revokeObjectURL(previews.get(p)); previews.delete(p); }
+        if (picked.has(p)) picked.delete(p);
+    }
+
+    function removeImg(i) { dropPreview(images[i]); images.splice(i, 1); renderChips(); updateHints(); }
+
+    function makeCover(i) {
+        if (i <= 0 || i >= images.length) return;
+        const p = images.splice(i, 1)[0];
+        images.unshift(p);
+        renderChips();
+    }
+
+    function clearImages() {
+        images.forEach(dropPreview);
+        images = [];
+        renderChips(); updateHints();
+    }
+
+    function sortImagesByName() {
+        images.sort((a, b) => natCompare(innerPath(a), innerPath(b)));
+        renderChips();
+    }
+
+    function addManualPath() {
+        const inp = $g('manualPath');
+        let v = inp.value.trim().replace(/\\/g, '/');
+        if (!v) return;
+        let p;
+        if (isExternal(v) || v.indexOf(GAL) === 0) p = v;
+        else p = GAL + currentSlug() + '/' + innerPath(v);
+        if (images.indexOf(p) === -1) images.push(p);
+        inp.value = '';
+        renderChips(); updateHints();
+    }
+
+    function copyProjectFolder(id) {
+        const p = gdata.projects.find(x => x.id === id);
+        if (!p) return;
+        const folder = p.folder || folderOf((p.images || [])[0] || '') || slugify(p.title) || ('object-' + p.id);
+        const path = cfg().physRoot + GAL + folder + '/';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(path).then(
+                () => alert('Путь скопирован:\n' + path),
+                () => prompt('Скопируй путь папки объекта:', path)
+            );
+        } else prompt('Скопируй путь папки объекта:', path);
+    }
+
+    /* ---------- ФОРМА ПРОЕКТА ---------- */
+    function onSubmit(e) {
+        e.preventDefault();
+        const cat = $g('gCat').value;
+        if (!cat) { alert('Сначала создай категорию (кнопка «+ кат.»)'); return; }
+        if (!images.length) { alert('Добавь хотя бы одно фото: файлы или целую папку объекта.'); return; }
+        const slug = currentSlug();
+        const busy = gdata.projects.find(p => p.id !== editingId && (p.folder || folderOf((p.images || [])[0] || '')) === slug);
+        if (busy && !confirm('Папка «' + slug + '» уже занята проектом #' + busy.id + ' «' + busy.title + '». Всё равно сохранить?')) return;
+
+        const tags = $g('gTags').value.split(',').map(s => s.trim()).filter(Boolean);
+        const obj = {
+            title: $g('gTitle').value.trim(),
+            desc: $g('gDesc').value.trim(),
+            cat: cat,
+            tags: tags,
+            folder: slug,
+            images: images.slice()
+        };
+        const projectId = editingId || nextId();
+
+        if (editingId) {
+            const i = gdata.projects.findIndex(p => p.id === editingId);
+            if (i !== -1) gdata.projects[i] = Object.assign({}, gdata.projects[i], obj);
+        } else {
+            gdata.projects.unshift(Object.assign({ id: projectId }, obj));
+        }
+
+        // файлы держим для «Скачать ZIP объекта» и после сохранения
+        if (picked.size) {
+            const root = cfg().physRoot;
+            zipStash = {
+                section: section, slug: slug, root: root,
+                entries: Array.from(picked.entries()).map(pair => ({ name: root + pair[0], file: pair[1] }))
+            };
+        }
+
+        let mapSynced = false;
+        const cb = $g('gMapLink');
+        if (cb && cb.checked) {
+            const lat = parseFloat($g('gMapLat').value);
+            const lng = parseFloat($g('gMapLng').value);
+            if (isFinite(lat) && isFinite(lng)) {
+                upsertMarkerFromProject(section, projectId, obj, lat, lng);
+                mapSynced = true;
+                renderMap();
+            } else {
+                alert('Для маркера нужны координаты (вручную или через «Найти»). Проект сохранён, маркер НЕ создан.');
+            }
+        }
+
+        const hasZip = !!zipStash && zipStash.slug === slug && zipStash.section === section;
+        cancelEdit();
+        renderList();
+        renderAudit();
+        alert('Проект сохранён в памяти админки.\n\n' +
+            (hasZip ? '1) «📦 Скачать ZIP объекта» → распакуй архив в КОРЕНЬ репозитория: фото лягут в ' + cfg().physRoot + GAL + slug + '/\n' : 'Фото должны лежать в ' + cfg().physRoot + GAL + slug + '/\n') +
+            '2) «Скачать JSON» → замени ' + cfg().json + ' → коммить.' +
+            (mapSynced ? '\n3) Маркер создан/обновлён — скачай ещё и map.json.' : ''));
+    }
+
+    function startEdit(id) {
+        const p = gdata.projects.find(x => x.id === id);
+        if (!p) return;
+        editingId = id;
+        $g('gTitle').value = p.title || '';
+        $g('gDesc').value = p.desc || '';
+        $g('gCat').value = p.cat || '';
+        $g('gTags').value = (p.tags || []).join(', ');
+        images.forEach(dropPreview);
+        images = (p.images || []).slice();
+        folderTouched = true; // у существующего объекта папку не переименовываем автоматически
+        $g('gFolder').value = p.folder || folderOf((p.images || [])[0] || '') || slugify(p.title) || ('object-' + p.id);
+        renderChips(); updateHints();
+
+        const marker = (typeof mapData !== 'undefined' ? mapData : []).find(m => m.gallery && m.gallery.section === section && m.gallery.project === id);
+        const cb = $g('gMapLink');
+        if (cb) {
+            cb.checked = !!marker;
+            toggleGalleryMapFields(cb.checked);
+            clearGalleryMapFields();
+            if (marker) fillGalleryMapFromMarker(marker);
+            else fillGalleryMapDefaults(p);
+        }
+        $g('galSaveBtn').textContent = 'Сохранить изменения';
+        $g('galCancelBtn').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+        editingId = null;
+        const form = $g('projectForm');
+        if (form) form.reset();
+        images.forEach(dropPreview);
+        images = [];
+        folderTouched = false;
+        if ($g('gFolder')) $g('gFolder').value = '';
+        renderChips(); updateHints();
+        const cb = $g('gMapLink'); if (cb) cb.checked = false;
+        toggleGalleryMapFields(false); clearGalleryMapFields();
+        if ($g('galSaveBtn')) $g('galSaveBtn').textContent = 'Добавить проект';
+        if ($g('galCancelBtn')) $g('galCancelBtn').classList.add('hidden');
+    }
+
+    function delProject(id) {
+        if (!confirm('Удалить проект из JSON?\nФайлы на диске останутся — папку объекта удали вручную, если она больше не нужна.')) return;
+        gdata.projects = gdata.projects.filter(p => p.id !== id);
+        renderList(); renderAudit();
+    }
+
+    function addCategory() {
+        const key = prompt('Ключ категории (латиница, без пробелов), напр. shield:');
+        if (!key) return;
+        const k = slugify(key);
+        if (!k) { alert('Пустой ключ'); return; }
+        if (gdata.categories.some(c => c.key === k)) { alert('Такой ключ уже есть'); return; }
+        const label = prompt('Название для фильтра (напр. Щиты):') || k;
+        gdata.categories.push({ key: k, label: label.trim() });
+        buildCatSelect();
+        $g('gCat').value = k;
+        alert('Категория добавлена. Не забудь «Скачать JSON».');
+    }
+
+    /* ---------- ЭКСПОРТ / ИМПОРТ JSON ---------- */
+    function exportGallery() {
+        const payload = JSON.stringify(gdata, null, 2);
+        download(new Blob([payload], { type: 'application/json' }), cfg().json.split('/').pop());
+        alert('Файл ' + cfg().json.split('/').pop() + ' скачан. Замени в data/ и коммить.');
+    }
+
+    function importGallery(ev) {
+        const f = ev.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = e => {
+            try {
+                const p = JSON.parse(e.target.result);
+                gdata = { categories: p.categories || [], projects: p.projects || [] };
+                migrationPlan = null;
+                buildCatSelect(); renderList(); renderAudit();
+                alert('Импортировано проектов: ' + gdata.projects.length);
+            } catch (err) { alert('Неверный JSON'); }
+        };
+        rd.readAsText(f);
+        ev.target.value = '';
+    }
+
+    /* ---------- БЛОК «МАРКЕР ИЗ ПРОЕКТА» (карта) ---------- */
+    function toggleGalleryMapFields(show) {
+        const f = $g('gMapLinkFields');
+        if (f) f.classList.toggle('hidden', !show);
+    }
+
+    function clearGalleryMapFields() {
+        ['gMapTitle', 'gMapDesc', 'gMapAddr', 'gMapLat', 'gMapLng'].forEach(id => { const el = $g(id); if (el) el.value = ''; });
+        const t = $g('gMapType'); if (t) t.value = '';
+        const st = $g('gMapGeoStatus'); if (st) { st.textContent = ''; st.className = 'geo-status'; }
+    }
+
+    function fillGalleryMapFromMarker(m) {
+        if (!m) return;
+        $g('gMapTitle').value = m.title || '';
+        $g('gMapDesc').value = m.desc || '';
+        $g('gMapType').value = m.type || '';
+        $g('gMapAddr').value = m.address || '';
+        $g('gMapLat').value = m.coords ? m.coords[0] : '';
+        $g('gMapLng').value = m.coords ? m.coords[1] : '';
+    }
+
+    function fillGalleryMapDefaults(p) {
+        if (!$g('gMapTitle').value.trim()) $g('gMapTitle').value = (p && p.title) || '';
+        if (!$g('gMapDesc').value.trim()) $g('gMapDesc').value = (p && p.desc) || '';
+    }
+
+    function setupGalleryMapToggle() {
+        const cb = $g('gMapLink');
+        if (!cb || mapToggleBound) return;
+        mapToggleBound = true;
+        cb.addEventListener('change', () => {
+            toggleGalleryMapFields(cb.checked);
+            if (cb.checked) {
+                const p = gdata.projects.find(x => x.id === editingId) || { title: $g('gTitle').value.trim(), desc: $g('gDesc').value.trim() };
+                fillGalleryMapDefaults(p);
+            }
+        });
+    }
+
+    function upsertMarkerFromProject(galSection, projectId, projectObj, lat, lng) {
+        const type = $g('gMapType').value || (galSection === 'electrical' ? 'electric' : 'flooring');
+        const title = $g('gMapTitle').value.trim() || projectObj.title || 'Объект';
+        const desc = $g('gMapDesc').value.trim() || projectObj.desc || '';
+        const addr = $g('gMapAddr').value.trim();
+        const gallery = { section: galSection, project: projectId };
+        let marker = mapData.find(m => m.gallery && m.gallery.section === galSection && m.gallery.project === projectId);
+        if (marker) {
+            marker.title = title; marker.desc = desc; marker.type = type;
+            marker.coords = [lat, lng]; marker.gallery = gallery; marker.address = addr;
+        } else {
+            marker = { id: nextMapId(), type: type, coords: [lat, lng], title: title, desc: desc, reviewId: null, gallery: gallery, address: addr };
+            mapData.push(marker);
+        }
+        return marker;
+    }
+
+    /* ---------- ZIP БЕЗ БИБЛИОТЕК (метод store) ---------- */
+    const CRC_TABLE = (function () {
+        const t = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+            let c = n;
+            for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            t[n] = c >>> 0;
+        }
+        return t;
+    })();
+
+    function crc32(buf) {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function dosDateTime(d) {
+        const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (Math.floor(d.getSeconds() / 2));
+        const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+        return { time: time, date: date };
+    }
+
+    async function buildZip(entries) {
+        const enc = new TextEncoder();
+        const parts = [], central = [];
+        let offset = 0;
+        for (const e of entries) {
+            const data = new Uint8Array(await e.file.arrayBuffer());
+            const nameBytes = enc.encode(e.name);
+            const crc = crc32(data);
+            const dt = dosDateTime(new Date(e.file.lastModified || Date.now()));
+            const lh = new Uint8Array(30 + nameBytes.length);
+            const lv = new DataView(lh.buffer);
+            lv.setUint32(0, 0x04034b50, true);
+            lv.setUint16(4, 20, true);
+            lv.setUint16(6, 0x0800, true);   // имена в UTF-8
+            lv.setUint16(8, 0, true);        // store
+            lv.setUint16(10, dt.time, true);
+            lv.setUint16(12, dt.date, true);
+            lv.setUint32(14, crc, true);
+            lv.setUint32(18, data.length, true);
+            lv.setUint32(22, data.length, true);
+            lv.setUint16(26, nameBytes.length, true);
+            lv.setUint16(28, 0, true);
+            lh.set(nameBytes, 30);
+            parts.push(lh, data);
+
+            const ch = new Uint8Array(46 + nameBytes.length);
+            const cv = new DataView(ch.buffer);
+            cv.setUint32(0, 0x02014b50, true);
+            cv.setUint16(4, 20, true);
+            cv.setUint16(6, 20, true);
+            cv.setUint16(8, 0x0800, true);
+            cv.setUint16(10, 0, true);
+            cv.setUint16(12, dt.time, true);
+            cv.setUint16(14, dt.date, true);
+            cv.setUint32(16, crc, true);
+            cv.setUint32(20, data.length, true);
+            cv.setUint32(24, data.length, true);
+            cv.setUint16(28, nameBytes.length, true);
+            cv.setUint32(42, offset, true);
+            ch.set(nameBytes, 46);
+            central.push(ch);
+            offset += lh.length + data.length;
+        }
+        const cdSize = central.reduce((s, c) => s + c.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, central.length, true);
+        ev.setUint16(10, central.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        return new Blob(parts.concat(central, [eocd]), { type: 'application/zip' });
+    }
+
+    async function downloadObjectZip() {
+        let entries = null, sec = section, slug = currentSlug(), root = cfg().physRoot;
+        if (picked.size) {
+            entries = Array.from(picked.entries()).map(pair => ({ name: root + pair[0], file: pair[1] }));
+        } else if (zipStash) {
+            entries = zipStash.entries; sec = zipStash.section; slug = zipStash.slug; root = zipStash.root;
+        }
+        if (!entries || !entries.length) {
+            alert('ZIP собирается из файлов, выбранных в этом сеансе.\nВыбери папку/файлы объекта (или сохрани проект) и нажми снова.');
+            return;
+        }
+        const btn = $g('zipBtn');
+        const old = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Собираю ZIP…'; }
+        try {
+            const blob = await buildZip(entries);
+            download(blob, sec + '-gallery-' + slug + '.zip');
+            alert('ZIP готов: ' + entries.length + ' фото.\n\nРаспакуй архив в КОРЕНЬ репозитория (рядом с admin.html).\nПапки создадутся сами: ' + root + GAL + slug + '/\nПотом замени ' + GSECTIONS[sec].json + ' и коммить.');
+        } catch (err) {
+            alert('Не удалось собрать ZIP: ' + err.message);
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = old; }
+        }
+    }
+
+    /* ---------- МИГРАЦИЯ СТАРЫХ ПУТЕЙ В ПАПК ОБЪЕКТОВ ---------- */
+    function uniqueSlug(base, used) {
+        let s = base || 'object';
+        let i = 2;
+        while (used.has(s)) { s = base + '-' + i; i++; }
+        return s;
+    }
+
+    function buildMigrationPlan() {
+        const c = cfg();
+        const used = new Set();
+        const srcMap = new Map();   // старый путь -> новый (общие фото переносим один раз)
+        const items = [];           // {src, dst}
+        const changes = [];         // отчёт по проектам
+        const shared = [];
+
+        gdata.projects.forEach(p => {
+            const modern = (p.images || []).find(isModern);
+            if (modern) used.add(folderOf(modern));
+        });
+
+        gdata.projects.forEach(p => {
+            const imgs = p.images || [];
+            if (!imgs.length) return;
+            const legacy = imgs.filter(x => !isModern(x));
+            const modern = imgs.find(isModern);
+            let slug = modern ? folderOf(modern) : (p.folder || slugify(p.title) || ('object-' + p.id));
+            slug = slugify(slug) || ('object-' + p.id);
+            if (!legacy.length) { p.folder = slug; return; }
+
+            const known = legacy.map(s => srcMap.get(normSrc(s))).filter(Boolean);
+            if (known.length === legacy.length) slug = folderOf(known[0]);   // те же фото, что у другого проекта
+            else slug = uniqueSlug(slug, used);
+            used.add(slug);
+
+            p.images = imgs.map(s => {
+                if (isModern(s)) return s;
+                const src = normSrc(s);
+                if (srcMap.has(src)) { shared.push(src); return srcMap.get(src); }
+                const parts = src.split('/');
+                const inner = parts.length > 1 ? parts.slice(1).join('/') : parts[0];
+                const dst = GAL + slug + '/' + inner;
+                srcMap.set(src, dst);
+                items.push({ src: src, dst: dst });
+                return dst;
+            });
+            p.folder = folderOf(p.images[0]) || slug;
+            changes.push({ id: p.id, title: p.title, folder: p.folder, count: legacy.length });
+        });
+
+        return { section: section, physRoot: c.physRoot, items: items, changes: changes, shared: shared };
+    }
+
+    function migrateGalleryFolders() {
+        const legacyCount = gdata.projects.filter(p => (p.images || []).some(x => !isModern(x))).length;
+        if (!legacyCount) { alert('Все проекты уже разложены по папкам объектов — переносить нечего.'); return; }
+        if (!confirm('Переписать пути ' + legacyCount + ' проект(ов) в gallery/<папка объекта>/ ?\n\nJSON изменится только в памяти админки. Файлы на диске перенесёт скрипт (кнопки .bat / .sh).')) return;
+        cancelEdit();
+        migrationPlan = buildMigrationPlan();
+        renderList(); renderAudit();
+        const rep = $g('migrateReport');
+        if (rep) {
+            const lines = migrationPlan.changes.map(ch => '#' + ch.id + ' · ' + ch.count + ' фото → ' + migrationPlan.physRoot + GAL + ch.folder + '/');
+            rep.innerHTML = 'Готово: проектов ' + migrationPlan.changes.length + ', файлов ' + migrationPlan.items.length + '.' +
+                (migrationPlan.shared.length ? ' Общих фото (переносятся один раз): ' + migrationPlan.shared.length + '.' : '') +
+                '<br>1) Скачай скрипт (.bat для Windows) и положи его в КОРЕНЬ репозитория, запусти. 2) «Скачать JSON» → замени ' + cfg().json + '. 3) Коммить.' +
+                '<br><span style="color:#888">' + lines.map(esc).join('<br>') + '</span>';
+        }
+        alert('Пути переписаны.\n\n1) Скачай скрипт переноса (.bat / .sh), положи в корень репозитория и запусти — он создаст папки и перенесёт фото.\n2) «Скачать JSON» → замени ' + cfg().json + '.\n3) Коммить.');
+    }
+
+    const winPath = p => p.replace(/\//g, '\\');
+    const shq = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+
+    function downloadMigrationScript(kind) {
+        if (!migrationPlan || !migrationPlan.items.length) {
+            alert('Сначала нажми «🚚 Разложить по папкам» — тогда появится план переноса.');
+            return;
+        }
+        const plan = migrationPlan;
+        const dirs = Array.from(new Set(plan.items.map(i => plan.physRoot + i.dst.split('/').slice(0, -1).join('/'))));
+        let text, name;
+        if (kind === 'sh') {
+            const L = ['#!/usr/bin/env bash', '# Перенос фото галереи в папки объектов — раздел ' + plan.section,
+                '# Положи файл в КОРЕНЬ репозитория и выполни: bash ' + plan.section + '-gallery-move.sh',
+                'set -u', 'cd "$(dirname "$0")" || exit 1', ''];
+            dirs.forEach(d => L.push('mkdir -p ' + shq(d)));
+            L.push('');
+            plan.items.forEach(i => {
+                const s = plan.physRoot + i.src, d = plan.physRoot + i.dst;
+                L.push('if [ -f ' + shq(s) + ' ] && [ ! -e ' + shq(d) + ' ]; then mv ' + shq(s) + ' ' + shq(d) + '; echo "OK   ' + s + '"; else echo "SKIP/NET ' + s + '"; fi');
+            });
+            L.push('', 'echo "Готово. Теперь замени ' + cfg().json + ' и коммить."');
+            text = L.join('\n') + '\n';
+            name = plan.section + '-gallery-move.sh';
+        } else {
+            const L = ['@echo off', 'chcp 65001 >nul', 'setlocal', 'cd /d "%~dp0"',
+                'echo === Перенос фото галереи: раздел ' + plan.section + ' ===', ''];
+            dirs.forEach(d => L.push('if not exist "' + winPath(d) + '" mkdir "' + winPath(d) + '"'));
+            L.push('');
+            plan.items.forEach(i => {
+                const s = winPath(plan.physRoot + i.src), d = winPath(plan.physRoot + i.dst);
+                L.push('if not exist "' + s + '" echo NET  "' + s + '"');
+                L.push('if exist "' + s + '" if not exist "' + d + '" move "' + s + '" "' + d + '" >nul');
+                L.push('if exist "' + s + '" if exist "' + d + '" echo SKIP "' + d + '"');
+            });
+            L.push('', 'echo.', 'echo Готово. Теперь замени ' + cfg().json + ' и коммить.', 'pause');
+            text = L.join('\r\n') + '\r\n';
+            name = plan.section + '-gallery-move.bat';
+        }
+        download(new Blob([text], { type: 'text/plain;charset=utf-8' }), name);
+        alert(name + ' скачан.\n\nПоложи его в КОРЕНЬ репозитория (рядом с admin.html) и запусти.\nСкрипт создаёт папки объектов и переносит фото; существующие файлы не перезаписывает.');
+    }
+
+    /* ---------- ИНИЦИАЛИЗАЦИЯ ---------- */
+    function init() {
+        const dz = $g('dropzone'), fp = $g('filePick'), fol = $g('folderPick');
+        if (dz) {
+            dz.addEventListener('click', () => { if (fp) fp.click(); });
+            ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+            ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+            dz.addEventListener('drop', async e => {
+                e.preventDefault();
+                try { await intakeDataTransfer(e.dataTransfer); }
+                catch (err) { alert('Не удалось прочитать папку: ' + err.message + '\nПопробуй кнопку «📁 Выбрать папку».'); }
+            });
+        }
+        if (fp) fp.addEventListener('change', e => { intakePlain(e.target.files); fp.value = ''; });
+        if (fol) fol.addEventListener('change', e => { intakeFolderInput(e.target.files); fol.value = ''; });
+
+        const form = $g('projectForm');
+        if (form) form.addEventListener('submit', onSubmit);
+
+        const t = $g('gTitle');
+        if (t) t.addEventListener('input', () => {
+            if (!folderTouched) { $g('gFolder').value = slugify(t.value); remapFolder(); }
+        });
+        const f = $g('gFolder');
+        if (f) f.addEventListener('input', () => { folderTouched = true; remapFolder(); });
+
+        setupGalleryMapToggle();
+        updateHints();
+    }
+
+    /* ---------- ЭКСПОРТ В GLOBAL (их зовёт admin.html) ---------- */
+    window.loadGallery = loadGallery;
+    window.renderGallery = renderList;
+    window.startGalleryEdit = startEdit;
+    window.cancelGalleryEdit = cancelEdit;
+    window.delProject = delProject;
+    window.addCategory = addCategory;
+    window.exportGallery = exportGallery;
+    window.importGallery = importGallery;
+    window.addManualPath = addManualPath;
+    window.removeImg = removeImg;
+    window.makeCover = makeCover;
+    window.clearImages = clearImages;
+    window.sortImagesByName = sortImagesByName;
+    window.copyProjectFolder = copyProjectFolder;
+    window.applyFolderFromTitle = applyFolderFromTitle;
+    window.downloadObjectZip = downloadObjectZip;
+    window.migrateGalleryFolders = migrateGalleryFolders;
+    window.downloadMigrationScript = downloadMigrationScript;
+    window.setupGalleryMapToggle = setupGalleryMapToggle;
+    window.pickFolder = () => { const el = $g('folderPick'); if (el) el.click(); };
+    window.pickFiles = () => { const el = $g('filePick'); if (el) el.click(); };
+
+    init();
+})();
