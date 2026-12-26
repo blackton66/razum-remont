@@ -5,12 +5,12 @@
    Откуда берётся отзыв:
      1) project.reviewId из data/gallery-<раздел>.json;
      2) если поля нет — маркер из data/map.json с парой
-        gallery.section + gallery.project (так связь, проставленная
+        gallery.section + gallery.project (связь, проставленная
         на карте, видна и в галерее).
    Сам отзыв — из data/reviews.json.
 
-   Ничего в разметке страниц менять не нужно: блок отзыва и стили
-   создаются здесь, карточки объектов получают бейдж «есть отзыв».
+   Модуль также правит раскладку модалки: фото ужато в доступную
+   высоту (flex + max-height:100%), иначе блок отзыва налезал на снимок.
    ============================================================ */
 (function () {
     'use strict';
@@ -76,24 +76,37 @@
         styled = true;
         const st = document.createElement('style');
         st.textContent =
-            '.gr-review{border-top:1px solid #333;background:#1b1b1b;padding:18px 30px 20px;flex:0 0 auto;}' +
+            /* --- раскладка модалки: фото занимает всё доступное место, отзыв не налезает --- */
+            '#projectModal .modal-content{max-height:92vh;overflow:hidden;}' +
+            '#projectModal .modal-header{flex:0 0 auto;}' +
+            '#projectModal .slider-container{flex:1 1 auto;min-height:0;overflow:hidden;}' +
+            '#projectModal .slider-img{max-height:100%;max-width:100%;width:auto;height:auto;object-fit:contain;}' +
+            '#projectModal .gr-review{flex:0 0 auto;}' +
+            /* --- сам блок отзыва --- */
+            '.gr-review{border-top:1px solid #333;background:#1b1b1b;padding:16px 30px 18px;' +
+            'max-height:38vh;overflow-y:auto;overscroll-behavior:contain;}' +
             '.gr-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}' +
             '.gr-label{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--primary-color);}' +
             '.gr-name{font-size:15px;font-weight:700;color:#fff;}' +
             '.gr-stars{color:#f5a623;letter-spacing:2px;font-size:14px;}' +
             '.gr-date{margin-left:auto;font-size:12px;color:#777;}' +
             '.gr-service{margin-top:6px;font-size:12px;color:var(--primary-color);}' +
-            '.gr-text{margin-top:10px;font-size:14px;line-height:1.6;color:#c9c9c9;white-space:pre-wrap;' +
-            'max-height:150px;overflow-y:auto;padding-right:8px;}' +
+            '.gr-text{margin-top:10px;font-size:14px;line-height:1.6;color:#c9c9c9;white-space:pre-wrap;}' +
             '.gr-foot{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:#666;}' +
             '.gr-link{color:var(--primary-color);text-decoration:none;font-weight:600;}' +
             '.gr-link:hover{text-decoration:underline;}' +
             '.gr-card-badge{font-size:11px;padding:4px 10px;border-radius:4px;background:rgba(245,166,35,.14);color:#f5a623;}' +
-            '.gr-text::-webkit-scrollbar{width:9px;}' +
-            '.gr-text::-webkit-scrollbar-track{background:#141414;border-radius:6px;}' +
-            '.gr-text::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:6px;border:2px solid #141414;}' +
-            '.gr-text::-webkit-scrollbar-thumb:hover{background:var(--primary-color);}' +
-            '@media (max-width:768px){.gr-review{padding:14px 18px 16px;}.gr-text{max-height:120px;}.gr-date{margin-left:0;}}';
+            /* --- скроллбары в палитре сайта --- */
+            '.gr-review::-webkit-scrollbar{width:9px;}' +
+            '.gr-review::-webkit-scrollbar-track{background:#141414;border-radius:6px;}' +
+            '.gr-review::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:6px;border:2px solid #141414;}' +
+            '.gr-review::-webkit-scrollbar-thumb:hover{background:var(--primary-color);}' +
+            '@media (max-width:768px){' +
+            '#projectModal .modal-content{max-height:94vh;}' +
+            '.gr-review{padding:12px 18px 14px;max-height:42vh;}' +
+            '.gr-date{margin-left:0;}' +
+            '.gr-text{font-size:13px;}' +
+            '}';
         document.head.appendChild(st);
     }
 
@@ -133,6 +146,7 @@
                 '<a class="gr-link" href="../reviews.html?review=' + encodeURIComponent(r.id) + '">Все отзывы →</a>' +
                 '<span>отзыв #' + esc(r.id) + '</span>' +
             '</div>';
+        target.scrollTop = 0;
     }
 
     function currentProject() {
@@ -174,6 +188,8 @@
         const modal = document.getElementById('projectModal');
         const grid = document.getElementById('galleryGrid');
         if (!modal || !grid) return;
+
+        styles(); // раскладку правим сразу, даже если у объекта нет отзыва
 
         grid.addEventListener('click', e => {
             const card = e.target.closest ? e.target.closest('.project-card') : null;
