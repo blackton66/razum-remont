@@ -7,8 +7,8 @@
    В JSON путь относительный: "gallery/<папка>/<файл>" + поле "folder".
    У проекта есть поле "address" — адрес объекта для карты и геокодера.
 
-   Рабочий цикл: выбрал папку с фото -> «Скачать ZIP объекта» -> распаковал
-   в корень репо -> «Скачать JSON» -> заменил data/gallery-<раздел>.json.
+   Сохранение объекта пишет всё сразу: JSON галереи, data/map.json и фото —
+   либо прямо в папку репозитория (Chrome/Edge), либо одним ZIP-пакетом.
    Старые пути (images/ или плоский gallery/) переводятся кнопкой миграции.
 
    Дополнительно модуль:
@@ -42,13 +42,16 @@
     let editingId = null;
     let images = [];                 // пути вида gallery/<slug>/<файл>
     const previews = new Map();      // путь -> objectURL (превью выбранных файлов)
-    const picked = new Map();        // путь -> File (нужен для ZIP)
+    const picked = new Map();        // путь -> File (нужен для ZIP и записи на диск)
     let folderTouched = false;       // slug правили руками -> автогенерацию выключаем
     let migrationPlan = null;        // результат «Разложить по папкам»
     let zipStash = null;             // файлы последнего сохранённого проекта
     let mapToggleBound = false;
     let addrTouched = false;         // адрес объекта правили руками -> автоподстановку выключаем
     const mapTouched = new Set();    // поля маркера, которые пользователь переписал вручную
+    let repoRoot = null;             // FileSystemDirectoryHandle корня репозитория (Chrome/Edge)
+    let directWrite = true;          // писать JSON и фото сразу на диск
+    let mapDirty = false;            // map.json менялся в этой сессии
 
     const $g = id => document.getElementById(id);
     const cfg = () => GSECTIONS[section];
@@ -120,8 +123,8 @@
     }
 
     /* ---------- АДРЕС ОБЪЕКТА ----------
-       У проекта теперь есть своё поле address (пишется в JSON). По умолчанию
-       оно вытаскивается из названия: «Квартира 30 м².Улица Шевченко 26» ->
+       У проекта есть своё поле address (пишется в JSON). По умолчанию оно
+       вытаскивается из названия: «Квартира 30 м².Улица Шевченко 26» ->
        «Екатеринбург, улица Шевченко, 26». Правится руками в любой момент. */
     const STREET_KIND = '(?:ул(?:ица)?\\.?|улица|проспект|пр-т|переулок|пер\\.|бульвар|шоссе|тракт)';
     const PLACE_KIND = '(?:жк|кп|мкр\\.?|микрорайон|пос\\.?|посёлок|поселок|деревня|село|снт)';
@@ -252,7 +255,7 @@
     function updateHints() {
         const c = cfg(), slug = currentSlug();
         const hint = $g('dzHint');
-        if (hint) hint.textContent = 'Фото лягут в ' + c.physRoot + GAL + slug + '/ . Можно перетащить ЦЕЛУЮ ПАПКУ — подпапки сохранятся. Браузер не пишет файлы на диск: жми «📦 Скачать ZIP объекта» и распакуй архив в корень репозитория.';
+        if (hint) hint.textContent = 'Фото лягут в ' + c.physRoot + GAL + slug + '/ . Можно перетащить ЦЕЛУЮ ПАПКУ — подпапки сохранятся. При подключённой папке репозитория фото запишутся туда сами, иначе уйдут в ZIP-пакет.';
         const path = $g('gFolderPath');
         if (path) path.textContent = c.physRoot + GAL + slug + '/';
         const cnt = $g('imgCount');
@@ -499,14 +502,16 @@
     }
 
     /* ---------- ФОРМА ПРОЕКТА ---------- */
-    function onSubmit(e) {
+    async function onSubmit(e) {
         e.preventDefault();
         const cat = $g('gCat').value;
         if (!cat) { alert('Сначала создай категорию (кнопка «+ кат.»)'); return; }
         if (!images.length) { alert('Добавь хотя бы одно фото: файлы или целую папку объекта.'); return; }
+        const saveBtn = $g('galSaveBtn');
+        if (saveBtn) { if (saveBtn.disabled) return; saveBtn.disabled = true; }
         const slug = currentSlug();
         const busy = gdata.projects.find(p => p.id !== editingId && (p.folder || folderOf((p.images || [])[0] || '')) === slug);
-        if (busy && !confirm('Папка «' + slug + '» уже занята проектом #' + busy.id + ' «' + busy.title + '». Всё равно сохранить?')) return;
+        if (busy && !confirm('Папка «' + slug + '» уже занята проектом #' + busy.id + ' «' + busy.title + '». Всё равно сохранить?')) { if (saveBtn) saveBtn.disabled = false; return; }
 
         const tags = $g('gTags').value.split(',').map(s => s.trim()).filter(Boolean);
         const obj = {
@@ -527,7 +532,7 @@
             gdata.projects.unshift(Object.assign({ id: projectId }, obj));
         }
 
-        // файлы держим для «Скачать ZIP объекта» и после сохранения
+        // файлы держим для записи на диск / пакета и после сохранения
         if (picked.size) {
             const root = cfg().physRoot;
             zipStash = {
@@ -536,29 +541,36 @@
             };
         }
 
-        let mapSynced = false;
+        let mapSynced = false, mapWarn = '';
         const cb = $g('gMapLink');
         if (cb && cb.checked) {
+            // координат нет — пробуем добрать их геокодером по адресу объекта
+            if (!$g('gMapLat').value.trim() || !$g('gMapLng').value.trim()) await autoGeocodeMarker();
             const lat = parseFloat($g('gMapLat').value);
             const lng = parseFloat($g('gMapLng').value);
             if (isFinite(lat) && isFinite(lng)) {
                 upsertMarkerFromProject(section, projectId, obj, lat, lng);
-                mapSynced = true;
+                mapSynced = true; mapDirty = true;
                 renderMap();
             } else {
-                alert('Для маркера нужны координаты (вручную или через «Найти»). Проект сохранён, маркер НЕ создан.');
+                mapWarn = '\n\n⚠️ Маркер НЕ создан: нет координат. Вставь их из 2ГИС в поле адреса или нажми «📍 Найти», затем сохрани объект ещё раз.';
             }
         }
 
-        const hasZip = !!zipStash && zipStash.slug === slug && zipStash.section === section;
+        let report;
+        try {
+            report = await persistObject(mapSynced);
+        } catch (err) {
+            report = '⚠️ Файлы записать не удалось: ' + (err.message || err) +
+                '\nДанные остались в памяти админки — жми «📦 Скачать пакет» или «Скачать JSON».';
+        }
+        if (saveBtn) saveBtn.disabled = false;
         cancelEdit();
         renderList();
         renderAudit();
         rebuildAllPickers();
-        alert('Проект сохранён в памяти админки.\n\n' +
-            (hasZip ? '1) «📦 Скачать ZIP объекта» → распакуй архив в КОРЕНЬ репозитория: фото лягут в ' + cfg().physRoot + GAL + slug + '/\n' : 'Фото должны лежать в ' + cfg().physRoot + GAL + slug + '/\n') +
-            '2) «Скачать JSON» → замени ' + cfg().json + ' → коммит.' +
-            (mapSynced ? '\n3) Маркер создан/обновлён — скачай ещё и map.json.' : ''));
+        alert('Объект сохранён.\n\n' + report +
+            (mapSynced ? '\n\n📍 Маркер карты создан/обновлён автоматически.' : '') + mapWarn);
     }
 
     function startEdit(id) {
@@ -604,8 +616,9 @@
         if ($g('gFolder')) $g('gFolder').value = '';
         if ($g('gAddr')) $g('gAddr').value = '';
         renderChips(); updateHints();
-        const cb = $g('gMapLink'); if (cb) cb.checked = false;
-        toggleGalleryMapFields(false); clearGalleryMapFields();
+        const cb = $g('gMapLink');
+        if (cb) { cb.checked = mapDefaultOn(); toggleGalleryMapFields(cb.checked); }
+        clearGalleryMapFields();
         if ($g('galSaveBtn')) $g('galSaveBtn').textContent = 'Добавить проект';
         if ($g('galCancelBtn')) $g('galCancelBtn').classList.add('hidden');
     }
@@ -630,8 +643,15 @@
     }
 
     /* ---------- ЭКСПОРТ / ИМПОРТ JSON ---------- */
-    function exportGallery() {
+    async function exportGallery() {
         const payload = JSON.stringify(gdata, null, 2);
+        if (repoRoot && directWrite && await rootPermission(false)) {
+            await writeRepoFile(cfg().json, payload);
+            if (mapDirty) { await writeRepoFile('data/map.json', mapJsonText()); mapDirty = false; }
+            updateStoreStatus();
+            alert('Записано в папку «' + repoRoot.name + '»: ' + cfg().json + '. Осталось закоммитить.');
+            return;
+        }
         download(new Blob([payload], { type: 'application/json' }), cfg().json.split('/').pop());
         alert('Файл ' + cfg().json.split('/').pop() + ' скачан. Замени в data/ и коммить.');
     }
@@ -719,6 +739,7 @@
         mapToggleBound = true;
         cb.addEventListener('change', () => {
             toggleGalleryMapFields(cb.checked);
+            try { localStorage.setItem('rr_gmap_default', cb.checked ? '1' : '0'); } catch (e) { }
             if (cb.checked) { syncMapFromProject(); autoGeocodeMarker(); }
         });
     }
@@ -834,7 +855,7 @@
         try {
             const blob = await buildZip(entries);
             download(blob, sec + '-gallery-' + slug + '.zip');
-            alert('ZIP готов: ' + entries.length + ' фото.\n\nРаспакуй архив в КОРЕНЬ репозитория (рядом с admin.html).\nПапки создадутся сами: ' + root + GAL + slug + '/\nПотом замени ' + GSECTIONS[sec].json + ' и коммить.');
+            alert('ZIP с фото готов: ' + entries.length + ' шт.\n\nРаспакуй в КОРЕНЬ репозитория.\nJSON галереи и карта сохраняются отдельно — кнопкой «Сохранить» или «📦 Скачать пакет».');
         } catch (err) {
             alert('Не удалось собрать ZIP: ' + err.message);
         } finally {
@@ -957,9 +978,8 @@
     }
 
     /* ---------- ВЫБОР ПРОЕКТА ГАЛЕРЕИ В ФОРМАХ «КАРТА» и «ОТЗЫВЫ» ----------
-       Поля «Галерея: project» в admin.html были <input type="number"> — номер
-       приходилось помнить. Здесь они на лету превращаются в <select> со списком
-       реальных проектов из data/gallery-<раздел>.json (id + название + кол-во фото).
+       Поля «Галерея: project» превращаются в <select> со списком реальных
+       проектов из data/gallery-<раздел>.json (id + название + кол-во фото).
        id сохраняются те же, поэтому код admin.html (.value / parseInt) не меняется. */
     const pickerCache = { flooring: null, electrical: null };
     const pickers = [];
@@ -1138,6 +1158,190 @@
         }));
     }
 
+    /* ---------- АВТОСОХРАНЕНИЕ: ПРЯМО НА ДИСК ИЛИ ОДНИМ ПАКЕТОМ ----------
+       Раньше после сохранения объекта нужно было идти на вкладку «Карта» и
+       повторять выгрузку map.json. Теперь сохранение объекта само:
+         • пишет data/gallery-<раздел>.json, data/map.json и фото в папку
+           репозитория (File System Access API, Chrome/Edge), либо
+         • отдаёт ОДИН ZIP-пакет: фото + оба JSON + инструкция.
+       Распаковал пакет в корень репо (или ничего не делал при прямой записи)
+       -> коммит. Повторять работу на вкладке «Карта» больше не нужно. */
+    const IDB_NAME = 'rr-admin', IDB_STORE = 'handles', IDB_KEY = 'repoRoot';
+
+    function idbOpen() {
+        return new Promise((res, rej) => {
+            const r = indexedDB.open(IDB_NAME, 1);
+            r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE);
+            r.onsuccess = () => res(r.result);
+            r.onerror = () => rej(r.error);
+        });
+    }
+    async function idbSet(key, val) {
+        const db = await idbOpen();
+        return new Promise((res, rej) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(val, key);
+            tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+        });
+    }
+    async function idbGet(key) {
+        const db = await idbOpen();
+        return new Promise((res, rej) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const q = tx.objectStore(IDB_STORE).get(key);
+            q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error);
+        });
+    }
+
+    const fsSupported = () => typeof window.showDirectoryPicker === 'function';
+
+    async function rootPermission(ask) {
+        if (!repoRoot) return false;
+        const opts = { mode: 'readwrite' };
+        try {
+            if (await repoRoot.queryPermission(opts) === 'granted') return true;
+            if (!ask) return false;
+            return (await repoRoot.requestPermission(opts)) === 'granted';
+        } catch (e) { return false; }
+    }
+
+    async function writeRepoFile(path, data) {
+        const parts = String(path).split('/').filter(Boolean);
+        let dir = repoRoot;
+        for (let i = 0; i < parts.length - 1; i++) dir = await dir.getDirectoryHandle(parts[i], { create: true });
+        const fh = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+        const w = await fh.createWritable();
+        await w.write(data);
+        await w.close();
+    }
+
+    function mapJsonText() {
+        const arr = (typeof normalizeMapData === 'function' && typeof mapData !== 'undefined') ? normalizeMapData(mapData) : [];
+        return JSON.stringify({ objects: arr }, null, 2);
+    }
+
+    function packageEntries(withPhotos) {
+        const list = [];
+        if (withPhotos) picked.forEach((f, p) => list.push({ name: cfg().physRoot + p, file: f }));
+        list.push({ name: cfg().json, file: new File([JSON.stringify(gdata, null, 2)], 'gallery.json', { type: 'application/json' }) });
+        list.push({ name: 'data/map.json', file: new File([mapJsonText()], 'map.json', { type: 'application/json' }) });
+        list.push({
+            name: 'README-РАСПАКОВАТЬ.txt',
+            file: new File([
+                'Распакуй содержимое архива в КОРЕНЬ репозитория (рядом с admin.html), с заменой файлов.\r\n' +
+                'Внутри:\r\n' +
+                '  ' + cfg().json + ' — галерея раздела\r\n' +
+                '  data/map.json — маркеры карты\r\n' +
+                '  ' + cfg().physRoot + GAL + '<папка объекта>/ — фото\r\n' +
+                'После распаковки: git add -A && git commit && git push.\r\n'
+            ], 'README.txt', { type: 'text/plain' })
+        });
+        return list;
+    }
+
+    function updateStoreStatus(msg, cls) {
+        const el = $g('rrStoreStatus');
+        if (!el) return;
+        if (msg) { el.textContent = msg; el.style.color = cls === 'err' ? '#f5a623' : ''; return; }
+        if (!fsSupported()) { el.textContent = 'Браузер без прямой записи (нужен Chrome/Edge) — сохраняем одним ZIP-пакетом.'; return; }
+        el.textContent = repoRoot
+            ? 'Папка репозитория: ' + repoRoot.name + (directWrite ? ' — запись включена.' : ' — запись выключена, отдаём ZIP.')
+            : 'Папка не выбрана — после сохранения скачивается ZIP-пакет (фото + оба JSON).';
+    }
+
+    async function pickRepoRoot() {
+        if (!fsSupported()) { alert('Этот браузер не умеет писать файлы на диск.\nОткрой админку в Chrome или Edge — либо пользуйся ZIP-пакетом.'); return; }
+        try {
+            const h = await window.showDirectoryPicker({ mode: 'readwrite' });
+            try { await h.getFileHandle('admin.html'); }
+            catch (e) {
+                if (!confirm('В этой папке нет admin.html. Это точно корень репозитория razum-remont?')) return;
+            }
+            repoRoot = h;
+            const ok = await rootPermission(true);
+            try { await idbSet(IDB_KEY, h); } catch (e) { }
+            updateStoreStatus(ok ? '' : 'Папка выбрана, но доступ не подтверждён — нажми кнопку ещё раз.', ok ? '' : 'err');
+            if (ok) alert('Готово. Теперь сохранение объекта само пишет JSON галереи, map.json и фото в папку «' + h.name + '».');
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+            alert('Не удалось получить доступ к папке: ' + (e.message || e));
+        }
+    }
+
+    async function restoreRepoRoot() {
+        if (!fsSupported()) { updateStoreStatus(); return; }
+        try {
+            const h = await idbGet(IDB_KEY);
+            if (h) { repoRoot = h; await rootPermission(false); }
+        } catch (e) { }
+        updateStoreStatus();
+    }
+
+    // возвращает текст-отчёт о том, куда всё легло
+    async function persistObject(mapSynced) {
+        const photos = picked.size;
+        const needMap = mapSynced || mapDirty;
+        if (repoRoot && directWrite && await rootPermission(false)) {
+            let n = 0;
+            for (const [p, f] of picked) { await writeRepoFile(cfg().physRoot + p, f); n++; }
+            await writeRepoFile(cfg().json, JSON.stringify(gdata, null, 2));
+            if (needMap) await writeRepoFile('data/map.json', mapJsonText());
+            mapDirty = false;
+            updateStoreStatus('Записано в «' + repoRoot.name + '»: ' + cfg().json + (needMap ? ', data/map.json' : '') + (n ? ', фото ' + n + ' шт.' : ''));
+            return 'Записано прямо в папку «' + repoRoot.name + '»:\n• ' + cfg().json +
+                (needMap ? '\n• data/map.json' : '') + (n ? '\n• фото: ' + n + ' шт. в ' + cfg().physRoot + GAL + currentSlug() + '/' : '') +
+                '\n\nОсталось закоммитить.';
+        }
+        const blob = await buildZip(packageEntries(true));
+        download(blob, section + '-object-' + currentSlug() + '.zip');
+        return 'Скачан ZIP-пакет: фото (' + photos + '), ' + cfg().json + (needMap ? ', data/map.json' : '') +
+            '.\nРаспакуй его в КОРЕНЬ репозитория с заменой — папки создадутся сами, дальше коммит.' +
+            (fsSupported() ? '\n\nЧтобы вообще ничего не распаковывать: «📂 Выбрать папку репозитория».' : '');
+    }
+
+    async function downloadGalleryPackage() {
+        const btn = $g('rrPackBtn');
+        const old = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Собираю…'; }
+        try {
+            const blob = await buildZip(packageEntries(true));
+            download(blob, section + '-package.zip');
+            alert('Пакет скачан: фото + ' + cfg().json + ' + data/map.json.\nРаспакуй в корень репозитория с заменой и коммить.');
+        } catch (e) {
+            alert('Не удалось собрать пакет: ' + (e.message || e));
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = old; }
+        }
+    }
+
+    function injectStoreBlock() {
+        if ($g('rrStoreBlock')) return;
+        const pane = $g('paneGallery');
+        if (!pane) return;
+        const box = document.createElement('div');
+        box.className = 'export-section';
+        box.id = 'rrStoreBlock';
+        box.innerHTML =
+            '<h3>💾 Автосохранение объекта и маркера</h3>' +
+            '<p>После сохранения проекта галереи всё пишется само: JSON галереи, <code>data/map.json</code> и фото. ' +
+            'В Chrome/Edge можно писать прямо в папку репозитория; в остальных браузерах скачивается один ZIP-пакет — ' +
+            'распаковал в корень и коммит. Повторять выгрузку на вкладке «Карта» не нужно.</p>' +
+            '<button type="button" class="btn btn-primary" id="rrPickRoot">📂 Выбрать папку репозитория</button>' +
+            '<button type="button" class="btn btn-secondary" id="rrPackBtn">📦 Скачать пакет (фото + JSON + карта)</button>' +
+            '<label class="map-toggle-label" style="margin-top:10px;"><input type="checkbox" id="rrDirectWrite" checked> Писать на диск сразу после сохранения</label>' +
+            '<div class="path-preview" id="rrStoreStatus"></div>';
+        const migration = $g('migrateReport');
+        const anchor = migration ? migration.closest('.export-section') : null;
+        if (anchor) pane.insertBefore(box, anchor); else pane.appendChild(box);
+
+        $g('rrPickRoot').addEventListener('click', pickRepoRoot);
+        $g('rrPackBtn').addEventListener('click', downloadGalleryPackage);
+        $g('rrDirectWrite').addEventListener('change', e => { directWrite = e.target.checked; updateStoreStatus(); });
+        updateStoreStatus();
+    }
+
+    function mapDefaultOn() { try { return localStorage.getItem('rr_gmap_default') !== '0'; } catch (e) { return true; } }
+
     /* ---------- ИНИЦИАЛИЗАЦИЯ ---------- */
     function init() {
         const dz = $g('dropzone'), fp = $g('filePick'), fol = $g('folderPick');
@@ -1178,6 +1382,10 @@
         setupGalleryMapToggle();
         updateHints();
         initProjectPickers();
+        injectStoreBlock();
+        restoreRepoRoot();
+        const cbInit = $g('gMapLink');
+        if (cbInit && !editingId) { cbInit.checked = mapDefaultOn(); toggleGalleryMapFields(cbInit.checked); }
     }
 
     /* ---------- ЭКСПОРТ В GLOBAL (их зовёт admin.html) ---------- */
@@ -1203,6 +1411,8 @@
     window.pickFolder = () => { const el = $g('folderPick'); if (el) el.click(); };
     window.pickFiles = () => { const el = $g('filePick'); if (el) el.click(); };
     window.refreshGalleryProjectPickers = refreshGalleryProjectPickers;
+    window.downloadGalleryPackage = downloadGalleryPackage;
+    window.pickRepoRoot = pickRepoRoot;
 
     init();
 })();
