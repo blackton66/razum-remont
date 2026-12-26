@@ -5,15 +5,15 @@
    ПРАВИЛО ХРАНЕНИЯ ФОТО ОБЪЕКТОВ:
        <раздел>/gallery/<папка-объекта>/<файл>
    В JSON путь относительный: "gallery/<папка>/<файл>" + поле "folder".
-   У проекта есть поле "address" — адрес объекта для карты и геокодера.
+   У проекта есть "address" (адрес для карты) и "reviewId" (отзыв клиента).
 
    Сохранение объекта пишет всё сразу: JSON галереи, data/map.json и фото —
    либо прямо в папку репозитория (Chrome/Edge), либо одним ZIP-пакетом.
-   Старые пути (images/ или плоский gallery/) переводятся кнопкой миграции.
 
    Дополнительно модуль:
-     • отдаёт список проектов в поля «Галерея: project» форм Карты и Отзывов;
-     • подставляет адрес/описание объекта в поля маркера и глушит автофилл.
+     • наглядная привязка отзывов в галерее и в форме маркера карты;
+     • список проектов в полях «Галерея: project» форм Карты и Отзывов;
+     • адрес/описание объекта в поля маркера, глушение автофилла.
    ============================================================ */
 (function () {
     'use strict';
@@ -33,25 +33,28 @@
             label: 'Электрика'
         }
     };
-    const GAL = 'gallery/';                                  // единый префикс фото галереи
-    const IMG_EXT = /\.(jpe?g|png|webp|avif|gif|bmp|svg)$/i; // что считаем фотографией
+    const GAL = 'gallery/';
+    const IMG_EXT = /\.(jpe?g|png|webp|avif|gif|bmp|svg)$/i;
 
     /* ---------- СОСТОЯНИЕ МОДУЛЯ ---------- */
     let section = 'flooring';
     let gdata = { categories: [], projects: [] };
     let editingId = null;
-    let images = [];                 // пути вида gallery/<slug>/<файл>
-    const previews = new Map();      // путь -> objectURL (превью выбранных файлов)
-    const picked = new Map();        // путь -> File (нужен для ZIP и записи на диск)
-    let folderTouched = false;       // slug правили руками -> автогенерацию выключаем
-    let migrationPlan = null;        // результат «Разложить по папкам»
-    let zipStash = null;             // файлы последнего сохранённого проекта
+    let images = [];
+    const previews = new Map();
+    const picked = new Map();
+    let folderTouched = false;
+    let migrationPlan = null;
+    let zipStash = null;
     let mapToggleBound = false;
-    let addrTouched = false;         // адрес объекта правили руками -> автоподстановку выключаем
-    const mapTouched = new Set();    // поля маркера, которые пользователь переписал вручную
-    let repoRoot = null;             // FileSystemDirectoryHandle корня репозитория (Chrome/Edge)
-    let directWrite = true;          // писать JSON и фото сразу на диск
-    let mapDirty = false;            // map.json менялся в этой сессии
+    let addrTouched = false;
+    const mapTouched = new Set();
+    let repoRoot = null;
+    let directWrite = true;
+    let mapDirty = false;
+    let reviewsCache = [];           // копия data/reviews.json на случай, если admin.html ещё не загрузил
+    let linkedReviewId = null;       // отзыв, привязанный к редактируемому проекту
+    let revStylesDone = false;
 
     const $g = id => document.getElementById(id);
     const cfg = () => GSECTIONS[section];
@@ -85,7 +88,6 @@
     }
 
     const isExternal = p => /^(https?:|data:|blob:|\/\/)/i.test(String(p || ''));
-    // «новый» путь = gallery/<папка>/<файл> (внешние ссылки не трогаем)
     const isModern = p => isExternal(p) || /^gallery\/[^/]+\/[^/]/.test(String(p || ''));
     const folderOf = p => (/^gallery\/([^/]+)\//.exec(String(p || '')) || [])[1] || '';
 
@@ -96,7 +98,6 @@
         return s;
     }
 
-    // внутренний путь файла внутри папки объекта (подпапки сохраняем)
     function innerPath(p) {
         const parts = normSrc(p).split('/');
         if (parts[0] === 'gallery' && parts.length > 2) return parts.slice(2).join('/');
@@ -122,10 +123,174 @@
         return gdata.projects.length ? Math.max.apply(null, gdata.projects.map(p => p.id || 0)) + 1 : 1;
     }
 
-    /* ---------- АДРЕС ОБЪЕКТА ----------
-       У проекта есть своё поле address (пишется в JSON). По умолчанию оно
-       вытаскивается из названия: «Квартира 30 м².Улица Шевченко 26» ->
-       «Екатеринбург, улица Шевченко, 26». Правится руками в любой момент. */
+    /* ---------- ОТЗЫВЫ: НАГЛЯДНЫЙ ВЫБОР ----------
+       Голое «#59 Александр» ничего не говорит. Здесь у выбора есть поиск,
+       строка с рейтингом/услугой/датой и карточка с полным текстом отзыва. */
+    function allReviews() {
+        return (typeof reviews !== 'undefined' && reviews && reviews.length) ? reviews : reviewsCache;
+    }
+    function reviewById(id) {
+        if (id == null || id === '') return null;
+        return allReviews().find(r => String(r.id) === String(id)) || null;
+    }
+    async function loadReviewsCache() {
+        try {
+            const r = await fetch('data/reviews.json', { cache: 'no-store' });
+            reviewsCache = r.ok ? await r.json() : [];
+        } catch (e) { reviewsCache = []; }
+        refreshReviewUI();
+    }
+    function reviewCatName(c) { return { flooring: 'Полы', electric: 'Электрика', complex: 'Комплекс' }[c] || c || ''; }
+    function reviewLabel(r) {
+        return '#' + r.id + ' · ' + (r.name || 'без имени') +
+            (r.service ? ' · ' + r.service : '') +
+            ' · ' + '★'.repeat(Math.max(1, Math.min(5, r.stars || 5))) +
+            (r.date ? ' · ' + r.date : '');
+    }
+    function reviewCardHTML(r) {
+        if (!r) return '<div class="rev-empty">Отзыв не выбран. Найди по имени, услуге или тексту — здесь появится полный текст, чтобы было понятно, что за отзыв.</div>';
+        const cat = r.category || '';
+        return '<div class="rev-head"><b>' + esc(r.name || '') + '</b>' +
+            '<span class="rev-stars">' + '★'.repeat(Math.max(1, Math.min(5, r.stars || 5))) + '</span>' +
+            (cat ? '<span class="rev-badge ' + esc(cat) + '">' + esc(reviewCatName(cat)) + '</span>' : '') +
+            '<span class="rev-date">' + esc(r.date || '') + '</span></div>' +
+            (r.service ? '<div class="rev-service">' + esc(r.service) + '</div>' : '') +
+            '<div class="rev-text">' + esc(r.text || '') + '</div>' +
+            '<div class="rev-foot"><a href="reviews.html" target="_blank">Открыть страницу отзывов</a><span>отзыв #' + r.id + '</span></div>';
+    }
+    function fillReviewSelect(sel, filter, keepValue) {
+        if (!sel) return;
+        const cur = String(keepValue == null ? sel.value : keepValue);
+        const q = String(filter || '').trim().toLowerCase();
+        sel.innerHTML = '';
+        const none = document.createElement('option');
+        none.value = ''; none.textContent = '— без отзыва —';
+        sel.appendChild(none);
+        allReviews()
+            .filter(r => !q || ((r.name || '') + ' ' + (r.service || '') + ' ' + (r.text || '') + ' ' + (r.date || '')).toLowerCase().indexOf(q) !== -1)
+            .forEach(r => {
+                const o = document.createElement('option');
+                o.value = String(r.id);
+                o.textContent = reviewLabel(r);
+                sel.appendChild(o);
+            });
+        if (cur && !Array.from(sel.options).some(o => o.value === cur)) {
+            const r = reviewById(cur);
+            const o = document.createElement('option');
+            o.value = cur;
+            o.textContent = r ? reviewLabel(r) : '#' + cur + ' — отзыв не найден в reviews.json';
+            sel.appendChild(o);
+        }
+        sel.value = cur || '';
+    }
+    function revStyles() {
+        if (revStylesDone) return;
+        revStylesDone = true;
+        const st = document.createElement('style');
+        st.textContent =
+            '.rev-card{background:#161616;border:1px solid #333;border-left:3px solid var(--accent-color);border-radius:8px;padding:12px;margin-top:10px;font-size:13px;}' +
+            '.rev-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}' +
+            '.rev-head b{color:#fff;font-size:14px;}' +
+            '.rev-stars{color:var(--accent-color);letter-spacing:1px;}' +
+            '.rev-badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;background:rgba(74,144,226,.2);color:var(--primary-color);}' +
+            '.rev-badge.electric{background:rgba(245,166,35,.2);color:var(--accent-color);}' +
+            '.rev-badge.complex{background:rgba(255,255,255,.15);color:#fff;}' +
+            '.rev-date{color:#777;font-size:12px;margin-left:auto;}' +
+            '.rev-service{color:var(--primary-color);font-size:12px;margin-top:6px;}' +
+            '.rev-text{color:#bbb;margin-top:8px;max-height:130px;overflow-y:auto;line-height:1.55;white-space:pre-wrap;padding-right:6px;}' +
+            '.rev-foot{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:11px;color:#666;}' +
+            '.rev-foot a{color:var(--primary-color);text-decoration:none;}' +
+            '.rev-foot a:hover{text-decoration:underline;}' +
+            '.rev-empty{color:#777;font-size:12px;}' +
+            'select[size]{height:auto;padding:6px;}' +
+            'select[size] option{padding:5px 6px;border-radius:4px;}' +
+            '.rev-text::-webkit-scrollbar,select[size]::-webkit-scrollbar{width:9px;}' +
+            '.rev-text::-webkit-scrollbar-track,select[size]::-webkit-scrollbar-track{background:#111;border-radius:6px;}' +
+            '.rev-text::-webkit-scrollbar-thumb,select[size]::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:6px;border:2px solid #111;}' +
+            '.rev-text::-webkit-scrollbar-thumb:hover,select[size]::-webkit-scrollbar-thumb:hover{background:var(--primary-color);}';
+        document.head.appendChild(st);
+    }
+
+    function injectReviewBlock() {
+        if ($g('gRevPick')) return;
+        const base = $g('gAddr') || $g('gTags');
+        if (!base) return;
+        revStyles();
+        const anchor = base.closest('.form-group') || base.parentNode;
+        const box = document.createElement('div');
+        box.className = 'form-group';
+        box.innerHTML =
+            '<label>⭐ Отзыв клиента (необязательно)</label>' +
+            '<div class="geo-row">' +
+            '<input type="text" id="gRevSearch" autocomplete="off" data-form-type="other" placeholder="Поиск отзыва: имя, услуга, текст, дата…">' +
+            '<button type="button" class="btn btn-secondary btn-sm" id="gRevClear">✕ отвязать</button>' +
+            '</div>' +
+            '<select id="gRevPick" size="5" style="margin-top:8px;"></select>' +
+            '<div class="rev-card" id="gRevCard"></div>';
+        anchor.parentNode.insertBefore(box, anchor.nextSibling);
+
+        $g('gRevSearch').addEventListener('input', e => fillReviewSelect($g('gRevPick'), e.target.value, linkedReviewId));
+        $g('gRevPick').addEventListener('change', e => {
+            linkedReviewId = e.target.value ? parseInt(e.target.value, 10) : null;
+            $g('gRevCard').innerHTML = reviewCardHTML(reviewById(linkedReviewId));
+        });
+        $g('gRevClear').addEventListener('click', () => {
+            linkedReviewId = null;
+            $g('gRevPick').value = '';
+            $g('gRevCard').innerHTML = reviewCardHTML(null);
+        });
+        refreshReviewUI();
+    }
+
+    function refreshReviewUI() {
+        const pick = $g('gRevPick');
+        if (pick) {
+            fillReviewSelect(pick, $g('gRevSearch') ? $g('gRevSearch').value : '', linkedReviewId);
+            $g('gRevCard').innerHTML = reviewCardHTML(reviewById(linkedReviewId));
+        }
+        const mSel = $g('mReview');
+        if (mSel && mSel.dataset.revEnhanced && typeof window.populateReviewSelect === 'function') window.populateReviewSelect();
+    }
+
+    // форма маркера на вкладке «Карта»: тот же поиск и карточка отзыва
+    function upgradeMapReviewPicker() {
+        const sel = $g('mReview');
+        if (!sel || sel.dataset.revEnhanced) return;
+        sel.dataset.revEnhanced = '1';
+        revStyles();
+        const group = sel.closest('.form-group') || sel.parentNode;
+        const search = document.createElement('input');
+        search.type = 'text';
+        search.id = 'mRevSearch';
+        search.autocomplete = 'off';
+        search.setAttribute('data-form-type', 'other');
+        search.placeholder = 'Поиск отзыва: имя, услуга, текст, дата…';
+        search.style.marginBottom = '8px';
+        sel.parentNode.insertBefore(search, sel);
+        const card = document.createElement('div');
+        card.className = 'rev-card';
+        card.id = 'mRevCard';
+        group.appendChild(card);
+
+        const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+        const render = () => { card.innerHTML = reviewCardHTML(reviewById(desc.get.call(sel))); };
+        Object.defineProperty(sel, 'value', {
+            configurable: true,
+            get() { return desc.get.call(sel); },
+            set(v) { desc.set.call(sel, String(v == null ? '' : v)); render(); }
+        });
+        search.addEventListener('input', () => { fillReviewSelect(sel, search.value, desc.get.call(sel)); render(); });
+        sel.addEventListener('change', render);
+
+        window.populateReviewSelect = function () {
+            fillReviewSelect(sel, search.value, desc.get.call(sel));
+            render();
+        };
+        window.populateReviewSelect();
+        render();
+    }
+
+    /* ---------- АДРЕС ОБЪЕКТА ---------- */
     const STREET_KIND = '(?:ул(?:ица)?\\.?|улица|проспект|пр-т|переулок|пер\\.|бульвар|шоссе|тракт)';
     const PLACE_KIND = '(?:жк|кп|мкр\\.?|микрорайон|пос\\.?|посёлок|поселок|деревня|село|снт)';
     const CITIES = [
@@ -146,7 +311,7 @@
     function deriveAddress(title) {
         let t = String(title || '').replace(/\s+/g, ' ').replace(/[>»]+\s*$/, '').trim();
         t = t.replace(/\d+([.,]\d+)?\s*м²/gi, '');
-        t = t.replace(/\b(ул|пр|пер|мкр|пос)\.\s*/gi, '$1 ');   // «ул.» не должна рвать строку по точке
+        t = t.replace(/\b(ул|пр|пер|мкр|пос)\.\s*/gi, '$1 ');
         t = t.replace(/\s+\./g, '.').replace(/\.\s*/g, '.').replace(/\s+,/g, ',').trim();
         const parts = t.split(/[.;]/).map(s => s.trim()).filter(Boolean);
         const streetRe = new RegExp(STREET_KIND + '\\s', 'i');
@@ -199,7 +364,6 @@
         $g('gAddr').addEventListener('input', () => { addrTouched = true; syncMapFromProject(); });
     }
 
-    // браузерный автофилл любит подставлять «Ленина, 22» во все поля адреса — глушим
     function killAutofill() {
         document.querySelectorAll('#reviewForm, #projectForm, #articleForm, #mapForm')
             .forEach(f => f.setAttribute('autocomplete', 'off'));
@@ -214,7 +378,6 @@
             el.setAttribute('data-form-type', 'other');
             el.setAttribute('name', 'rr-' + id.toLowerCase());
             if (/Addr$/.test(id)) {
-                // Chrome игнорирует autocomplete=off для адресов: readonly до первого фокуса
                 el.setAttribute('readonly', 'readonly');
                 el.addEventListener('focus', () => el.removeAttribute('readonly'), { once: true });
             }
@@ -236,7 +399,6 @@
         remapFolder();
     }
 
-    // сменили slug -> переписываем префикс у всех уже набранных путей
     function remapFolder() {
         const slug = currentSlug();
         const next = [];
@@ -315,12 +477,17 @@
             const cover = resolveSrc(imgs[0] || '');
             const folder = p.folder || folderOf(imgs[0] || '') || '—';
             const legacy = imgs.some(x => !isModern(x));
+            const rev = p.reviewId != null ? reviewById(p.reviewId) : null;
+            const revBadge = p.reviewId != null
+                ? ' <span class="badge complex" title="' + esc(rev ? reviewLabel(rev) : 'отзыв не найден') + '">⭐ ' +
+                  esc(rev ? rev.name : ('#' + p.reviewId)) + '</span>'
+                : '';
             const div = document.createElement('div');
             div.className = 'row-item';
             div.innerHTML =
                 (cover ? '<img class="row-thumb" src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.style.opacity=.25">' : '<div class="row-thumb"></div>') +
                 '<div class="row-info">' +
-                    '<h4>' + esc(p.title) + ' <span class="badge">' + esc(catLabel) + '</span>' +
+                    '<h4>' + esc(p.title) + ' <span class="badge">' + esc(catLabel) + '</span>' + revBadge +
                     (legacy ? ' <span class="badge electric">старые пути</span>' : '') + '</h4>' +
                     '<div class="meta">' + imgs.length + ' фото · ' + esc(cfg().physRoot + GAL + folder + '/') + '</div>' +
                     '<p>' + esc(p.desc || '') + '</p>' +
@@ -348,7 +515,7 @@
         else n.classList.add('hidden');
     }
 
-    /* ---------- ПРИЁМ ФОТО: файлы, папка, drag&drop ---------- */
+    /* ---------- ПРИЁМ ФОТО ---------- */
     const isImage = f => (f.type && f.type.indexOf('image/') === 0) || IMG_EXT.test(f.name || '');
 
     function intake(list) {
@@ -400,7 +567,7 @@
                 const readBatch = () => reader.readEntries(async batch => {
                     if (!batch.length) return resolve();
                     for (const en of batch) await readEntry(en, prefix + entry.name + '/', out);
-                    readBatch(); // Chrome отдаёт максимум 100 записей за раз
+                    readBatch();
                 }, reject);
                 readBatch();
             } else resolve();
@@ -431,7 +598,7 @@
         return intake(list);
     }
 
-    /* ---------- ЧИПЫ (набранные фото) ---------- */
+    /* ---------- ЧИПЫ ---------- */
     function renderChips() {
         const box = $g('imgChips');
         if (!box) return;
@@ -520,6 +687,7 @@
             cat: cat,
             tags: tags,
             address: $g('gAddr') ? $g('gAddr').value.trim() : '',
+            reviewId: linkedReviewId != null ? linkedReviewId : null,
             folder: slug,
             images: images.slice()
         };
@@ -532,7 +700,6 @@
             gdata.projects.unshift(Object.assign({ id: projectId }, obj));
         }
 
-        // файлы держим для записи на диск / пакета и после сохранения
         if (picked.size) {
             const root = cfg().physRoot;
             zipStash = {
@@ -544,7 +711,6 @@
         let mapSynced = false, mapWarn = '';
         const cb = $g('gMapLink');
         if (cb && cb.checked) {
-            // координат нет — пробуем добрать их геокодером по адресу объекта
             if (!$g('gMapLat').value.trim() || !$g('gMapLng').value.trim()) await autoGeocodeMarker();
             const lat = parseFloat($g('gMapLat').value);
             const lng = parseFloat($g('gMapLng').value);
@@ -552,6 +718,8 @@
                 upsertMarkerFromProject(section, projectId, obj, lat, lng);
                 mapSynced = true; mapDirty = true;
                 renderMap();
+                if (typeof renderReviews === 'function') renderReviews();
+                if (typeof populateReviewSelect === 'function') populateReviewSelect();
             } else {
                 mapWarn = '\n\n⚠️ Маркер НЕ создан: нет координат. Вставь их из 2ГИС в поле адреса или нажми «📍 Найти», затем сохрани объект ещё раз.';
             }
@@ -570,7 +738,8 @@
         renderAudit();
         rebuildAllPickers();
         alert('Объект сохранён.\n\n' + report +
-            (mapSynced ? '\n\n📍 Маркер карты создан/обновлён автоматически.' : '') + mapWarn);
+            (mapSynced ? '\n\n📍 Маркер карты создан/обновлён автоматически.' : '') +
+            (obj.reviewId != null ? '\n⭐ Привязан отзыв #' + obj.reviewId + '.' : '') + mapWarn);
     }
 
     function startEdit(id) {
@@ -586,11 +755,15 @@
         if ($g('gAddr')) $g('gAddr').value = p.address || deriveAddress(p.title) || '';
         images.forEach(dropPreview);
         images = (p.images || []).slice();
-        folderTouched = true; // у существующего объекта папку не переименовываем автоматически
+        folderTouched = true;
         $g('gFolder').value = p.folder || folderOf((p.images || [])[0] || '') || slugify(p.title) || ('object-' + p.id);
         renderChips(); updateHints();
 
         const marker = (typeof mapData !== 'undefined' ? mapData : []).find(m => m.gallery && m.gallery.section === section && m.gallery.project === id);
+        linkedReviewId = p.reviewId != null ? p.reviewId : (marker && marker.reviewId != null ? marker.reviewId : null);
+        if ($g('gRevSearch')) $g('gRevSearch').value = '';
+        refreshReviewUI();
+
         const cb = $g('gMapLink');
         if (cb) {
             cb.checked = !!marker;
@@ -613,8 +786,11 @@
         folderTouched = false;
         addrTouched = false;
         mapTouched.clear();
+        linkedReviewId = null;
         if ($g('gFolder')) $g('gFolder').value = '';
         if ($g('gAddr')) $g('gAddr').value = '';
+        if ($g('gRevSearch')) $g('gRevSearch').value = '';
+        refreshReviewUI();
         renderChips(); updateHints();
         const cb = $g('gMapLink');
         if (cb) { cb.checked = mapDefaultOn(); toggleGalleryMapFields(cb.checked); }
@@ -673,7 +849,7 @@
         ev.target.value = '';
     }
 
-    /* ---------- БЛОК «МАРКЕР ИЗ ПРОЕКТА» (карта) ---------- */
+    /* ---------- БЛОК «МАРКЕР ИЗ ПРОЕКТА» ---------- */
     function toggleGalleryMapFields(show) {
         const f = $g('gMapLinkFields');
         if (f) f.classList.toggle('hidden', !show);
@@ -685,7 +861,6 @@
         const st = $g('gMapGeoStatus'); if (st) { st.textContent = ''; st.className = 'geo-status'; }
     }
 
-    // из маркера берём только то, чего у объекта нет: координаты и тип
     function fillGalleryMapFromMarker(m, p) {
         if (!m) return;
         $g('gMapType').value = m.type || '';
@@ -694,8 +869,6 @@
         syncMapFromProject(p, m);
     }
 
-    // заголовок/описание/адрес маркера всегда стягиваются с объекта,
-    // кроме полей, которые пользователь переписал вручную
     function syncMapFromProject(p, marker) {
         const cb = $g('gMapLink');
         if (cb && !cb.checked) return;
@@ -750,18 +923,22 @@
         const desc = $g('gMapDesc').value.trim() || projectObj.desc || '';
         const addr = $g('gMapAddr').value.trim();
         const gallery = { section: galSection, project: projectId };
+        const revId = projectObj.reviewId != null ? projectObj.reviewId : null;
         let marker = mapData.find(m => m.gallery && m.gallery.section === galSection && m.gallery.project === projectId);
         if (marker) {
             marker.title = title; marker.desc = desc; marker.type = type;
             marker.coords = [lat, lng]; marker.gallery = gallery; marker.address = addr;
         } else {
-            marker = { id: nextMapId(), type: type, coords: [lat, lng], title: title, desc: desc, reviewId: null, gallery: gallery, address: addr };
+            marker = { id: nextMapId(), type: type, coords: [lat, lng], title: title, desc: desc, reviewId: revId, gallery: gallery, address: addr };
             mapData.push(marker);
         }
+        // отзыв наследуется от объекта; связь review.mapId держит функция admin.html
+        if (typeof syncMarkerReview === 'function') syncMarkerReview(marker, revId);
+        else marker.reviewId = revId;
         return marker;
     }
 
-    /* ---------- ZIP БЕЗ БИБЛИОТЕК (метод store) ---------- */
+    /* ---------- ZIP БЕЗ БИБЛИОТЕК (store) ---------- */
     const CRC_TABLE = (function () {
         const t = new Uint32Array(256);
         for (let n = 0; n < 256; n++) {
@@ -797,8 +974,8 @@
             const lv = new DataView(lh.buffer);
             lv.setUint32(0, 0x04034b50, true);
             lv.setUint16(4, 20, true);
-            lv.setUint16(6, 0x0800, true);   // имена в UTF-8
-            lv.setUint16(8, 0, true);        // store
+            lv.setUint16(6, 0x0800, true);
+            lv.setUint16(8, 0, true);
             lv.setUint16(10, dt.time, true);
             lv.setUint16(12, dt.date, true);
             lv.setUint32(14, crc, true);
@@ -855,7 +1032,7 @@
         try {
             const blob = await buildZip(entries);
             download(blob, sec + '-gallery-' + slug + '.zip');
-            alert('ZIP с фото готов: ' + entries.length + ' шт.\n\nРаспакуй в КОРЕНЬ репозитория.\nJSON галереи и карта сохраняются отдельно — кнопкой «Сохранить» или «📦 Скачать пакет».');
+            alert('ZIP с фото готов: ' + entries.length + ' шт.\n\nРаспакуй в КОРЕНЬ репозитория.\nJSON галереи и карта сохраняются кнопкой «Сохранить» или «📦 Скачать пакет».');
         } catch (err) {
             alert('Не удалось собрать ZIP: ' + err.message);
         } finally {
@@ -863,7 +1040,7 @@
         }
     }
 
-    /* ---------- МИГРАЦИЯ СТАРЫХ ПУТЕЙ В ПАПК ОБЪЕКТОВ ---------- */
+    /* ---------- МИГРАЦИЯ СТАРЫХ ПУТЕЙ ---------- */
     function uniqueSlug(base, used) {
         let s = base || 'object';
         let i = 2;
@@ -874,9 +1051,9 @@
     function buildMigrationPlan() {
         const c = cfg();
         const used = new Set();
-        const srcMap = new Map();   // старый путь -> новый (общие фото переносим один раз)
-        const items = [];           // {src, dst}
-        const changes = [];         // отчёт по проектам
+        const srcMap = new Map();
+        const items = [];
+        const changes = [];
         const shared = [];
 
         gdata.projects.forEach(p => {
@@ -894,7 +1071,7 @@
             if (!legacy.length) { p.folder = slug; return; }
 
             const known = legacy.map(s => srcMap.get(normSrc(s))).filter(Boolean);
-            if (known.length === legacy.length) slug = folderOf(known[0]);   // те же фото, что у другого проекта
+            if (known.length === legacy.length) slug = folderOf(known[0]);
             else slug = uniqueSlug(slug, used);
             used.add(slug);
 
@@ -977,10 +1154,7 @@
         alert(name + ' скачан.\n\nПоложи его в КОРЕНЬ репозитория (рядом с admin.html) и запусти.\nСкрипт создаёт папки объектов и переносит фото; существующие файлы не перезаписывает.');
     }
 
-    /* ---------- ВЫБОР ПРОЕКТА ГАЛЕРЕИ В ФОРМАХ «КАРТА» и «ОТЗЫВЫ» ----------
-       Поля «Галерея: project» превращаются в <select> со списком реальных
-       проектов из data/gallery-<раздел>.json (id + название + кол-во фото).
-       id сохраняются те же, поэтому код admin.html (.value / parseInt) не меняется. */
+    /* ---------- ВЫБОР ПРОЕКТА ГАЛЕРЕИ В ФОРМАХ «КАРТА» и «ОТЗЫВЫ» ---------- */
     const pickerCache = { flooring: null, electrical: null };
     const pickers = [];
     let pickerStylesDone = false;
@@ -1093,7 +1267,7 @@
         if (sec) addGroup('', sec);
         else { addGroup('🔨 Полы', 'flooring'); addGroup('⚡ Электрика', 'electrical'); }
 
-        pk.projSel.value = cur;      // через сеттер: если проекта нет — добавится помеченный пункт
+        pk.projSel.value = cur;
         updatePickerMeta(pk);
     }
 
@@ -1124,8 +1298,6 @@
         const pk = { secSel: secSel, projSel: projEl, meta: meta };
         pickers.push(pk);
 
-        // перехват .value: admin.html присваивает число — если такого проекта нет,
-        // добавляем помеченный пункт, чтобы значение не терялось молча
         Object.defineProperty(projEl, 'value', {
             configurable: true,
             get() { return selValueDesc.get.call(projEl); },
@@ -1147,8 +1319,8 @@
     }
 
     function initProjectPickers() {
-        buildPicker('fMapGalSec', 'fMapGalProj');   // форма отзыва
-        buildPicker('mGalSec', 'mGalProj');         // форма маркера карты
+        buildPicker('fMapGalSec', 'fMapGalProj');
+        buildPicker('mGalSec', 'mGalProj');
         refreshGalleryProjectPickers();
         document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
             if (t.dataset.entity === 'map' || t.dataset.entity === 'reviews') {
@@ -1158,14 +1330,7 @@
         }));
     }
 
-    /* ---------- АВТОСОХРАНЕНИЕ: ПРЯМО НА ДИСК ИЛИ ОДНИМ ПАКЕТОМ ----------
-       Раньше после сохранения объекта нужно было идти на вкладку «Карта» и
-       повторять выгрузку map.json. Теперь сохранение объекта само:
-         • пишет data/gallery-<раздел>.json, data/map.json и фото в папку
-           репозитория (File System Access API, Chrome/Edge), либо
-         • отдаёт ОДИН ZIP-пакет: фото + оба JSON + инструкция.
-       Распаковал пакет в корень репо (или ничего не делал при прямой записи)
-       -> коммит. Повторять работу на вкладке «Карта» больше не нужно. */
+    /* ---------- АВТОСОХРАНЕНИЕ: НА ДИСК ИЛИ ПАКЕТОМ ---------- */
     const IDB_NAME = 'rr-admin', IDB_STORE = 'handles', IDB_KEY = 'repoRoot';
 
     function idbOpen() {
@@ -1277,7 +1442,6 @@
         updateStoreStatus();
     }
 
-    // возвращает текст-отчёт о том, куда всё легло
     async function persistObject(mapSynced) {
         const photos = picked.size;
         const needMap = mapSynced || mapDirty;
@@ -1362,6 +1526,7 @@
         if (form) form.addEventListener('submit', onSubmit);
 
         injectAddressField();
+        injectReviewBlock();
         killAutofill();
 
         const t = $g('gTitle');
@@ -1384,11 +1549,16 @@
         initProjectPickers();
         injectStoreBlock();
         restoreRepoRoot();
+        loadReviewsCache();
         const cbInit = $g('gMapLink');
         if (cbInit && !editingId) { cbInit.checked = mapDefaultOn(); toggleGalleryMapFields(cbInit.checked); }
+
+        // карту улучшаем после inline-скрипта admin.html, чтобы перекрыть populateReviewSelect
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upgradeMapReviewPicker);
+        else upgradeMapReviewPicker();
     }
 
-    /* ---------- ЭКСПОРТ В GLOBAL (их зовёт admin.html) ---------- */
+    /* ---------- ЭКСПОРТ В GLOBAL ---------- */
     window.loadGallery = loadGallery;
     window.renderGallery = renderList;
     window.startGalleryEdit = startEdit;
@@ -1413,6 +1583,7 @@
     window.refreshGalleryProjectPickers = refreshGalleryProjectPickers;
     window.downloadGalleryPackage = downloadGalleryPackage;
     window.pickRepoRoot = pickRepoRoot;
+    window.refreshReviewPickers = refreshReviewUI;
 
     init();
 })();
