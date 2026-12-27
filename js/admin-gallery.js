@@ -205,10 +205,7 @@
         } catch (e) { return null; }
     }
 
-    /* ---------- ПОЛНОЕ СОСТОЯНИЕ ГАЛЕРЕИ И КАРТЫ ----------
-       Переживает перезагрузку страницы (Live Server при создании каталога):
-       gdata и mapData восстанавливаются, помечаются как «грязные» и
-       записываются на диск при следующем сохранении. */
+    /* ---------- ПОЛНОЕ СОСТОЯНИЕ ГАЛЕРЕИ И КАРТЫ ---------- */
     const GSTATE_KEY = 'rr-gallery-state';
     const MSTATE_KEY = 'rr-map-state';
 
@@ -1093,13 +1090,6 @@
     /* ---------- ПРИЁМ ФОТО ---------- */
     const isImage = f => (f.type && f.type.indexOf('image/') === 0) || IMG_EXT.test(f.name || '');
 
-    /**
-     * Если папка ещё не создана, но форма заполнена и есть доступ к диску —
-     * создаём папку автоматически. Нужно для случая, когда Live Server ребутнул
-     * страницу после создания папки (folderHandle в памяти обнулился), а draft
-     * восстановился. Иначе пользователь не сможет ни кинуть фото, ни нажать
-     * «Создать папку» повторно (кнопка неактивна, т.к. форма уже заполнена).
-     */
     async function ensureFolderIfNeeded() {
         if (folderHandle && folderSlug === currentSlug()) return true;
         if (!directWrite || !repoRoot) return false;
@@ -1112,7 +1102,6 @@
         const slug = currentSlug();
         if (!folderHandle && folderSlug !== slug) {
             if (directWrite && repoRoot) {
-                // пробуем создать папку автоматически (возможно, форма восстановлена из draft после ребута)
                 const ok = await ensureFolderIfNeeded();
                 if (!ok) {
                     alert('Сначала создай папку объекта кнопкой «📁 Создать папку».');
@@ -1137,9 +1126,6 @@
             writes.push({ path: p, rel: rel, file: file });
         });
 
-        // КРИТИЧНО: сохранить draft ДО записи на диск — Live Server ребутнет
-        // страницу, как только writeIntoFolder запишет первый файл,
-        // а scheduleDraft с дебаунсом 250 мс не успеет сработать.
         if (writes.length) {
             saveDraft();
             saveGalleryState();
@@ -2390,7 +2376,7 @@
     }
 
     /* ---------- ВОССТАНОВЛЕНИЕ ЧЕРНОВИКА ФОРМЫ ---------- */
-    function restoreDraftIfNeeded() {
+    async function restoreDraftIfNeeded() {
         const draft = loadDraft();
         if (!draft) return;
         if (draft.section && draft.section !== section) {
@@ -2420,27 +2406,19 @@
         updatePhotoZoneEnabled();
         refreshReviewUI();
 
-        // ВАЖНО: если это новый объект и в черновике есть папка — пробуем
-        // подхватить её на диске (она могла остаться после ребута Live Server).
-        // Без этого дропзона будет заблокирована, и пользователь не сможет
-        // кинуть фото повторно.
         const slug = f.folder || '';
         if (!draft.editingId && slug && directWrite && repoRoot) {
-            ensureFolderHandle(slug).then(ok => {
-                if (ok) {
-                    updatePhotoZoneEnabled();
-                    updateFolderCreateButton();
-                }
-            });
+            await ensureFolderHandle(slug);
+            updatePhotoZoneEnabled();
+            updateFolderCreateButton();
         }
     }
 
     /* ---------- ИНИЦИАЛИЗАЦИЯ ---------- */
-    function init() {
+    async function init() {
         const dz = $g('dropzone'), fp = $g('filePick'), fol = $g('folderPick');
         if (dz) {
             dz.addEventListener('click', async () => {
-                // если папка нужна но handle потерян после ребута — создаём автоматически
                 if (!folderHandle && directWrite && repoRoot) {
                     const ok = await ensureFolderIfNeeded();
                     if (!ok) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); return; }
@@ -2514,15 +2492,15 @@
         updateHints();
         initProjectPickers();
         injectStoreBlock();
-        restoreRepoRoot();
-        loadReviewsCache();
+        await restoreRepoRoot();
+        await loadReviewsCache();
         const cbInit = $g('gMapLink');
         if (cbInit && !editingId) { cbInit.checked = mapDefaultOn(); toggleGalleryMapFields(cbInit.checked); }
 
         updateFolderCreateButton();
         updatePhotoZoneEnabled();
 
-        const afterInline = () => {
+        const afterInline = async () => {
             upgradeMapReviewPicker();
             hookMapDeletions();
             hookMapLoad();
@@ -2530,10 +2508,9 @@
             renderList(); renderAudit();
             decorateReviewsList();
             refreshUsage();
-            loadGallery().then(() => {
-                restoreDraftIfNeeded();
-                setTimeout(mergeSavedMapState, 700);
-            });
+            await loadGallery();
+            await restoreDraftIfNeeded();
+            setTimeout(mergeSavedMapState, 700);
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterInline);
         else afterInline();

@@ -19,6 +19,82 @@
   ],
   "projects": [
     {
+      "id": 20,
+      "title": "Обновление пола в квартире",
+      "desc": "Протяжка анкерами старого пола, укладка фанеры, укладка ламинита, установка пластиковых плинтусов",
+      "cat": "laminate",
+      "tags": [
+        "Анкера",
+        "Протяжка пола",
+        "Ламинат",
+        "Фанера"
+      ],
+      "area": 26,
+      "address": "Екатеринбург, улица Селькоровская 100/2",
+      "reviewId": 65,
+      "folder": "obnovlenie-pola-v-kvartire",
+      "images": [
+        "gallery/obnovlenie-pola-v-kvartire/20190618_111455.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190618_111503.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190618_111505.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190618_111509.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190618_111515.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190619_163952.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190619_163958.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190619_164504.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190619_164510.jpg",
+        "gallery/obnovlenie-pola-v-kvartire/20190619_164516.jpg"
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Пол \"под ключ\" в одной комнате",
+      "desc": "Устройство чернового пола по лагам, укладка фанеры, укладка ламината",
+      "cat": "laminate",
+      "tags": [
+        "Ламинат",
+        "Фанера",
+        "Лаги"
+      ],
+      "area": 14,
+      "address": "Екатеринбург, улица Старых Большевиков, 82/2",
+      "reviewId": 67,
+      "folder": "pol-pod-klyuch-v-odnoy-komnate",
+      "images": [
+        "gallery/pol-pod-klyuch-v-odnoy-komnate/20190514_104530.jpg",
+        "gallery/pol-pod-klyuch-v-odnoy-komnate/20190514_104538.jpg",
+        "gallery/pol-pod-klyuch-v-odnoy-komnate/20190514_140950.jpg",
+        "gallery/pol-pod-klyuch-v-odnoy-komnate/20190514_140959.jpg"
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Усиление пола фанерой и укладка ламината",
+      "desc": "В квартире был полностью протянут анкерами старый дощатый пол, уложена фанера, настил ламината и монтаж пластиковый плинтусов.",
+      "cat": "laminate",
+      "tags": [
+        "Ламинат",
+        "Фанера",
+        "Плинтус"
+      ],
+      "area": 27,
+      "address": "Екатеринбург, Луначарского 17",
+      "reviewId": 72,
+      "folder": "usilenie-pola-faneroy-i-ukladka-laminata",
+      "images": [
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190502_103246.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190502_103249.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190502_103256.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190503_142604.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190503_142612.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190503_142616.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190503_142620.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190503_142625.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190503_142631.jpg",
+        "gallery/usilenie-pola-faneroy-i-ukladka-laminata/20190503_142637.jpg"
+      ]
+    },
+    {
       "id": 17,
       "title": "Укладка ламината без швов по все квартире",
       "desc": "Укладка ламината без швов по все квартире. Ламинат 12 мм 33 класс.",
