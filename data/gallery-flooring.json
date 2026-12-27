@@ -15,6 +15,28 @@
   ],
   "projects": [
     {
+      "id": 14,
+      "title": "Маленькая комната в квартире",
+      "desc": "Демонтажные работы, устройство чернового пола по лагам, тепло-шумоизоляция, укладка фанеры, укладка ламината",
+      "cat": "complex",
+      "tags": [
+        "Демонтаж",
+        "Черновой пол",
+        "Ламинат"
+      ],
+      "area": 12,
+      "address": "Екатеринбург, улица Софьи Перовской, 101",
+      "reviewId": 70,
+      "folder": "malenkaya-komnata-v-kvartire",
+      "images": [
+        "gallery/malenkaya-komnata-v-kvartire/20181217_145723.jpg",
+        "gallery/malenkaya-komnata-v-kvartire/20181217_154326.jpg",
+        "gallery/malenkaya-komnata-v-kvartire/20181217_155652.jpg",
+        "gallery/malenkaya-komnata-v-kvartire/20181218_103308.jpg",
+        "gallery/malenkaya-komnata-v-kvartire/20181218_142337.jpg"
+      ]
+    },
+    {
       "id": 13,
       "title": "Квартира",
       "desc": "По все квартире укладка фанеры 12мм, протяжка. Укладка ламината.",

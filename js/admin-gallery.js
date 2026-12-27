@@ -268,6 +268,7 @@
             mapDirty = true;
             if (typeof renderMap === 'function') renderMap();
             if (typeof populateReviewSelect === 'function') populateReviewSelect();
+            refreshGalleryForMap();
             const n = $g('mapNotice');
             if (n) {
                 n.classList.remove('hidden');
@@ -2233,6 +2234,51 @@
         window.delMapMarker = wrapped;
     }
 
+    /* ---------- СИНХРОНИЗАЦИЯ СПИСКА ГАЛЕРЕИ С ЗАГРУЗКОЙ КАРТЫ ----------
+       data/map.json грузится inline-скриптом admin.html параллельно с
+       галереей. Список объектов раньше рисовался до приезда mapData —
+       бейджи показывали «нет маркера», а аудит кричал об отсутствии
+       маркеров. После записи файлов на диск Live Server перезагружает
+       страницу, и гонка повторялась («маркеры слетают при сохранении»).
+       Поэтому: (а) оборачиваем window.loadMap — после каждой загрузки
+       карты обновляем список/аудит/пикеры; (б) дожидаемся самую первую
+       загрузку mapData и обновляем бейджи. */
+    function refreshGalleryForMap() {
+        renderList();
+        renderAudit();
+        rebuildAllPickers();
+        refreshUsage();
+    }
+
+    function hookMapLoad() {
+        const orig = window.loadMap;
+        if (typeof orig === 'function' && !orig.__rrHooked) {
+            const wrapped = function () {
+                const r = orig.apply(this, arguments);
+                if (r && typeof r.then === 'function') r.then(refreshGalleryForMap, refreshGalleryForMap);
+                else refreshGalleryForMap();
+                return r;
+            };
+            wrapped.__rrHooked = true;
+            window.loadMap = wrapped;
+        }
+        // первый loadMap() стартует ещё до того, как модуль может его
+        // перехватить — ждём появления mapData и обновляем бейджи
+        const started = Date.now();
+        let done = false;
+        const tick = () => {
+            if (done) return;
+            if (typeof mapData !== 'undefined' && mapData.length) {
+                done = true;
+                refreshGalleryForMap();
+                return;
+            }
+            if (Date.now() - started > 20000) { done = true; return; }
+            setTimeout(tick, 250);
+        };
+        setTimeout(tick, 200);
+    }
+
     function injectFolderStatus() {
         if ($g('folderStatus')) return;
         const folderGroup = $g('gFolder');
@@ -2441,6 +2487,7 @@
         const afterInline = () => {
             upgradeMapReviewPicker();
             hookMapDeletions();
+            hookMapLoad();
             rebuildUsageIndex();
             renderList(); renderAudit();
             decorateReviewsList();
