@@ -11,9 +11,84 @@
     {
       "key": "complex",
       "label": "Комплекс"
+    },
+    {
+      "key": "chernovoy-pol",
+      "label": "Черновой пол"
     }
   ],
   "projects": [
+    {
+      "id": 17,
+      "title": "Укладка ламината без швов по все квартире",
+      "desc": "Укладка ламината без швов по все квартире. Ламинат 12 мм 33 класс.",
+      "cat": "laminate",
+      "tags": [
+        "Ламинат",
+        "Без швов"
+      ],
+      "area": 60,
+      "address": "Екатеринбург, Самолетная 23",
+      "reviewId": 81,
+      "folder": "ukladka-laminata-bez-shvov-po-vse-kvartire",
+      "images": [
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190221_102552.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190221_102558.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190221_102606.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190221_102619.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190225_132905.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190225_132911.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190225_132923.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190225_132930.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190225_132939.jpg",
+        "gallery/ukladka-laminata-bez-shvov-po-vse-kvartire/20190225_132957.jpg"
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Квартира",
+      "desc": "Демонтажные работы по всей квартире, устройство чернового полы по лагам, звукоизоляция, укладка фанеры",
+      "cat": "laminate",
+      "tags": [
+        "Демонтаж",
+        "Лаги",
+        "Шумоизоляция",
+        "Фанера"
+      ],
+      "area": 44,
+      "address": "Екатеринбург, Блюхера 65",
+      "reviewId": 68,
+      "folder": "kvartira",
+      "images": [
+        "gallery/kvartira/20190125_145502.jpg",
+        "gallery/kvartira/20190130_141628.jpg",
+        "gallery/kvartira/20190130_141634.jpg",
+        "gallery/kvartira/20190130_141638.jpg",
+        "gallery/kvartira/20190130_141642.jpg",
+        "gallery/kvartira/20190130_141648.jpg"
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Комната в двухкомнатной квартире",
+      "desc": "Демонтажные работы, устройство чернового пола по лагам, тепло-шумоизоляция, укладка фанеры, укладка ламината",
+      "cat": "laminate",
+      "tags": [
+        "Ламинат",
+        "Демонтаж",
+        "Фанера"
+      ],
+      "area": 12,
+      "address": "Екатеринбург,  Викулова 37",
+      "reviewId": 73,
+      "folder": "komnata-v-dvukhkomnatnoy-kvartire",
+      "images": [
+        "gallery/komnata-v-dvukhkomnatnoy-kvartire/20190121_134728.jpg",
+        "gallery/komnata-v-dvukhkomnatnoy-kvartire/20190121_145336.jpg",
+        "gallery/komnata-v-dvukhkomnatnoy-kvartire/20190121_151115.jpg",
+        "gallery/komnata-v-dvukhkomnatnoy-kvartire/20190122_114046.jpg"
+      ]
+    },
     {
       "id": 14,
       "title": "Маленькая комната в квартире",
