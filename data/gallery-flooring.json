@@ -19,6 +19,35 @@
   ],
   "projects": [
     {
+      "id": 21,
+      "title": "Полная переборка пола в квартире",
+      "desc": "В квартире полностью демонтирован старый пол, установлены лаги, выполнена шумоизоляция минеральной ватой, уложена фанера.",
+      "cat": "laminate",
+      "tags": [
+        "Демонтаж",
+        "Шумоизоляция",
+        "Лаги",
+        "Фанера"
+      ],
+      "area": 30,
+      "address": "Екатеринбург, улица Гурзуфская 17",
+      "reviewId": 64,
+      "folder": "polnaya-pereborka-pola-v-kvartire",
+      "images": [
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190701_104547.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190701_104556.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190701_104603.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190703_160748_001.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190703_160800.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190703_162300.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190705_114040.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190705_165353.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190705_165403.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190705_165411.jpg",
+        "gallery/polnaya-pereborka-pola-v-kvartire/20190705_165417.jpg"
+      ]
+    },
+    {
       "id": 20,
       "title": "Обновление пола в квартире",
       "desc": "Протяжка анкерами старого пола, укладка фанеры, укладка ламинита, установка пластиковых плинтусов",
