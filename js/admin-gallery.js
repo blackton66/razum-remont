@@ -837,7 +837,7 @@
 
     function deriveAddress(title) {
         let t = String(title || '').replace(/\s+/g, ' ').replace(/[>»]+\s*$/, '').trim();
-        t = t.replace(/\d+([.,]\d+)?\s*м²/gi, '');
+        t = t.replace(/\d+(?:[.,]\d+)?\s*м²/gi, '');
         t = t.replace(/\b(ул|пр|пер|мкр|пос)\.\s*/gi, '$1 ');
         t = t.replace(/\s+\./g, '.').replace(/\.\s*/g, '.').replace(/\s+,/g, ',').trim();
         const parts = t.split(/[.;]/).map(s => s.trim()).filter(Boolean);
@@ -851,7 +851,7 @@
         if (cut > 0) base = base.slice(cut);
         base = base.replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').trim();
         if (isStreet) {
-            base = base.replace(new RegExp('^' + STREET_KIND + '\\s+(.+?)\\s+(\\d+\\s*[а-яa-z]?(?:\\s*к\\d+)?(?:\\/\\d+)?)$', 'i'),
+            base = base.replace(new RegExp('^' + STREET_KIND + '\\s+(.+?)\\s+(\\d+\\s*[а-яa-z]?\\s*(?:\\s*к\\d+)?(?:\\/\\d+)?)$', 'i'),
                 (m, name, house) => 'улица ' + name.replace(/[,\s]+$/, '') + ', ' + house.replace(/\s+/g, ' '));
             base = base.replace(/^ул\.?\s+/i, 'улица ').replace(/^Улица\s+/, 'улица ');
             const city = detectCity(t);
@@ -956,8 +956,12 @@
 
     /* ---------- ЗАГРУЗКА / СПИСОК ---------- */
     async function loadGallery() {
-        section = $g('sectionSel').value;
-        cancelEdit();
+        const nextSection = $g('sectionSel').value;
+        // черновик другого раздела не должен всплывать после смены раздела
+        const d0 = loadDraft();
+        if (d0 && d0.section && d0.section !== nextSection) clearDraft();
+        section = nextSection;
+        cancelEdit({ skipDraftClear: true });
         migrationPlan = null;
         zipStash = null;
         folderHandle = null; folderSlug = null;
@@ -1027,6 +1031,24 @@
         }
     }
 
+    function renderAudit() {
+        const n = $g('sectionNotice');
+        if (!n) return;
+        const legacy = gdata.projects.filter(p => (p.images || []).some(x => !isModern(x)));
+        const noPin = gdata.projects.filter(p => !markerFor(section, p.id));
+        const noArea = gdata.projects.filter(p => parseArea(p.area != null ? p.area : deriveArea(p.title)) == null);
+        const seen = {}, dup = [];
+        gdata.projects.forEach(p => { seen[p.id] = (seen[p.id] || 0) + 1; });
+        Object.keys(seen).forEach(k => { if (seen[k] > 1) dup.push(k); });
+        const msgs = [];
+        if (noPin.length) msgs.push('📍 Без маркера на карте: ' + noPin.length + ' объект(ов). Нажми «📍 Маркеры для всех объектов» ниже.');
+        if (noArea.length) msgs.push('📐 Без площади: ' + noArea.length + ' объект(ов). Открой объект и впиши метраж — на сайте он показывается единым бейджем.');
+        if (legacy.length) msgs.push('⚠️ Старая раскладка у ' + legacy.length + ' проект(ов): фото в images/ или в gallery/ без папки объекта.');
+        if (dup.length) msgs.push('⚠️ Дубли id: ' + dup.join(', ') + '. ID должен быть уникальным — карта ссылается на id проекта.');
+        if (msgs.length) { n.classList.remove('hidden'); n.innerHTML = msgs.map(esc).join('<br>'); }
+        else n.classList.add('hidden');
+    }
+
     function renderList() {
         const list = $g('projectsList');
         $g('galCount').textContent = gdata.projects.length;
@@ -1068,24 +1090,6 @@
                 '</div>';
             list.appendChild(div);
         });
-    }
-
-    function renderAudit() {
-        const n = $g('sectionNotice');
-        if (!n) return;
-        const legacy = gdata.projects.filter(p => (p.images || []).some(x => !isModern(x)));
-        const noPin = gdata.projects.filter(p => !markerFor(section, p.id));
-        const noArea = gdata.projects.filter(p => parseArea(p.area != null ? p.area : deriveArea(p.title)) == null);
-        const seen = {}, dup = [];
-        gdata.projects.forEach(p => { seen[p.id] = (seen[p.id] || 0) + 1; });
-        Object.keys(seen).forEach(k => { if (seen[k] > 1) dup.push(k); });
-        const msgs = [];
-        if (noPin.length) msgs.push('📍 Без маркера на карте: ' + noPin.length + ' объект(ов). Нажми «📍 Маркеры для всех объектов» ниже.');
-        if (noArea.length) msgs.push('📐 Без площади: ' + noArea.length + ' объект(ов). Открой объект и впиши метраж — на сайте он показывается единым бейджем.');
-        if (legacy.length) msgs.push('⚠️ Старая раскладка у ' + legacy.length + ' проект(ов): фото в images/ или в gallery/ без папки объекта.');
-        if (dup.length) msgs.push('⚠️ Дубли id: ' + dup.join(', ') + '. ID должен быть уникальным — карта ссылается на id проекта.');
-        if (msgs.length) { n.classList.remove('hidden'); n.innerHTML = msgs.map(esc).join('<br>'); }
-        else n.classList.add('hidden');
     }
 
     /* ---------- ПРИЁМ ФОТО ---------- */
@@ -1138,45 +1142,32 @@
     function intakeFolderInput(files) {
         const arr = Array.prototype.slice.call(files);
         if (!arr.length) return Promise.resolve(0);
-        const first = arr[0].webkitRelativePath || '';
-        const rootName = first.split('/')[0];
-        if (!folderTouched && rootName && !$g('gTitle').value.trim()) {
-            $g('gFolder').value = slugify(rootName);
-        }
-        return intake(arr.map(f => {
-            const rp = (f.webkitRelativePath || f.name).replace(/\\/g, '/');
-            const parts = rp.split('/');
+        const list = arr.map(f => {
+            const rel = f.webkitRelativePath || f.name;
+            const parts = String(rel).split('/');
             return { file: f, rel: parts.length > 1 ? parts.slice(1).join('/') : f.name };
-        }));
+        });
+        return intake(list);
     }
 
-    function readEntry(entry, prefix, out) {
-        return new Promise((resolve, reject) => {
-            if (entry.isFile) {
-                entry.file(f => { out.push({ file: f, rel: prefix + f.name }); resolve(); }, reject);
-            } else if (entry.isDirectory) {
-                const reader = entry.createReader();
-                const readBatch = () => reader.readEntries(async batch => {
-                    if (!batch.length) return resolve();
-                    for (const en of batch) await readEntry(en, prefix + entry.name + '/', out);
-                    readBatch();
-                }, reject);
-                readBatch();
-            } else resolve();
-        });
+    async function readEntry(entry, prefix, out) {
+        if (entry.isFile) {
+            const file = await new Promise((res, rej) => entry.file(res, rej));
+            out.push({ file: file, rel: prefix + file.name });
+        } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            let batch;
+            do {
+                batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+                for (const child of batch) await readEntry(child, prefix + entry.name + '/', out);
+            } while (batch && batch.length);
+        }
     }
 
     async function intakeDataTransfer(dt) {
-        const entries = [];
-        if (dt.items && dt.items.length) {
-            for (const it of Array.prototype.slice.call(dt.items)) {
-                if (it.kind === 'file' && typeof it.webkitGetAsEntry === 'function') {
-                    const en = it.webkitGetAsEntry();
-                    if (en) entries.push(en);
-                }
-            }
-        }
-        if (!entries.length) return intakePlain(dt.files || []);
+        const items = Array.from(dt.items || []);
+        const entries = items.map(i => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+        if (!entries.length) return intakePlain(dt.files);
         const out = [];
         for (const en of entries) await readEntry(en, '', out);
         let list = out;
@@ -1272,7 +1263,6 @@
         if (!images.length) { alert('Добавь хотя бы одно фото: файлы или целую папку объекта.'); return; }
         const saveBtn = $g('galSaveBtn');
         if (saveBtn) { if (saveBtn.disabled) return; saveBtn.disabled = true; }
-
         const keys = ownerKeysGallery();
         if (linkedReviewId != null && usedByOther(linkedReviewId, keys)) {
             alert('Отзыв #' + linkedReviewId + ' уже используется: ' + usageTextOther(linkedReviewId, keys) +
@@ -1280,7 +1270,6 @@
             if (saveBtn) saveBtn.disabled = false;
             return;
         }
-
         const slug = currentSlug();
         const busy = gdata.projects.find(p => p.id !== editingId && (p.folder || folderOf((p.images || [])[0] || '')) === slug);
         if (busy && !confirm('Папка «' + slug + '» уже занята проектом #' + busy.id + ' «' + busy.title + '». Всё равно сохранить?')) { if (saveBtn) saveBtn.disabled = false; return; }
@@ -1290,7 +1279,6 @@
             if (saveBtn) saveBtn.disabled = false;
             return;
         }
-
         const tags = $g('gTags').value.split(',').map(s => s.trim()).filter(Boolean);
         const obj = {
             title: $g('gTitle').value.trim(),
@@ -1405,7 +1393,8 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function cancelEdit() {
+    function cancelEdit(options) {
+        const skipDraftClear = !!(options && options.skipDraftClear);
         editingId = null;
         const form = $g('projectForm');
         if (form) form.reset();
@@ -1429,7 +1418,7 @@
         clearGalleryMapFields();
         if ($g('galSaveBtn')) $g('galSaveBtn').textContent = 'Добавить проект';
         if ($g('galCancelBtn')) $g('galCancelBtn').classList.add('hidden');
-        clearDraft();
+        if (!skipDraftClear) clearDraft();
         updateFolderCreateButton();
         updatePhotoZoneEnabled();
     }
@@ -1587,86 +1576,6 @@
         if (typeof syncMarkerReview === 'function') syncMarkerReview(marker, revId);
         else marker.reviewId = revId;
         return marker;
-    }
-
-    /* ---------- МАССОВАЯ ПРОСТАНОВКА МАРКЕРОВ ---------- */
-    async function makeMarkersForAll() {
-        if (typeof mapData === 'undefined') { alert('Данные карты не загружены. Открой вкладку «Карта» и повтори.'); return; }
-        const list = gdata.projects.slice();
-        if (!list.length) { alert('В этом разделе нет объектов.'); return; }
-        if (!confirm('Создать/обновить маркеры для ' + list.length + ' объектов раздела «' + cfg().label + '»?\n\nКоординаты берутся из существующего маркера, из координат в адресе или ищутся по адресу (OSM). Объекты без адреса будут пропущены.')) return;
-
-        const btn = $g('rrAllMarkersBtn');
-        const old = btn ? btn.textContent : '';
-        if (btn) { btn.disabled = true; btn.textContent = 'Проставляю…'; }
-        revStyles();
-        const rep = $g('rrMarkersReport');
-        const lines = [];
-        let created = 0, updated = 0, skipped = 0;
-
-        for (const p of list) {
-            const addr = String(p.address || deriveAddress(p.title) || '').trim();
-            const existing = markerFor(section, p.id);
-            let coords = null;
-            if (existing && Array.isArray(existing.coords) && isFinite(existing.coords[0]) && isFinite(existing.coords[1])) {
-                coords = [existing.coords[0], existing.coords[1]];
-            }
-            if (!coords && addr && window.RRGEO && window.RRGEO.parseCoords) {
-                const c = window.RRGEO.parseCoords(addr);
-                if (c) coords = [c.lat, c.lng];
-            }
-            if (!coords && addr && window.RRGEO) {
-                if (rep) rep.innerHTML = 'Ищу координаты: ' + esc(p.title) + '…<br>' + lines.map(esc).join('<br>');
-                try {
-                    const r = await window.RRGEO.search(addr);
-                    if (r.list.length) coords = [r.list[0].lat, r.list[0].lng];
-                } catch (e) { }
-            }
-            if (!coords) {
-                skipped++;
-                lines.push('⚠️ #' + p.id + ' ' + p.title + ' — ' + (addr ? 'адрес не нашёлся: ' + addr : 'нет адреса'));
-                continue;
-            }
-            const type = section === 'electrical' ? 'electric' : 'flooring';
-            const area = fmtArea(p.area != null ? p.area : deriveArea(p.title));
-            const desc = area ? ((p.desc || '') ? p.desc + ' · ' + area : area) : (p.desc || '');
-            if (existing) {
-                existing.title = p.title;
-                existing.desc = desc;
-                existing.type = type;
-                existing.coords = coords;
-                existing.address = addr;
-                if (p.reviewId != null) existing.reviewId = p.reviewId;
-                updated++;
-                lines.push('✏️ #' + p.id + ' → маркер #' + existing.id + ' (' + coords[0].toFixed(5) + ', ' + coords[1].toFixed(5) + ')');
-            } else {
-                const m = {
-                    id: nextMapId(), type: type, coords: coords, title: p.title, desc: desc,
-                    reviewId: p.reviewId != null ? p.reviewId : null,
-                    gallery: { section: section, project: p.id }, address: addr
-                };
-                mapData.push(m);
-                created++;
-                lines.push('✅ #' + p.id + ' → новый маркер #' + m.id + ' (' + coords[0].toFixed(5) + ', ' + coords[1].toFixed(5) + ')');
-            }
-            if (!p.address && addr) p.address = addr;
-            if (p.area == null) { const a = deriveArea(p.title); if (a != null) p.area = a; }
-        }
-
-        mapDirty = true;
-        saveGalleryState();
-        saveMapState();
-        if (typeof renderMap === 'function') renderMap();
-        renderList(); renderAudit(); refreshUsage();
-
-        let saved = '';
-        try { saved = await persistObject(true); }
-        catch (err) { saved = '⚠️ Записать файлы не удалось: ' + (err.message || err) + '\nЖми «📦 Скачать пакет».'; }
-
-        if (rep) rep.innerHTML = lines.map(esc).join('<br>');
-        if (btn) { btn.disabled = false; btn.textContent = old; }
-        alert('Маркеры: создано ' + created + ', обновлено ' + updated + ', пропущено ' + skipped + '.\n\n' + saved +
-            (skipped ? '\n\nПропущенным объектам впиши адрес или координаты из 2ГИС и повтори.' : ''));
     }
 
     /* ---------- ZIP БЕЗ БИБЛИОТЕК (store) ---------- */
@@ -1845,7 +1754,7 @@
     }
 
     const winPath = p => p.replace(/\//g, '\\');
-    const shq = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+    const shq = s => "'" + String(s).replace(/'/g, "'''") + "'";
 
     function downloadMigrationScript(kind) {
         if (!migrationPlan || !migrationPlan.items.length) {
@@ -2340,6 +2249,88 @@
         const notice = $g('sectionNotice');
         if (notice) notice.classList.add('hidden');
     };
+
+    /* ---------- МАССОВАЯ ПРОСТАНОВКА МАРКЕРОВ ---------- */
+    async function makeMarkersForAll() {
+        if (typeof mapData === 'undefined') { alert('Данные карты не загружены. Открой вкладку «Карта» и повтори.'); return; }
+        const list = gdata.projects.slice();
+        if (!list.length) { alert('В этом разделе нет объектов.'); return; }
+        if (!confirm('Создать/обновить маркеры для ' + list.length + ' объектов раздела «' + cfg().label + '»?\n\nКоординаты берутся из существующего маркера, из координат в адресе или ищутся по адресу (OSM). Объекты без адреса будут пропущены.')) return;
+        const btn = $g('rrAllMarkersBtn');
+        const old = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Проставляю…'; }
+        revStyles();
+        const rep = $g('rrMarkersReport');
+        const lines = [];
+        let created = 0, updated = 0, skipped = 0;
+        for (const p of list) {
+            const addr = String(p.address || deriveAddress(p.title) || '').trim();
+            const existing = markerFor(section, p.id);
+            let coords = null;
+            if (existing && Array.isArray(existing.coords) && isFinite(existing.coords[0]) && isFinite(existing.coords[1])) {
+                coords = [existing.coords[0], existing.coords[1]];
+            }
+            if (!coords && addr && window.RRGEO && window.RRGEO.parseCoords) {
+                const c = window.RRGEO.parseCoords(addr);
+                if (c) coords = [c.lat, c.lng];
+            }
+            if (!coords && addr && window.RRGEO) {
+                if (rep) rep.innerHTML = 'Ищу координаты: ' + esc(p.title) + '…<br>' + lines.map(esc).join('<br>');
+                try {
+                    const r = await window.RRGEO.search(addr);
+                    if (r.list.length) coords = [r.list[0].lat, r.list[0].lng];
+                } catch (e) { }
+            }
+            if (!coords) {
+                skipped++;
+                lines.push('⚠️ #' + p.id + ' ' + p.title + ' — ' + (addr ? 'адрес не нашёлся: ' + addr : 'нет адреса'));
+                continue;
+            }
+            const type = section === 'electrical' ? 'electric' : 'flooring';
+            const area = fmtArea(p.area != null ? p.area : deriveArea(p.title));
+            const desc = area ? ((p.desc || '') ? p.desc + ' · ' + area : area) : (p.desc || '');
+            if (existing) {
+                existing.title = p.title;
+                existing.desc = desc;
+                existing.type = type;
+                existing.coords = coords;
+                existing.address = addr;
+                if (p.reviewId != null) existing.reviewId = p.reviewId;
+                updated++;
+                lines.push('✏️ #' + p.id + ' → маркер #' + existing.id + ' (' + coords[0].toFixed(5) + ', ' + coords[1].toFixed(5) + ')');
+            } else {
+                const m = {
+                    id: nextMapId(),
+                    type: type,
+                    coords: coords,
+                    title: p.title,
+                    desc: desc,
+                    reviewId: p.reviewId != null ? p.reviewId : null,
+                    gallery: { section: section, project: p.id },
+                    address: addr
+                };
+                mapData.push(m);
+                created++;
+                lines.push('✅ #' + p.id + ' → новый маркер #' + m.id + ' (' + coords[0].toFixed(5) + ', ' + coords[1].toFixed(5) + ')');
+            }
+            if (!p.address && addr) p.address = addr;
+            if (p.area == null) { const a = deriveArea(p.title); if (a != null) p.area = a; }
+        }
+        mapDirty = true;
+        saveGalleryState();
+        saveMapState();
+        if (typeof renderMap === 'function') renderMap();
+        renderList();
+        renderAudit();
+        refreshUsage();
+        let saved = '';
+        try { saved = await persistObject(true); }
+        catch (err) { saved = '⚠️ Записать файлы не удалось: ' + (err.message || err) + '\nЖми «📦 Скачать пакет».'; }
+        if (rep) rep.innerHTML = lines.map(esc).join('<br>');
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+        alert('Маркеры: создано ' + created + ', обновлено ' + updated + ', пропущено ' + skipped + '.\n\n' + saved +
+            (skipped ? '\n\nПропущенным объектам впиши адрес или координаты из 2ГИС и повтори.' : ''));
+    }
 
     /* ---------- ВОССТАНОВЛЕНИЕ ЧЕРНОВИКА ФОРМЫ ---------- */
     function restoreDraftIfNeeded() {
