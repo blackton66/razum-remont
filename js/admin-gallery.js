@@ -1407,7 +1407,7 @@
     /* ---------- ЭКСПОРТ / ИМПОРТ JSON ---------- */
     async function exportGallery() {
         const payload = JSON.stringify(gdata, null, 2);
-        if (repoRoot && directWrite && await rootPermission(false)) {
+        if (repoRoot && directWrite && await rootPermission(true)) {
             await prepareMapSnapshot();
             await writeRepoFile(cfg().json, payload);
             await writeRepoFile('data/map.json', mapJsonText());
