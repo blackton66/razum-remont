@@ -5,13 +5,19 @@
    ХРАНЕНИЕ ФОТО: <раздел>/gallery/<папка-объекта>/<файл>
    В JSON: путь относительный + "folder", "address", "area", "reviewId".
 
-   ПАПКА ОБЪЕКТА СОЗДАЁТСЯ ЯВНО:
-     • кнопка «📁 Создать папку» под полем folder;
-     • активна только когда заполнены ВСЕ 3 поля: название + адрес + площадь;
-     • пока папки нет — дропзона и кнопки добавления фото заблокированы;
-     • у существующих объектов папка подхватывается автоматически.
+   ЗАЩИТА ОТ ПОТЕРИ ДАННЫХ:
+     • draft формы проекта в localStorage (rr-gallery-draft): сохраняется
+       при каждом изменении поля, восстанавливается после перезагрузки,
+       очищается только после успешного сохранения или отмены;
+     • кэш JSON галереи (rr-gallery-cache-<раздел>): при ошибке fetch
+       показываем последнюю удачную версию, а не пустой список;
+     • папка объекта НЕ удаляется при переименовании slug: отпускаем
+       handle, но диск не трогаем, чтобы Live Server не ребутал страницу.
 
-   Сохранение пишет сразу: JSON галереи, data/map.json и фото —
+   ПАПКА ОБЪЕКТА СОЗДАЁТСЯ ЯВНО: кнопка «📁 Создать папку» активна
+   только при заполненных трёх полях (название + адрес + площадь).
+
+   Сохранение объекта пишет сразу: JSON галереи, data/map.json и фото —
    прямо в папку репозитория (Chrome/Edge) либо одним ZIP-пакетом.
    Маркер создаётся автоматически; есть массовая простановка маркеров.
 
@@ -139,9 +145,72 @@
         return mapData.find(m => m.gallery && m.gallery.section === sec && m.gallery.project === projectId) || null;
     }
 
-    /* ---------- ПАПКА ОБЪЕКТА: ЯВНОЕ СОЗДАНИЕ ----------
-       Дропзона и кнопки приёма фото заблокированы, пока папка не создана.
-       Кнопка «Создать папку» активна только при заполненных трёх полях. */
+    /* ---------- DRAFT ФОРМЫ В LOCALSTORAGE ----------
+       Сохраняем состояние формы при каждом изменении. File objects
+       не сериализуются, поэтому запоминаем только имена/пути.
+       Восстанавливаем после перезагрузки страницы (напр. от Live Server
+       при создании каталога). Draft живёт не дольше 30 минут. */
+    const DRAFT_KEY = 'rr-gallery-draft';
+    const DRAFT_TTL_MS = 30 * 60 * 1000;
+    let draftTimer = null;
+
+    function saveDraft() {
+        try {
+            const draft = {
+                v: 1,
+                section: section,
+                editingId: editingId,
+                at: Date.now(),
+                fields: {
+                    title: ($g('gTitle') || {}).value || '',
+                    desc: ($g('gDesc') || {}).value || '',
+                    cat: ($g('gCat') || {}).value || '',
+                    tags: ($g('gTags') || {}).value || '',
+                    area: ($g('gArea') || {}).value || '',
+                    address: ($g('gAddr') || {}).value || '',
+                    folder: ($g('gFolder') || {}).value || ''
+                },
+                reviewId: linkedReviewId,
+                images: images,   // массив путей, фото придётся выбрать заново
+                folderTouched, addrTouched, areaTouched
+            };
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        } catch (e) { /* quota или приватный режим — молча пропускаем */ }
+    }
+    function clearDraft() {
+        try { localStorage.removeItem(DRAFT_KEY); } catch (e) { }
+    }
+    function loadDraft() {
+        try {
+            const raw = localStorage.getItem(DRAFT_KEY);
+            if (!raw) return null;
+            const d = JSON.parse(raw);
+            if (!d || Date.now() - d.at > DRAFT_TTL_MS) { clearDraft(); return null; }
+            return d;
+        } catch (e) { return null; }
+    }
+    function scheduleDraft() {
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(saveDraft, 250);
+    }
+
+    /* ---------- КЭШ JSON В LOCALSTORAGE ---------- */
+    function cacheKey(sec) { return 'rr-gallery-cache-' + sec; }
+    function writeCache(sec, data) {
+        try { localStorage.setItem(cacheKey(sec), JSON.stringify({ at: Date.now(), data: data })); } catch (e) { }
+    }
+    function readCache(sec) {
+        try {
+            const raw = localStorage.getItem(cacheKey(sec));
+            if (!raw) return null;
+            const obj = JSON.parse(raw);
+            return obj && obj.data ? obj.data : null;
+        } catch (e) { return null; }
+    }
+
+    /* ---------- ПАПКА ОБЪЕКТА НА ДИСКЕ ----------
+       Создаём только по явному действию (кнопка или сохранение).
+       Диск не трогаем при вводе текста — чтобы Live Server не ребутал. */
     async function ensureFolderHandle(slug) {
         const hint = $g('folderStatus');
         const setHint = (text, kind) => {
@@ -169,7 +238,7 @@
             for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
             folderHandle = dir;
             folderSlug = slug;
-            setHint('📁 Папка создана на диске: ' + cfg().physRoot + GAL + slug + '/. Теперь можно кидать фото.', 'ok');
+            setHint('📁 Папка создана: ' + cfg().physRoot + GAL + slug + '/. Теперь можно кидать фото.', 'ok');
             return true;
         } catch (e) {
             folderHandle = null; folderSlug = null;
@@ -180,7 +249,12 @@
 
     async function createFolderNow() {
         const slug = currentSlug();
-        if (!slug) { alert('Сначала введи название объекта.'); return; }
+        if (!formReadyForFolder()) {
+            alert('Сначала заполни название, адрес и площадь объекта.');
+            return;
+        }
+        // сохраняем draft до async-действия, которое может триггернуть перезагрузку Live Server
+        saveDraft();
         const btn = $g('rrCreateFolderBtn');
         if (btn) { btn.disabled = true; btn.textContent = 'Создаю…'; }
         const ok = await ensureFolderHandle(slug);
@@ -228,6 +302,8 @@
         }
     }
 
+    // при переименовании slug отпускаем handle, но диск НЕ трогаем:
+    // иначе Live Server ребутает страницу на каждое удаление каталога
     function syncFolderRename(slug) {
         const hint = $g('folderStatus');
         const setHint = (text, kind) => {
@@ -236,20 +312,7 @@
             hint.style.color = kind === 'ok' ? '#28a745' : kind === 'err' ? '#dc3545' : '';
         };
         if (folderHandle && folderSlug && folderSlug !== slug) {
-            // переименовали slug после того, как папку уже создали — отпускаем handle,
-            // пустая черновая папка убирается; новую создаст кнопка
-            const old = folderSlug;
             folderHandle = null; folderSlug = null;
-            (async () => {
-                try {
-                    if (repoRoot && directWrite && await rootPermission(false)) {
-                        const parts = (cfg().physRoot + GAL + old + '/').split('/').filter(Boolean);
-                        let dir = repoRoot;
-                        for (let i = 0; i < parts.length - 1; i++) dir = await dir.getDirectoryHandle(parts[i]);
-                        await dir.removeEntry(parts[parts.length - 1]);
-                    }
-                } catch (e) { /* папка не пуста — оставляем */ }
-            })();
         }
         if (folderHandle && folderSlug === slug) {
             setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/', 'ok');
@@ -282,23 +345,6 @@
             await w.close();
             return true;
         } catch (e) { return false; }
-    }
-
-    function injectFolderCreateButton() {
-        if ($g('rrCreateFolderBtn')) return;
-        const folder = $g('gFolder');
-        if (!folder) return;
-        const group = folder.closest('.form-group');
-        if (!group) return;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'rrCreateFolderBtn';
-        btn.className = 'btn btn-primary';
-        btn.style.marginTop = '10px';
-        btn.textContent = '📁 Создать папку';
-        btn.disabled = !formReadyForFolder();
-        btn.addEventListener('click', createFolderNow);
-        group.appendChild(btn);
     }
 
     /* ---------- ПЛОЩАДЬ ПОМЕЩЕНИЯ ---------- */
@@ -341,8 +387,9 @@
             const a = deriveArea($g('gTitle').value);
             $g('gArea').value = a == null ? '' : a;
             updateFolderCreateButton();
+            scheduleDraft();
         });
-        $g('gArea').addEventListener('input', () => { areaTouched = true; updateFolderCreateButton(); });
+        $g('gArea').addEventListener('input', () => { areaTouched = true; updateFolderCreateButton(); scheduleDraft(); });
     }
 
     /* ---------- ЗАНЯТОСТЬ ОТЗЫВОВ ---------- */
@@ -575,7 +622,7 @@
             '.rr-area-badge{background:rgba(74,144,226,.18);color:#9ecbff;}' +
             '.rr-opt-busy{color:#7a6a6c;}' +
             '.marker-report{font-size:12px;color:#999;margin-top:10px;max-height:190px;overflow-y:auto;line-height:1.7;}' +
-            '.dropzone.rr-disabled{opacity:.45;border-color:#333;background:#141414;}' +
+            '.dropzone.rr-disabled{opacity:.5;cursor:not-allowed;border-style:dotted;}' +
             'select[size]{height:auto;padding:6px;}' +
             'select[size] option{padding:5px 6px;border-radius:4px;}' +
             '.rev-text::-webkit-scrollbar,.marker-report::-webkit-scrollbar,select[size]::-webkit-scrollbar{width:9px;}' +
@@ -603,7 +650,7 @@
             '<div class="rev-card" id="gRevCard"></div>';
         anchor.parentNode.insertBefore(box, anchor.nextSibling);
 
-        $g('gRevSearch').addEventListener('input', e => fillReviewSelect($g('gRevPick'), e.target.value, linkedReviewId, ownerKeysGallery()));
+        $g('gRevSearch').addEventListener('input', e => { fillReviewSelect($g('gRevPick'), e.target.value, linkedReviewId, ownerKeysGallery()); scheduleDraft(); });
         $g('gRevPick').addEventListener('change', e => {
             const val = e.target.value ? parseInt(e.target.value, 10) : null;
             if (val != null && usedByOther(val, ownerKeysGallery())) {
@@ -613,12 +660,14 @@
             }
             linkedReviewId = val;
             $g('gRevCard').innerHTML = reviewCardHTML(reviewById(linkedReviewId), ownerKeysGallery());
+            scheduleDraft();
         });
         $g('gRevClear').addEventListener('click', () => {
             linkedReviewId = null;
             $g('gRevPick').value = '';
             $g('gRevCard').innerHTML = reviewCardHTML(null, ownerKeysGallery());
             refreshUsage();
+            scheduleDraft();
         });
         refreshReviewUI();
     }
@@ -755,8 +804,9 @@
             $g('gAddr').value = deriveAddress($g('gTitle').value);
             updateFolderCreateButton();
             syncMapFromProject();
+            scheduleDraft();
         });
-        $g('gAddr').addEventListener('input', () => { addrTouched = true; updateFolderCreateButton(); syncMapFromProject(); });
+        $g('gAddr').addEventListener('input', () => { addrTouched = true; updateFolderCreateButton(); syncMapFromProject(); scheduleDraft(); });
     }
 
     function killAutofill() {
@@ -808,6 +858,8 @@
         renderChips();
         updateHints();
         syncFolderRename(slug);
+        updateFolderCreateButton();
+        updatePhotoZoneEnabled();
     }
 
     function updateHints() {
@@ -828,11 +880,21 @@
         const c = cfg();
         $g('viewLink').href = c.page;
         const rep = $g('migrateReport'); if (rep) rep.textContent = '';
+        let usedCache = false;
         try {
             const r = await fetch(c.json, { cache: 'no-store' });
-            gdata = r.ok ? await r.json() : { categories: [], projects: [] };
+            if (r.ok) {
+                gdata = await r.json();
+                writeCache(section, gdata);
+            } else {
+                const cached = readCache(section);
+                gdata = cached || { categories: [], projects: [] };
+                usedCache = !!cached;
+            }
         } catch (e) {
-            gdata = { categories: [], projects: [] };
+            const cached = readCache(section);
+            gdata = cached || { categories: [], projects: [] };
+            usedCache = !!cached;
         }
         if (!gdata.categories) gdata.categories = [];
         if (!gdata.projects) gdata.projects = [];
@@ -842,6 +904,14 @@
         updateHints();
         rebuildAllPickers();
         refreshUsage();
+        if (usedCache) {
+            const n = $g('sectionNotice');
+            if (n) {
+                n.classList.remove('hidden');
+                n.innerHTML = '⚠️ Не удалось загрузить <code>' + esc(c.json) + '</code> с сервера — показана последняя сохранённая версия из кэша админки. ' +
+                    'Проверь доступ к файлу или перезапусти Live Server; как только связь восстановится, список обновится сам.';
+            }
+        }
     }
 
     function buildCatSelect() {
@@ -959,6 +1029,7 @@
         }
         renderChips();
         updateHints();
+        scheduleDraft();
         return added;
     }
 
@@ -1046,24 +1117,27 @@
         if (picked.has(p)) picked.delete(p);
     }
 
-    function removeImg(i) { dropPreview(images[i]); images.splice(i, 1); renderChips(); updateHints(); }
+    function removeImg(i) { dropPreview(images[i]); images.splice(i, 1); renderChips(); updateHints(); scheduleDraft(); }
 
     function makeCover(i) {
         if (i <= 0 || i >= images.length) return;
         const p = images.splice(i, 1)[0];
         images.unshift(p);
         renderChips();
+        scheduleDraft();
     }
 
     function clearImages() {
         images.forEach(dropPreview);
         images = [];
         renderChips(); updateHints();
+        scheduleDraft();
     }
 
     function sortImagesByName() {
         images.sort((a, b) => natCompare(innerPath(a), innerPath(b)));
         renderChips();
+        scheduleDraft();
     }
 
     function addManualPath() {
@@ -1076,6 +1150,7 @@
         if (images.indexOf(p) === -1) images.push(p);
         inp.value = '';
         renderChips(); updateHints();
+        scheduleDraft();
     }
 
     function copyProjectFolder(id) {
@@ -1172,6 +1247,8 @@
             report = '⚠️ Файлы записать не удалось: ' + (err.message || err) +
                 '\nДанные остались в памяти админки — жми «📦 Скачать пакет» или «Скачать JSON».';
         }
+        // сохранение прошло успешно — draft больше не нужен
+        clearDraft();
         if (saveBtn) saveBtn.disabled = false;
         cancelEdit();
         renderList();
@@ -1224,7 +1301,57 @@
         $g('galSaveBtn').textContent = 'Сохранить изменения';
         $g('galCancelBtn').classList.remove('hidden');
         updateFolderCreateButton();
+        scheduleDraft();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // восстановление черновика формы после перезагрузки страницы
+    function restoreDraftIfNeeded() {
+        const draft = loadDraft();
+        if (!draft) return false;
+        if (draft.section && draft.section !== section) {
+            const sel = $g('sectionSel');
+            if (sel) sel.value = draft.section;
+            section = draft.section;
+            const c = cfg();
+            const cached = readCache(section);
+            if (cached) {
+                gdata = cached;
+                if (!gdata.categories) gdata.categories = [];
+                if (!gdata.projects) gdata.projects = [];
+            }
+            buildCatSelect();
+            renderList(); renderAudit();
+        }
+        if (draft.editingId != null) {
+            const p = gdata.projects.find(x => x.id === draft.editingId);
+            if (p) { startEdit(p.id); return true; }
+        }
+        const f = draft.fields || {};
+        if ($g('gTitle')) $g('gTitle').value = f.title || '';
+        if ($g('gDesc')) $g('gDesc').value = f.desc || '';
+        if ($g('gCat') && f.cat) $g('gCat').value = f.cat;
+        if ($g('gTags')) $g('gTags').value = f.tags || '';
+        if ($g('gArea')) $g('gArea').value = f.area || '';
+        if ($g('gAddr')) $g('gAddr').value = f.address || '';
+        if ($g('gFolder')) $g('gFolder').value = f.folder || '';
+        folderTouched = !!draft.folderTouched;
+        addrTouched = !!draft.addrTouched;
+        areaTouched = !!draft.areaTouched;
+        linkedReviewId = draft.reviewId != null ? draft.reviewId : null;
+        images = Array.isArray(draft.images) ? draft.images.slice() : [];
+        renderChips(); updateHints();
+        updateFolderCreateButton();
+        updatePhotoZoneEnabled();
+        refreshReviewUI();
+        const notice = $g('sectionNotice');
+        if (notice && images.length === 0) {
+            notice.classList.remove('hidden');
+            notice.innerHTML = '♻️ Черновик формы восстановлен после перезагрузки страницы. ' +
+                (draft.images && draft.images.length ? 'Фото (' + draft.images.length + ' шт.) придётся выбрать заново — браузер не хранит файлы между сессиями.' : '') +
+                '<br><button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="clearDraftManually()">✕ Очистить черновик</button>';
+        }
+        return true;
     }
 
     function cancelEdit() {
@@ -1251,6 +1378,7 @@
         clearGalleryMapFields();
         if ($g('galSaveBtn')) $g('galSaveBtn').textContent = 'Добавить проект';
         if ($g('galCancelBtn')) $g('galCancelBtn').classList.add('hidden');
+        clearDraft();
         updateFolderCreateButton();
         updatePhotoZoneEnabled();
     }
@@ -1259,6 +1387,7 @@
         if (!confirm('Удалить проект из JSON?\nФайлы на диске останутся — папку объекта удали вручную, если она больше не нужна.')) return;
         gdata.projects = gdata.projects.filter(p => p.id !== id);
         renderList(); renderAudit(); rebuildAllPickers(); refreshUsage();
+        writeCache(section, gdata);
     }
 
     function addCategory() {
@@ -1271,6 +1400,7 @@
         gdata.categories.push({ key: k, label: label.trim() });
         buildCatSelect();
         $g('gCat').value = k;
+        writeCache(section, gdata);
         alert('Категория добавлена. Не забудь «Скачать JSON».');
     }
 
@@ -1282,6 +1412,7 @@
             await writeRepoFile(cfg().json, payload);
             await writeRepoFile('data/map.json', mapJsonText());
             mapDirty = false;
+            writeCache(section, gdata);
             updateStoreStatus();
             alert('Записано в папку «' + repoRoot.name + '»: ' + cfg().json + ' и data/map.json. Осталось закоммитить.');
             return;
@@ -1299,6 +1430,7 @@
                 const p = JSON.parse(e.target.result);
                 gdata = { categories: p.categories || [], projects: p.projects || [] };
                 migrationPlan = null;
+                writeCache(section, gdata);
                 buildCatSelect(); renderList(); renderAudit(); rebuildAllPickers(); refreshUsage();
                 alert('Импортировано проектов: ' + gdata.projects.length);
             } catch (err) { alert('Неверный JSON'); }
@@ -2041,6 +2173,7 @@
             await writeRepoFile(cfg().json, JSON.stringify(gdata, null, 2));
             await writeRepoFile('data/map.json', mapJsonText());
             mapDirty = false;
+            writeCache(section, gdata);
             updateStoreStatus('Записано в «' + repoRoot.name + '»: ' + cfg().json + ', data/map.json (' + pins + ' маркеров)' + (n ? ', фото ' + n + ' шт.' : ''));
             return 'Записано прямо в папку «' + repoRoot.name + '»:\n• ' + cfg().json +
                 '\n• data/map.json — маркеров: ' + pins +
@@ -2081,8 +2214,8 @@
         box.innerHTML =
             '<h3>💾 Автосохранение объекта и маркера</h3>' +
             '<p>После сохранения проекта всё пишется само: JSON галереи, <code>data/map.json</code> и фото. ' +
-            'Папка объекта создаётся кнопкой «📁 Создать папку» (станет активной, когда заполнишь название, адрес и площадь). ' +
-            'После создания папки можно кидать фото — они лягут в неё сразу.</p>' +
+            'Папка объекта создаётся кнопкой «📁 Создать папку» (активна, когда заполнены название, адрес и площадь). ' +
+            'Форма сохраняется в черновик — при случайной перезагрузке страницы (например от Live Server) данные восстановятся.</p>' +
             '<button type="button" class="btn btn-primary" id="rrPickRoot">📂 Выбрать папку репозитория</button>' +
             '<button type="button" class="btn btn-secondary" id="rrPackBtn">📦 Скачать пакет (фото + JSON + карта)</button>' +
             '<button type="button" class="btn btn-success" id="rrAllMarkersBtn">📍 Маркеры для всех объектов</button>' +
@@ -2128,6 +2261,13 @@
         anchor.appendChild(st);
     }
 
+    // публичная обёртка для кнопки «Очистить черновик» в баннере
+    window.clearDraftManually = function () {
+        clearDraft();
+        const notice = $g('sectionNotice');
+        if (notice) notice.classList.add('hidden');
+    };
+
     /* ---------- ИНИЦИАЛИЗАЦИЯ ---------- */
     function init() {
         const dz = $g('dropzone'), fp = $g('filePick'), fol = $g('folderPick');
@@ -2165,22 +2305,25 @@
         injectUsageFilter();
         killAutofill();
 
+        const onFormInput = () => { updateFolderCreateButton(); scheduleDraft(); };
         const t = $g('gTitle');
         if (t) t.addEventListener('input', () => {
             if (!folderTouched) { $g('gFolder').value = slugify(t.value); remapFolder(); }
             if (!addrTouched && $g('gAddr')) $g('gAddr').value = deriveAddress(t.value);
             if (!areaTouched && $g('gArea')) { const a = deriveArea(t.value); $g('gArea').value = a == null ? '' : a; }
             syncMapFromProject();
-            updateFolderCreateButton();
+            onFormInput();
         });
         const d = $g('gDesc');
-        if (d) d.addEventListener('input', () => syncMapFromProject());
+        if (d) d.addEventListener('input', () => { syncMapFromProject(); scheduleDraft(); });
+        const tagsInput = $g('gTags');
+        if (tagsInput) tagsInput.addEventListener('input', scheduleDraft);
+        const folderInput = $g('gFolder');
+        if (folderInput) folderInput.addEventListener('input', () => { folderTouched = true; remapFolder(); scheduleDraft(); });
         ['gMapTitle', 'gMapDesc', 'gMapAddr'].forEach(id => {
             const el = $g(id);
             if (el) el.addEventListener('input', () => mapTouched.add(id));
         });
-        const f = $g('gFolder');
-        if (f) f.addEventListener('input', () => { folderTouched = true; remapFolder(); });
 
         const rf = $g('reviewForm');
         if (rf) rf.addEventListener('submit', () => refreshUsage());
@@ -2196,6 +2339,7 @@
 
         updateFolderCreateButton();
         updatePhotoZoneEnabled();
+        restoreDraftIfNeeded();
 
         const afterInline = () => {
             upgradeMapReviewPicker();

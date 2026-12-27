@@ -1,0 +1,11 @@
+{
+  "liveServer.settings.ignoreFiles": [
+    "**/.git/**",
+    "**/node_modules/**",
+    "flooring/gallery/**",
+    "electrical/gallery/**",
+    "images/**",
+    ".vscode/**"
+  ],
+  "liveServer.settings.wait": 100
+}
