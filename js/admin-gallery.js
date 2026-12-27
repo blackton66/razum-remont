@@ -150,6 +150,7 @@
     let draftTimer = null;
 
     function saveDraft() {
+        clearTimeout(draftTimer);
         try {
             const draft = {
                 v: 1,
@@ -173,6 +174,7 @@
         } catch (e) { }
     }
     function clearDraft() {
+        clearTimeout(draftTimer);
         try { localStorage.removeItem(DRAFT_KEY); } catch (e) { }
     }
     function loadDraft() {
@@ -248,7 +250,6 @@
         try { localStorage.removeItem(MSTATE_KEY); } catch (e) { }
     }
 
-    // после загрузки admin.html доращиваем mapData несохранёнными маркерами
     function mergeSavedMapState() {
         const saved = loadMapState();
         if (!saved || typeof mapData === 'undefined') return;
@@ -306,7 +307,7 @@
             for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
             folderHandle = dir;
             folderSlug = slug;
-            setHint('📁 Папка создана: ' + cfg().physRoot + GAL + slug + '/. Теперь можно кидать фото.', 'ok');
+            setHint('📁 Папка готова на диске: ' + cfg().physRoot + GAL + slug + '/. Теперь можно кидать фото.', 'ok');
             return true;
         } catch (e) {
             folderHandle = null; folderSlug = null;
@@ -321,7 +322,6 @@
             alert('Сначала заполни название, адрес и площадь объекта.');
             return;
         }
-        // до создания каталога (Live Server может ребутнуть страницу)
         saveDraft();
         saveGalleryState();
         saveMapState();
@@ -372,7 +372,6 @@
         }
     }
 
-    // slug изменился: отпускаем handle, диск НЕ трогаем (иначе ребут Live Server)
     function syncFolderRename(slug) {
         const hint = $g('folderStatus');
         const setHint = (text, kind) => {
@@ -958,7 +957,6 @@
     /* ---------- ЗАГРУЗКА / СПИСОК ---------- */
     async function loadGallery() {
         const nextSection = $g('sectionSel').value;
-        // черновик другого раздела не должен всплывать после смены раздела
         const d0 = loadDraft();
         if (d0 && d0.section && d0.section !== nextSection) clearDraft();
         section = nextSection;
@@ -982,7 +980,6 @@
         if (disk) {
             writeCache(section, disk);
             gdata = disk;
-            // несохранённые правки из локального состояния поверх диска
             if (savedForSection && JSON.stringify(savedForSection) !== JSON.stringify(disk)) {
                 gdata = savedForSection;
                 mapDirty = true;
@@ -1096,12 +1093,31 @@
     /* ---------- ПРИЁМ ФОТО ---------- */
     const isImage = f => (f.type && f.type.indexOf('image/') === 0) || IMG_EXT.test(f.name || '');
 
+    /**
+     * Если папка ещё не создана, но форма заполнена и есть доступ к диску —
+     * создаём папку автоматически. Нужно для случая, когда Live Server ребутнул
+     * страницу после создания папки (folderHandle в памяти обнулился), а draft
+     * восстановился. Иначе пользователь не сможет ни кинуть фото, ни нажать
+     * «Создать папку» повторно (кнопка неактивна, т.к. форма уже заполнена).
+     */
+    async function ensureFolderIfNeeded() {
+        if (folderHandle && folderSlug === currentSlug()) return true;
+        if (!directWrite || !repoRoot) return false;
+        const slug = currentSlug();
+        if (!slug || !formReadyForFolder()) return false;
+        return await ensureFolderHandle(slug);
+    }
+
     async function intake(list) {
         const slug = currentSlug();
         if (!folderHandle && folderSlug !== slug) {
             if (directWrite && repoRoot) {
-                alert('Сначала создай папку объекта кнопкой «📁 Создать папку».');
-                return 0;
+                // пробуем создать папку автоматически (возможно, форма восстановлена из draft после ребута)
+                const ok = await ensureFolderIfNeeded();
+                if (!ok) {
+                    alert('Сначала создай папку объекта кнопкой «📁 Создать папку».');
+                    return 0;
+                }
             }
         }
         let added = 0;
@@ -1120,6 +1136,15 @@
             added++;
             writes.push({ path: p, rel: rel, file: file });
         });
+
+        // КРИТИЧНО: сохранить draft ДО записи на диск — Live Server ребутнет
+        // страницу, как только writeIntoFolder запишет первый файл,
+        // а scheduleDraft с дебаунсом 250 мс не успеет сработать.
+        if (writes.length) {
+            saveDraft();
+            saveGalleryState();
+        }
+
         if (writes.length && folderHandle && folderSlug === slug) {
             const results = await Promise.all(writes.map(w => writeIntoFolder(w.rel, w.file)));
             results.forEach((ok, i) => { if (ok) writtenViaHandle.add(writes[i].path); });
@@ -1237,7 +1262,7 @@
         let p;
         if (isExternal(v) || v.indexOf(GAL) === 0) p = v;
         else p = GAL + currentSlug() + '/' + innerPath(v);
-        if (images.indexOf(p) === -1) images.push(p);
+        if (images.indexOf(p) !== -1) images.push(p);
         inp.value = '';
         renderChips(); updateHints();
         scheduleDraft();
@@ -1326,7 +1351,6 @@
             }
         }
 
-        // страховка перед записью на диск
         saveGalleryState();
         saveMapState();
 
@@ -2118,7 +2142,6 @@
     }
 
     async function persistObject(mapSynced) {
-        // если handle корня потерялся (перезагрузка) — восстанавливаем из IndexedDB
         if (!repoRoot && fsSupported()) {
             try {
                 const h = await idbGet(IDB_KEY);
@@ -2129,7 +2152,6 @@
         const photos = picked.size;
         const pins = mapSnapshot ? mapSnapshot.length : 0;
 
-        // разрешение запрашиваем ЯВНО: после ребута страницы оно могло быть отозвано
         const canWrite = repoRoot && directWrite && await rootPermission(true);
 
         if (canWrite) {
@@ -2234,15 +2256,6 @@
         window.delMapMarker = wrapped;
     }
 
-    /* ---------- СИНХРОНИЗАЦИЯ СПИСКА ГАЛЕРЕИ С ЗАГРУЗКОЙ КАРТЫ ----------
-       data/map.json грузится inline-скриптом admin.html параллельно с
-       галереей. Список объектов раньше рисовался до приезда mapData —
-       бейджи показывали «нет маркера», а аудит кричал об отсутствии
-       маркеров. После записи файлов на диск Live Server перезагружает
-       страницу, и гонка повторялась («маркеры слетают при сохранении»).
-       Поэтому: (а) оборачиваем window.loadMap — после каждой загрузки
-       карты обновляем список/аудит/пикеры; (б) дожидаемся самую первую
-       загрузку mapData и обновляем бейджи. */
     function refreshGalleryForMap() {
         renderList();
         renderAudit();
@@ -2262,8 +2275,6 @@
             wrapped.__rrHooked = true;
             window.loadMap = wrapped;
         }
-        // первый loadMap() стартует ещё до того, как модуль может его
-        // перехватить — ждём появления mapData и обновляем бейджи
         const started = Date.now();
         let done = false;
         const tick = () => {
@@ -2408,31 +2419,58 @@
         updateFolderCreateButton();
         updatePhotoZoneEnabled();
         refreshReviewUI();
+
+        // ВАЖНО: если это новый объект и в черновике есть папка — пробуем
+        // подхватить её на диске (она могла остаться после ребута Live Server).
+        // Без этого дропзона будет заблокирована, и пользователь не сможет
+        // кинуть фото повторно.
+        const slug = f.folder || '';
+        if (!draft.editingId && slug && directWrite && repoRoot) {
+            ensureFolderHandle(slug).then(ok => {
+                if (ok) {
+                    updatePhotoZoneEnabled();
+                    updateFolderCreateButton();
+                }
+            });
+        }
     }
 
     /* ---------- ИНИЦИАЛИЗАЦИЯ ---------- */
     function init() {
         const dz = $g('dropzone'), fp = $g('filePick'), fol = $g('folderPick');
         if (dz) {
-            dz.addEventListener('click', () => {
-                if (!folderHandle && directWrite && repoRoot) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); return; }
+            dz.addEventListener('click', async () => {
+                // если папка нужна но handle потерян после ребута — создаём автоматически
+                if (!folderHandle && directWrite && repoRoot) {
+                    const ok = await ensureFolderIfNeeded();
+                    if (!ok) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); return; }
+                }
                 if (fp) fp.click();
             });
             ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
             ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
             dz.addEventListener('drop', async e => {
                 e.preventDefault();
-                if (!folderHandle && directWrite && repoRoot) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); return; }
+                if (!folderHandle && directWrite && repoRoot) {
+                    const ok = await ensureFolderIfNeeded();
+                    if (!ok) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); return; }
+                }
                 try { await intakeDataTransfer(e.dataTransfer); }
                 catch (err) { alert('Не удалось прочитать папку: ' + err.message + '\nПопробуй кнопку «📁 Выбрать папку».'); }
             });
         }
-        if (fp) fp.addEventListener('change', e => {
-            if (!folderHandle && directWrite && repoRoot) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); fp.value = ''; return; }
+        if (fp) fp.addEventListener('change', async e => {
+            if (!folderHandle && directWrite && repoRoot) {
+                const ok = await ensureFolderIfNeeded();
+                if (!ok) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); fp.value = ''; return; }
+            }
             intakePlain(e.target.files); fp.value = '';
         });
-        if (fol) fol.addEventListener('change', e => {
-            if (!folderHandle && directWrite && repoRoot) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); fol.value = ''; return; }
+        if (fol) fol.addEventListener('change', async e => {
+            if (!folderHandle && directWrite && repoRoot) {
+                const ok = await ensureFolderIfNeeded();
+                if (!ok) { alert('Сначала создай папку объекта кнопкой «📁 Создать папку».'); fol.value = ''; return; }
+            }
             intakeFolderInput(e.target.files); fol.value = '';
         });
 
