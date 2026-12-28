@@ -19,6 +19,85 @@
   ],
   "projects": [
     {
+      "id": 25,
+      "title": "Теплый пол под ламинат в одной комнате",
+      "desc": "В большой комнате был уложен инфракрасный теплый пол ( с учетом расстановки мебели в дальнейшем) и смонтирован ламинат",
+      "cat": "laminate",
+      "tags": [
+        "Ламинат",
+        "Теплый пол"
+      ],
+      "area": 21,
+      "address": "Екатеринбург,  улица Центральная 9",
+      "reviewId": 47,
+      "folder": "teplyy-pol-pod-laminat-v-odnoy-komnate",
+      "images": [
+        "gallery/teplyy-pol-pod-laminat-v-odnoy-komnate/20191012_135048.jpg"
+      ]
+    },
+    {
+      "id": 24,
+      "title": "Черновой пол + ламинат",
+      "desc": "В небольшой комнате был произведен монтаж чернового пола на лагах и уложен ламинат",
+      "cat": "laminate",
+      "tags": [
+        "Ламинат",
+        "Черновой пол",
+        "Лаги",
+        "Фанера"
+      ],
+      "area": 12,
+      "address": "Екатеринбург, улица Бебеля 126",
+      "reviewId": 50,
+      "folder": "chernovoy-pol-laminat",
+      "images": [
+        "gallery/chernovoy-pol-laminat/20190730_101243.jpg",
+        "gallery/chernovoy-pol-laminat/20190730_121118.jpg"
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Укладка ламината  в небольшой студии",
+      "desc": "По всей площади ламинат уложен бесшовным способом.",
+      "cat": "laminate",
+      "tags": [
+        "Ламинат",
+        "33 класс",
+        "Tarkett"
+      ],
+      "area": 33,
+      "address": "Екатеринбург, улица Счастливая 3",
+      "reviewId": 58,
+      "folder": "ukladka-laminata-v-nebolshoy-studii",
+      "images": [
+        "gallery/ukladka-laminata-v-nebolshoy-studii/20190724_183452.jpg",
+        "gallery/ukladka-laminata-v-nebolshoy-studii/20190724_183457.jpg",
+        "gallery/ukladka-laminata-v-nebolshoy-studii/20190724_183503.jpg",
+        "gallery/ukladka-laminata-v-nebolshoy-studii/20190724_183510.jpg",
+        "gallery/ukladka-laminata-v-nebolshoy-studii/20190724_183515.jpg",
+        "gallery/ukladka-laminata-v-nebolshoy-studii/20190724_183522.jpg"
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Укладка ламината \"покомнатно\"",
+      "desc": "По просьбе заказчика ламинат был уложен с разрывами в дверном проеме. Стык ламинатов будет закрываться декоративным порожком.",
+      "cat": "laminate",
+      "tags": [
+        "Ламинат"
+      ],
+      "area": 30,
+      "address": "Екатеринбург, улица Рощинская 21\\1",
+      "reviewId": 80,
+      "folder": "ukladka-laminata-pokomnatno",
+      "images": [
+        "gallery/ukladka-laminata-pokomnatno/20190711_114436.jpg",
+        "gallery/ukladka-laminata-pokomnatno/20190711_114441.jpg",
+        "gallery/ukladka-laminata-pokomnatno/20190711_114445.jpg",
+        "gallery/ukladka-laminata-pokomnatno/20190711_114457.jpg"
+      ]
+    },
+    {
       "id": 21,
       "title": "Полная переборка пола в квартире",
       "desc": "В квартире полностью демонтирован старый пол, установлены лаги, выполнена шумоизоляция минеральной ватой, уложена фанера.",
@@ -456,7 +535,7 @@
       "folder": "komnata-nepravilnoy-formy-ulitsa-sovetskaya-46",
       "address": "Екатеринбург, улица Советская, 46",
       "area": 22,
-      "reviewId": 83
+      "reviewId": 69
     }
   ]
 }

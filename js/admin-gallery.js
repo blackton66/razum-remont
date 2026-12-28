@@ -1255,14 +1255,14 @@
         scheduleDraft();
     }
 
-    function addManualPath() {
+        function addManualPath() {
         const inp = $g('manualPath');
         let v = inp.value.trim().replace(/\\/g, '/');
         if (!v) return;
         let p;
         if (isExternal(v) || v.indexOf(GAL) === 0) p = v;
         else p = GAL + currentSlug() + '/' + innerPath(v);
-        if (images.indexOf(p) !== -1) images.push(p);
+        if (images.indexOf(p) === -1) images.push(p);   // ← было !== -1
         inp.value = '';
         renderChips(); updateHints();
         scheduleDraft();
